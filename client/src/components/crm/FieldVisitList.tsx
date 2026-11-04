@@ -271,6 +271,22 @@ const FieldVisitList: React.FC<Props> = ({
 		});
 	};
 
+	const formatScheduledDate = (date?: string) =>
+		date
+			? new Date(date).toLocaleDateString("en-IN", {
+					day: "numeric",
+					month: "short",
+				})
+			: "";
+
+	const formatScheduledTime = (time?: string) => {
+		if (!time) return "";
+		const match = time.trim().match(/^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/);
+		if (!match) return time;
+		const hour = Number(match[1]);
+		return `${hour % 12 || 12}:${match[2]} ${hour < 12 ? "AM" : "PM"}`;
+	};
+
 	return (
 		<>
 			<div className="space-y-4">
@@ -740,12 +756,12 @@ const FieldVisitList: React.FC<Props> = ({
 												<span>
 													Scheduled:{" "}
 													{visit.scheduledDate
-														? formatTime(
+														? formatScheduledDate(
 																visit.scheduledDate,
 															)
 														: ""}
 													{visit.scheduledTime
-														? ` at ${visit.scheduledTime}`
+														? ` at ${formatScheduledTime(visit.scheduledTime)}`
 														: ""}
 												</span>
 											</div>

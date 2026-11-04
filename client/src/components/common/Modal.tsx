@@ -6,6 +6,7 @@ interface ModalProps {
   children: React.ReactNode;
   zIndex?: number;
   backdropBlur?: boolean;
+  overlayClassName?: string;
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -14,6 +15,7 @@ const Modal: React.FC<ModalProps> = ({
   children,
   zIndex = 4950, // index.css scale: 4950 modal layer (above sidebar 4900, below toasts 5000)
   backdropBlur = true,
+  overlayClassName,
 }) => {
   useEffect(() => {
     if (!isOpen) return;
@@ -51,9 +53,10 @@ const Modal: React.FC<ModalProps> = ({
         backgroundColor: "rgba(0, 0, 0, 0.5)",
         backdropFilter: backdropBlur ? "blur(4px)" : undefined,
       }}
+      className={overlayClassName}
       onClick={onClose}
     >
-      <div onClick={(e) => e.stopPropagation()}>{children}</div>
+      <div className={overlayClassName ? `${overlayClassName}-content` : undefined} onClick={(e) => e.stopPropagation()}>{children}</div>
     </div>
   );
 };

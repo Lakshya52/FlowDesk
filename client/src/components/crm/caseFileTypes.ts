@@ -71,6 +71,8 @@ export interface CaseFile {
 	leadName?: string;
 	companyName?: string;
 	phone?: string;
+	amount?: number | null;
+	amountUnit?: "lakhs" | "crores";
 	productId?: { _id: string; name: string; isActive?: boolean } | null;
 	status: CaseFileStatus;
 	stage:

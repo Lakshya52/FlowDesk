@@ -372,6 +372,15 @@ export const bulkCreateLeads = async (
 				errors.push({ row: rowNo, message: "Missing name (required)" });
 				return;
 			}
+			const leadName =
+				sourceType === "partner"
+					? name.charAt(0).toUpperCase() + name.slice(1)
+					: name;
+			const companyName = String(row?.companyName || "").trim();
+			const leadCompanyName =
+				sourceType === "partner" && companyName
+					? companyName.charAt(0).toUpperCase() + companyName.slice(1)
+					: companyName;
 			const rawPhone = String(row?.phone ?? "").trim();
 			const phone = rawPhone.replace(/\D/g, "");
 			if (rawPhone && phone.length !== 10) {
@@ -386,9 +395,9 @@ export const bulkCreateLeads = async (
 
 			docs.push({
 				tenantId,
-				name,
+				name: leadName,
 				phone: phone || undefined,
-				companyName: String(row?.companyName || "").trim() || undefined,
+				companyName: leadCompanyName || undefined,
 				source,
 				sourceType,
 				...(partnerId ? { partnerId } : { partnerId: undefined }),

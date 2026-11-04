@@ -56,7 +56,9 @@ const ScheduleModal = ({
 			const payload: Record<string, any> = { scheduleType: kind };
 			if (kind === "meeting") {
 				payload.meetingAt = date;
-				payload.status = "meeting_scheduled";
+				if (lead.status !== "closed_won") {
+					payload.status = "meeting_scheduled";
+				}
 				payload.meetingStatus = "scheduled";
 				payload.meetingMode = mode;
 				// A meeting replaces any pending follow-up date.
@@ -69,7 +71,9 @@ const ScheduleModal = ({
 				}
 			} else {
 				payload.nextFollowupAt = date;
-				payload.status = "callback_scheduled";
+				if (lead.status !== "closed_won") {
+					payload.status = "callback_scheduled";
+				}
 				// A follow-up replaces any pending meeting.
 				payload.meetingAt = null;
 			}

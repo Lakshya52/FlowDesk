@@ -88,7 +88,9 @@ const FILE_BASE = stripTrailingSlashes(
 // the legacy path is known.
 const agreementUrl = (p: Partner): string => {
 	if (p.agreementFileName)
-		return apiUrl(`/files/by-name/${encodeURIComponent(p.agreementFileName)}`);
+		return apiUrl(
+			`/files/by-name/${encodeURIComponent(p.agreementFileName)}`,
+		);
 	return p.agreementFilePath ? joinUrl(FILE_BASE, p.agreementFilePath) : "";
 };
 
@@ -117,6 +119,9 @@ const splitLeadLine = (line: string): string[] => {
 	return [line.trim()];
 };
 
+const capitalizeFirstLetter = (name: string): string =>
+	name ? name.charAt(0).toUpperCase() + name.slice(1) : name;
+
 const parseQuickAddLines = (text: string): ParsedQuickLead[] => {
 	const seenPhones = new Set<string>();
 	const parsed: ParsedQuickLead[] = [];
@@ -124,9 +129,9 @@ const parseQuickAddLines = (text: string): ParsedQuickLead[] => {
 		const line = rawLine.trim();
 		if (!line) return;
 		const parts = splitLeadLine(line);
-		const name = (parts[0] || "").trim();
+		const name = capitalizeFirstLetter((parts[0] || "").trim());
 		const rawPhone = (parts[1] || "").trim();
-		const companyName = parts.slice(2).join(", ").trim();
+		const companyName = capitalizeFirstLetter(parts.slice(2).join(", ").trim());
 		const phone = rawPhone.replace(/\D/g, "");
 		const base: ParsedQuickLead = {
 			row: lineIdx + 1,
@@ -214,6 +219,8 @@ const Partners = () => {
 	const [showScheduleVisit, setShowScheduleVisit] = useState(false);
 	const [visitDate, setVisitDate] = useState("");
 	const [visitTime, setVisitTime] = useState("10:00");
+	const [visitTimeSlot, setVisitTimeSlot] = useState<"Morning" | "Afternoon" | "Evening" | "">("");
+	const [setCustomTime, setSetCustomTime] = useState(false);
 	const [schedulingVisit, setSchedulingVisit] = useState(false);
 	const [leadSearch, setLeadSearch] = useState("");
 	const [showQuickAdd, setShowQuickAdd] = useState(false);
@@ -492,8 +499,7 @@ const Partners = () => {
 			},
 			onError: (err: any) =>
 				toast.error(
-					err.response?.data?.message ||
-						"Failed to delete partner",
+					err.response?.data?.message || "Failed to delete partner",
 				),
 		});
 	};
@@ -575,9 +581,7 @@ const Partners = () => {
 			);
 			refreshPartnerLeads();
 		} catch (err: any) {
-			toast.error(
-				err.response?.data?.message || "Failed to add leads",
-			);
+			toast.error(err.response?.data?.message || "Failed to add leads");
 		} finally {
 			setQuickAddSubmitting(false);
 		}
@@ -624,7 +628,9 @@ const Partners = () => {
 				{ responseType: "blob" },
 			);
 			const safeName = (
-				selectedPartner ? partnerDisplayName(selectedPartner) : "partner"
+				selectedPartner
+					? partnerDisplayName(selectedPartner)
+					: "partner"
 			)
 				.replace(/[^\w.-]+/g, "-")
 				.replace(/^-+|-+$/g, "");
@@ -658,7 +664,10 @@ const Partners = () => {
 		e: React.FormEvent<HTMLFormElement>,
 	) => {
 		e.preventDefault();
-		if (!selectedPartner || !visitDate || !visitTime) return;
+		if (!selectedPartner || !visitDate || !visitTimeSlot || !visitTime) {
+			toast.error("Please choose a visit date and time slot");
+			return;
+		}
 
 		const scheduledDate = new Date(`${visitDate}T${visitTime}`);
 		if (Number.isNaN(scheduledDate.getTime())) {
@@ -679,10 +688,12 @@ const Partners = () => {
 			setShowScheduleVisit(false);
 		} catch (err: any) {
 			toast.error(
-				err.response?.data?.message || "Failed to schedule partner visit",
+				err.response?.data?.message ||
+					"Failed to schedule partner visit",
 			);
 		} finally {
 			setSchedulingVisit(false);
+			setVisitTimeSlot("");
 		}
 	};
 
@@ -802,7 +813,9 @@ const Partners = () => {
 												localDate.getTimezoneOffset(),
 										);
 										setVisitDate(
-											localDate.toISOString().slice(0, 10),
+											localDate
+												.toISOString()
+												.slice(0, 10),
 										);
 										setVisitTime("10:00");
 										setShowScheduleVisit(true);
@@ -812,7 +825,7 @@ const Partners = () => {
 								>
 									<Calendar size={14} />
 									<span className="hidden sm:inline">
-										Schedule visit
+										Schedule a visit
 									</span>
 								</button>
 								{canManage && (
@@ -876,12 +889,15 @@ const Partners = () => {
 											{selectedPartner.phone}
 										</div>
 									)}
-								{selectedPartner.email && (
-									<div className="flex items-center gap-2 text-(--color-text-secondary)">
-										<Mail size={13} className="shrink-0" />{" "}
-										{selectedPartner.email}
-									</div>
-								)}
+									{selectedPartner.email && (
+										<div className="flex items-center gap-2 text-(--color-text-secondary)">
+											<Mail
+												size={13}
+												className="shrink-0"
+											/>{" "}
+											{selectedPartner.email}
+										</div>
+									)}
 								</div>
 								{(selectedPartner.pan ||
 									selectedPartner.gst) && (
@@ -911,33 +927,32 @@ const Partners = () => {
 									</p>
 								)}
 								{selectedPartner.agreementFilePath ? (
-                                    <>
-                                        <button
-                                            onClick={() =>
-                                                setPreviewFile({
-                                                    url: agreementUrl(
-                                                        selectedPartner,
-                                                    ),
-                                                    type:
-                                                        selectedPartner.agreementFileType ||
-                                                        "",
-                                                    name:
-                                                        selectedPartner.agreementOriginalName ||
-                                                        "Agreement",
-                                                })
-                                            }
-                                            className="flex items-center gap-1.5 text-[0.8rem] font-medium text-(--color-primary) bg-transparent border-none cursor-pointer p-0 mt-1"
-                                        >
-                                            <p className="m-0 text-[0.78rem] text-(--color-text-secondary)">
-                                            <strong>Agreement:</strong>{" "}
-                                        </p>
-                                            <FileText size={14} />{" "}
-                                            {selectedPartner.agreementOriginalName ||
-                                                "View agreement"}{" "}
-                                            <ExternalLink size={12} />
-                                        </button>
-                                    </>
-
+									<>
+										<button
+											onClick={() =>
+												setPreviewFile({
+													url: agreementUrl(
+														selectedPartner,
+													),
+													type:
+														selectedPartner.agreementFileType ||
+														"",
+													name:
+														selectedPartner.agreementOriginalName ||
+														"Agreement",
+												})
+											}
+											className="flex items-center gap-1.5 text-[0.8rem] font-medium text-(--color-primary) bg-transparent border-none cursor-pointer p-0 mt-1"
+										>
+											<p className="m-0 text-[0.78rem] text-(--color-text-secondary)">
+												<strong>Agreement:</strong>{" "}
+											</p>
+											<FileText size={14} />{" "}
+											{selectedPartner.agreementOriginalName ||
+												"View agreement"}{" "}
+											<ExternalLink size={12} />
+										</button>
+									</>
 								) : selectedPartner.agreementSigned ? (
 									<span className="flex items-center gap-1.5 text-[0.78rem] text-(--color-text-secondary) mt-1">
 										<FileText size={13} /> Agreement signed
@@ -962,30 +977,30 @@ const Partners = () => {
 												{partnerLeads.length}
 											</span>
 										</div>
-                                        <div className="flex gap-4">
-                                            <button
-                                                className="btn btn-secondary btn-sm shrink-0"
-                                                title="Import leads from Excel"
-                                                onClick={() => {
-                                                    setLeadImportResult(null);
-                                                    setLeadImportProduct("");
-                                                    setShowLeadImport(true);
-                                                }}
-                                            >
-                                                <Upload size={13} /> Import
-                                            </button>
-                                            <button
-                                                className="btn btn-primary btn-sm shrink-0"
-                                                onClick={() => {
-                                                    setQuickAddText("");
-                                                    setQuickAddResult(null);
-                                                    setQuickAddProduct("");
-                                                    setShowQuickAdd(true);
-                                                }}
-                                            >
-                                                <Plus size={13} /> Add Lead
-                                            </button>
-                                        </div>
+										<div className="flex gap-4">
+											<button
+												className="btn btn-secondary btn-sm shrink-0"
+												title="Import leads from Excel"
+												onClick={() => {
+													setLeadImportResult(null);
+													setLeadImportProduct("");
+													setShowLeadImport(true);
+												}}
+											>
+												<Upload size={13} /> Import
+											</button>
+											<button
+												className="btn btn-primary btn-sm shrink-0"
+												onClick={() => {
+													setQuickAddText("");
+													setQuickAddResult(null);
+													setQuickAddProduct("");
+													setShowQuickAdd(true);
+												}}
+											>
+												<Plus size={13} /> Add Lead
+											</button>
+										</div>
 									</div>
 									{partnerLeads.length > 0 && (
 										<div className="mt-2 flex items-center gap-1.5 border border-(--color-border) rounded-lg px-2.5 bg-(--color-surface)">
@@ -1109,8 +1124,14 @@ const Partners = () => {
 															)}
 															{lead.product && (
 																<span className="flex items-center gap-1">
-																	<Tag size={11} />{" "}
-																	{lead.product}
+																	<Tag
+																		size={
+																			11
+																		}
+																	/>{" "}
+																	{
+																		lead.product
+																	}
 																</span>
 															)}
 														</div>
@@ -1202,7 +1223,9 @@ const Partners = () => {
 							{quickAddResult.skipped > 0 && (
 								<p className="text-[0.75rem] text-(--color-text-secondary) m-0">
 									{quickAddResult.skipped} line
-									{quickAddResult.skipped !== 1 ? "s" : ""}{" "}
+									{quickAddResult.skipped !== 1
+										? "s"
+										: ""}{" "}
 									skipped due to issues
 								</p>
 							)}
@@ -1277,7 +1300,9 @@ const Partners = () => {
 							<div>
 								<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
 									Product{" "}
-									<span className="text-(--color-danger)">*</span>{" "}
+									<span className="text-(--color-danger)">
+										*
+									</span>{" "}
 									— what the partner gave this lead for
 								</label>
 								{activeProductOptions.length > 0 ? (
@@ -1286,19 +1311,14 @@ const Partners = () => {
 										aria-label="Product"
 										value={quickAddProduct}
 										onChange={(e) =>
-											setQuickAddProduct(
-												e.target.value,
-											)
+											setQuickAddProduct(e.target.value)
 										}
 									>
 										<option value="">
 											Select a product…
 										</option>
 										{activeProductOptions.map((p) => (
-											<option
-												key={p._id}
-												value={p.name}
-											>
+											<option key={p._id} value={p.name}>
 												{p.name}
 											</option>
 										))}
@@ -1309,14 +1329,13 @@ const Partners = () => {
 										placeholder="e.g. Term Loan"
 										value={quickAddProduct}
 										onChange={(e) =>
-											setQuickAddProduct(
-												e.target.value,
-											)
+											setQuickAddProduct(e.target.value)
 										}
 									/>
 								)}
 								<p className="text-[0.7rem] text-(--color-text-tertiary) mt-1.5 m-0">
-									Required for partner leads — used by the Files tracker
+									Required for partner leads — used by the
+									Files tracker
 								</p>
 							</div>
 
@@ -1360,8 +1379,9 @@ const Partners = () => {
 													</span>
 													{r.error ? (
 														<span className="flex-1 min-w-0 truncate">
-															{r.name || "(empty)"} —{" "}
-															{r.error}
+															{r.name ||
+																"(empty)"}{" "}
+															— {r.error}
 														</span>
 													) : (
 														<>
@@ -1372,7 +1392,8 @@ const Partners = () => {
 																{r.phone || "—"}
 															</span>
 															<span className="flex-1 min-w-0 truncate text-(--color-text-secondary)">
-																{r.companyName || "—"}
+																{r.companyName ||
+																	"—"}
 															</span>
 														</>
 													)}
@@ -1486,7 +1507,9 @@ const Partners = () => {
 							</div>
 							<h3 className="text-[1.05rem] font-bold text-(--color-text) m-0 mb-1">
 								{leadImportResult.imported} lead
-								{leadImportResult.imported !== 1 ? "s" : ""}{" "}
+								{leadImportResult.imported !== 1
+									? "s"
+									: ""}{" "}
 								imported
 							</h3>
 						</div>
@@ -1544,19 +1567,14 @@ const Partners = () => {
 									aria-label="Product"
 									value={leadImportProduct}
 									onChange={(e) =>
-										setLeadImportProduct(
-											e.target.value,
-										)
+										setLeadImportProduct(e.target.value)
 									}
 								>
 									<option value="">
 										No fallback product
 									</option>
 									{activeProductOptions.map((p) => (
-										<option
-											key={p._id}
-											value={p.name}
-										>
+										<option key={p._id} value={p.name}>
 											{p.name}
 										</option>
 									))}
@@ -1567,9 +1585,7 @@ const Partners = () => {
 									placeholder="e.g. Term Loan"
 									value={leadImportProduct}
 									onChange={(e) =>
-										setLeadImportProduct(
-											e.target.value,
-										)
+										setLeadImportProduct(e.target.value)
 									}
 								/>
 							)}
@@ -1601,7 +1617,8 @@ const Partners = () => {
 							onClick={handleDownloadPartnerSample}
 							className="bg-transparent border-none cursor-pointer w-full flex items-center justify-center gap-1.5 text-[0.8rem] font-medium text-(--color-primary)"
 						>
-							<Download size={14} /> Download sample for this partner
+							<Download size={14} /> Download sample for this
+							partner
 						</button>
 					</div>
 				)}
@@ -1981,22 +1998,146 @@ const Partners = () => {
 								required
 							/>
 						</div>
+						<div className="border-t border-border" ></div>	
 						<div>
 							<label
 								htmlFor="partner-visit-time"
 								className="block text-sm font-medium mb-1.5"
 							>
-								Time
+								Time Slot
 							</label>
-							<input
-								id="partner-visit-time"
-								type="time"
-								className="input w-full"
-								value={visitTime}
-								onChange={(e) => setVisitTime(e.target.value)}
-								required
-							/>
+							{/* morning / afternoon / evening */}
+							{/* radio button chips */}
+
+							<div className="flex gap-2">
+								<label htmlFor="timeSlot-morning" className={`btn ${visitTimeSlot === "Morning" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+									<input type="radio" name="timeSlot" id="timeSlot-morning" className="hidden" style={{outline: "none"}} checked={visitTimeSlot === "Morning"} onChange={() => { setVisitTimeSlot("Morning"); setVisitTime("10:00"); setSetCustomTime(false); }}/>
+									Morning
+								</label>
+								<label htmlFor="timeSlot-afternoon" className={`btn ${visitTimeSlot === "Afternoon" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+									<input type="radio" name="timeSlot" id="timeSlot-afternoon" className="hidden" style={{outline: "none"}} checked={visitTimeSlot === "Afternoon"} onChange={() => { setVisitTimeSlot("Afternoon"); setVisitTime("13:00"); setSetCustomTime(false); }}/>
+									Afternoon
+								</label>
+								<label htmlFor="timeSlot-evening" className={`btn ${visitTimeSlot === "Evening" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+									<input type="radio" name="timeSlot" id="timeSlot-evening" className="hidden" style={{outline: "none"}} checked={visitTimeSlot === "Evening"} onChange={() => { setVisitTimeSlot("Evening"); setVisitTime("16:00"); setSetCustomTime(false); }}/>
+									Evening
+								</label>
+							</div>
 						</div>
+						{visitTimeSlot &&(
+							<>
+								<div className="border-t border-border" ></div>
+								<div>
+									<div className="flex justify-between  w-full">
+
+									<label
+										htmlFor="partner-visit-time"
+										className="block text-sm font-medium mb-1.5"
+										>
+										{setCustomTime ? "Custom Time" : `Recommended ${visitTimeSlot} Time`}
+									</label>
+									<div className="text-sm text-primary flex justify-center hover:underline cursor-pointer" onClick={()=>{
+										if (setCustomTime && visitTimeSlot) {
+											setVisitTime(
+												visitTimeSlot === "Morning"
+													? "10:00"
+													: visitTimeSlot === "Afternoon"
+														? "13:00"
+														: "16:00",
+											);
+										}
+										setSetCustomTime(!setCustomTime);
+									}} >
+										{
+											setCustomTime ? "Use Recommended Time" : "Set Custom Time"
+										}
+									</div>
+
+										</div>
+									{visitTimeSlot === "Morning" && !setCustomTime && (
+										<div className="flex flex-wrap gap-2">
+											<label htmlFor="exactTime-10:00" className={`btn ${visitTime === "10:00" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-10:00" className="hidden" style={{outline: "none"}} checked={visitTime === "10:00"} value="10:00" onChange={(e) => setVisitTime(e.target.value)}/>
+												10:00 AM
+											</label>
+											<label htmlFor="exactTime-10:30" className={`btn ${visitTime === "10:30" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-10:30" className="hidden" style={{outline: "none"}} checked={visitTime === "10:30"} value="10:30" onChange={(e) => setVisitTime(e.target.value)}/>
+												10:30 AM
+											</label>
+											<label htmlFor="exactTime-11:00" className={`btn ${visitTime === "11:00" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-11:00" className="hidden" style={{outline: "none"}} checked={visitTime === "11:00"} value="11:00" onChange={(e) => setVisitTime(e.target.value)}/>
+												11:00 AM
+											</label>
+											<label htmlFor="exactTime-11:30" className={`btn ${visitTime === "11:30" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-11:30" className="hidden" style={{outline: "none"}} checked={visitTime === "11:30"} value="11:30" onChange={(e) => setVisitTime(e.target.value)}/>
+												11:30 AM
+											</label>
+										</div>
+									)}
+									{visitTimeSlot === "Afternoon" && !setCustomTime && (
+										<div className="flex flex-wrap gap-2">
+											<label htmlFor="exactTime-12:00" className={`btn ${visitTime === "12:00" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-12:00" className="hidden" style={{outline: "none"}} checked={visitTime === "12:00"} value="12:00" onChange={(e) => setVisitTime(e.target.value)}/>
+												12:00 PM noon
+											</label>
+											<label htmlFor="exactTime-12:30" className={`btn ${visitTime === "12:30" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-12:30" className="hidden" style={{outline: "none"}} checked={visitTime === "12:30"} value="12:30" onChange={(e) => setVisitTime(e.target.value)}/>
+												12:30 PM
+											</label>
+											<label htmlFor="exactTime-13:00" className={`btn ${visitTime === "13:00" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-13:00" className="hidden" style={{outline: "none"}} checked={visitTime === "13:00"} value="13:00" onChange={(e) => setVisitTime(e.target.value)}/>
+												01:00 PM
+											</label>
+											<label htmlFor="exactTime-13:30" className={`btn ${visitTime === "13:30" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-13:30" className="hidden" style={{outline: "none"}} checked={visitTime === "13:30"} value="13:30" onChange={(e) => setVisitTime(e.target.value)}/>
+												01:30 PM
+											</label>
+											<label htmlFor="exactTime-14:00" className={`btn ${visitTime === "14:00" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-14:00" className="hidden" style={{outline: "none"}} checked={visitTime === "14:00"} value="14:00" onChange={(e) => setVisitTime(e.target.value)}/>
+												02:00 PM
+											</label>
+											<label htmlFor="exactTime-15:00" className={`btn ${visitTime === "15:00" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-15:00" className="hidden" style={{outline: "none"}} checked={visitTime === "15:00"} value="15:00" onChange={(e) => setVisitTime(e.target.value)}/>
+												03:00 PM
+											</label>
+										</div>
+									)}
+									{visitTimeSlot === "Evening" && !setCustomTime && (
+										<div className="flex flex-wrap gap-2">
+											<label htmlFor="exactTime-16:00" className={`btn ${visitTime === "16:00" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-16:00" className="hidden" style={{outline: "none"}} checked={visitTime === "16:00"} value="16:00" onChange={(e) => setVisitTime(e.target.value)}/>
+												04:00 PM
+											</label>
+											<label htmlFor="exactTime-17:00" className={`btn ${visitTime === "17:00" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-17:00" className="hidden" style={{outline: "none"}} checked={visitTime === "17:00"} value="17:00" onChange={(e) => setVisitTime(e.target.value)}/>
+												05:00 PM
+											</label>
+											<label htmlFor="exactTime-18:00" className={`btn ${visitTime === "18:00" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-18:00" className="hidden" style={{outline: "none"}} checked={visitTime === "18:00"} value="18:00" onChange={(e) => setVisitTime(e.target.value)}/>
+												06:00 PM
+											</label>
+											<label htmlFor="exactTime-19:00" className={`btn ${visitTime === "19:00" ? "btn-primary" : "btn-secondary"}`} style={{outline: "none"}} >
+												<input type="radio" name="exactTimeOfMeeting" id="exactTime-19:00" className="hidden" style={{outline: "none"}} checked={visitTime === "19:00"} value="19:00" onChange={(e) => setVisitTime(e.target.value)}/>
+												07:00 PM
+											</label>
+										</div>
+									)}
+
+									{setCustomTime && (
+										<input
+											id="partner-visit-time"
+											type="time"
+											className="input w-full"
+											value={visitTime}
+											onChange={(e) => setVisitTime(e.target.value)}
+											required
+										/>
+									)}
+
+								</div>
+							</>
+						)}
+						<div className="border-t border-border" ></div>
 						<div className="flex justify-end gap-2">
 							<button
 								type="button"
@@ -2012,7 +2153,10 @@ const Partners = () => {
 								disabled={schedulingVisit || !selectedPartner}
 							>
 								{schedulingVisit && (
-									<Loader2 size={15} className="animate-spin" />
+									<Loader2
+										size={15}
+										className="animate-spin"
+									/>
 								)}
 								Schedule visit
 							</button>
@@ -2592,7 +2736,10 @@ const Partners = () => {
 						setImportResult(null);
 					}}
 				>
-					<div className="card animate-fade-in max-w-120 w-full p-0 overflow-hidden rounded-2xl" style={{ padding: 0 }}>
+					<div
+						className="card animate-fade-in max-w-120 w-full p-0 overflow-hidden rounded-2xl"
+						style={{ padding: 0 }}
+					>
 						<div className="px-6 py-5 border-b border-(--color-border) flex items-center justify-between bg-(--color-surface)">
 							<div className="flex items-center gap-2.5">
 								<div className="w-9 h-9 rounded-xl bg-(--color-primary-light) flex items-center justify-center">
@@ -2640,7 +2787,9 @@ const Partners = () => {
 									</div>
 									<h3 className="text-[1.05rem] font-bold text-(--color-text) m-0 mb-1">
 										{importResult.imported} partner
-										{importResult.imported !== 1 ? "s" : ""}{" "}
+										{importResult.imported !== 1
+											? "s"
+											: ""}{" "}
 										imported
 									</h3>
 								</div>

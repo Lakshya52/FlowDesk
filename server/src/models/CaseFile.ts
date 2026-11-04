@@ -45,6 +45,8 @@ export interface ICaseFile extends Document {
     leadName?: string;
     companyName?: string;
     phone?: string;
+    amount?: number | null;
+    amountUnit?: 'lakhs' | 'crores';
     productId?: mongoose.Types.ObjectId | null;
     status: CaseFileStatus;
     docs: ICaseFileDoc[];
@@ -108,6 +110,8 @@ const caseFileSchema = new Schema<ICaseFile>(
         leadName: { type: String, trim: true },
         companyName: { type: String, trim: true },
         phone: { type: String, trim: true },
+        amount: { type: Number, min: 0, default: null },
+        amountUnit: { type: String, enum: ['lakhs', 'crores'], default: 'lakhs' },
         productId: { type: Schema.Types.ObjectId, ref: 'LoanProduct', default: null },
         status: { type: String, enum: ['in_process', 'closed', 'lost'], default: 'in_process' },
         docs: { type: [caseFileDocSchema], default: [] },

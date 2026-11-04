@@ -878,3 +878,72 @@ input, textarea, select, button, a-button, .btn, [role="button"], a {
 .app-toast [data-title] {
   color: var(--color-text) !important;
 }
+
+@media (max-width: 1279px) {
+  .case-file-detail-overlay {
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    padding: 0 !important;
+    background-color: transparent !important;
+    backdrop-filter: none !important;
+  }
+
+  .case-file-detail-overlay-content {
+    width: 100%;
+    height: 100%;
+  }
+
+  .case-file-detail-modal {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    background: var(--color-surface) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  .case-file-detail-nav {
+    position: static !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .case-file-detail-grid {
+    align-items: stretch !important;
+  }
+
+  .case-file-detail-nav {
+    align-self: stretch;
+    height: 100%;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .case-file-detail-grid {
+    grid-template-columns: minmax(260px, 0.72fr) minmax(0, 1.28fr) !important;
+  }
+
+  .case-file-detail-timeline {
+    grid-column: 1 / -1;
+    position: static !important;
+    height: 320px !important;
+    min-height: 260px !important;
+    max-height: 380px !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .case-file-detail-grid {
+    grid-template-columns: minmax(220px, 0.72fr) minmax(0, 1.28fr) !important;
+  }
+
+  .case-file-detail-timeline {
+    grid-column: 1 / -1;
+    position: static !important;
+    height: 300px !important;
+    min-height: 240px !important;
+    max-height: 360px !important;
+  }
+}

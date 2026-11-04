@@ -6,6 +6,7 @@ import {
     getCaseFileTimeline,
     createCaseFile,
     updateCaseFile,
+    updateCaseFileAmount,
     updateCaseFileDoc,
     advanceCaseFileDoc,
     toggleWorkflowItem,
@@ -37,6 +38,8 @@ router.post('/', createCaseFile);
 
 // Managing the tracker (status, product, docs, notes) is admin/manager only.
 router.put('/:id', authorize('admin', 'manager'), updateCaseFile);
+// Amount entry is available to every authenticated CRM user.
+router.patch('/:id/amount', updateCaseFileAmount);
 router.patch('/:id/docs/:docId/advance', authorize('admin', 'manager'), advanceCaseFileDoc);
 router.patch('/:id/docs/:docId', authorize('admin', 'manager'), updateCaseFileDoc);
 router.patch('/:id/workflow/:group/:itemKey', authorize('admin', 'manager'), toggleWorkflowItem);

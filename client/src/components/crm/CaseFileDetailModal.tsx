@@ -91,206 +91,6 @@ const CLARIFICATION_QUICK_REASONS = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Stepper
-// ─────────────────────────────────────────────────────────────────────────────
-
-const Stepper: React.FC<{
-	caseFile: CaseFile;
-	isMobile: boolean;
-	onSelect?: (key: CheckpointKey) => void;
-}> = ({ caseFile, isMobile, onSelect }) => {
-	const checkpoints = caseFile.checkpoints || [];
-	const currentIdx = checkpoints.findIndex((c) => !c.complete);
-	const completedCount = checkpoints.filter((c) => c.complete).length;
-	const terminal = caseFile.status === "closed" || caseFile.status === "lost";
-	const sanctioned = caseFile.status === "closed";
-	const lost = caseFile.status === "lost";
-	// Last reached step: the current incomplete one, or the final step when
-	// everything is complete. Used to colour the connector line.
-	const reachedIdx = currentIdx === -1 ? checkpoints.length - 1 : currentIdx;
-
-	return (
-		<div style={{ display: "flex", alignItems: "center", gap: isMobile ? 14 : 20 }}>
-			<div
-				style={{
-					flex: 1,
-					minWidth: 0,
-					display: "flex",
-					alignItems: "flex-start",
-					overflowX: "auto",
-					paddingBottom: 2,
-				}}
-				className="hide-scrollbar"
-			>
-				{checkpoints.map((cp, idx) => {
-					const isComplete = cp.complete;
-					const isCurrent =
-						!terminal && (currentIdx === -1 ? idx === checkpoints.length - 1 : idx === currentIdx);
-					const isLast = idx === checkpoints.length - 1;
-					const filled = isComplete || idx < currentIdx;
-					const color = filled
-						? PRIMARY
-						: isCurrent
-							? lost
-								? DANGER
-								: sanctioned
-									? SUCCESS
-									: PRIMARY
-							: "var(--color-border)";
-
-					return (
-						<div
-							key={cp.key}
-							onClick={() => onSelect?.(cp.key)}
-							role={onSelect ? "button" : undefined}
-							tabIndex={onSelect ? 0 : undefined}
-							onKeyDown={(e) => {
-								if (onSelect && (e.key === "Enter" || e.key === " ")) {
-									e.preventDefault();
-									onSelect(cp.key);
-								}
-							}}
-							title={`Open ${cp.label}`}
-							style={{
-								display: "flex",
-								alignItems: "flex-start",
-								flex: isLast ? "0 0 auto" : 1,
-								minWidth: isMobile ? 64 : 0,
-								cursor: onSelect ? "pointer" : "default",
-							}}
-						>
-							<div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-								<div
-									style={{
-										width: 34,
-										height: 34,
-										borderRadius: 999,
-										display: "flex",
-										alignItems: "center",
-										justifyContent: "center",
-										flex: "0 0 auto",
-										background: filled ? PRIMARY : "var(--color-surface)",
-										border: `2px solid ${color}`,
-										color: filled ? "#fff" : color,
-										boxShadow: isCurrent
-											? `0 0 0 4px color-mix(in srgb, ${
-													lost ? "var(--color-danger)" : sanctioned ? "#16a34a" : "var(--color-primary)"
-												} 14%, transparent)`
-											: "none",
-										transition: "all 0.2s ease",
-									}}
-									title={`${cp.label}: ${cp.done}/${cp.total}`}
-								>
-									{filled ? (
-										<Check size={17} strokeWidth={3} />
-									) : isCurrent ? (
-										<span
-											style={{
-												width: 8,
-												height: 8,
-												borderRadius: 999,
-												background: color,
-											}}
-										/>
-									) : (
-										<Circle size={9} fill="var(--color-border)" stroke="none" />
-									)}
-								</div>
-								<span
-									style={{
-										fontSize: "0.68rem",
-										fontWeight: isCurrent ? 700 : 600,
-										color: isCurrent || isComplete ? "var(--color-text)" : "var(--color-text-tertiary)",
-										textAlign: "center",
-										lineHeight: 1.2,
-										maxWidth: 92,
-										whiteSpace: isMobile ? "nowrap" : "normal",
-									}}
-								>
-									{cp.label}
-								</span>
-							</div>
-							{!isLast ? (
-								<div
-									style={{
-										flex: 1,
-										height: 2,
-										marginTop: 17,
-										marginLeft: 4,
-										marginRight: 4,
-										minWidth: 14,
-										background: idx < reachedIdx ? PRIMARY : "var(--color-border)",
-										borderRadius: 2,
-										transition: "background 0.2s ease",
-									}}
-								/>
-							) : null}
-						</div>
-					);
-				})}
-			</div>
-
-			{/* Progress ring */}
-			<div
-				style={{
-					flex: "0 0 auto",
-					position: "relative",
-					width: isMobile ? 62 : 74,
-					height: isMobile ? 62 : 74,
-				}}
-				title={`${completedCount} of ${checkpoints.length} checkpoints complete`}
-			>
-				<svg viewBox="0 0 80 80" width="100%" height="100%">
-					<circle cx="40" cy="40" r="33" fill="none" stroke="var(--color-border)" strokeWidth="7" />
-					<circle
-						cx="40"
-						cy="40"
-						r="33"
-						fill="none"
-						stroke={caseFile.status === "lost" ? DANGER : caseFile.status === "closed" ? SUCCESS : PRIMARY}
-						strokeWidth="7"
-						strokeLinecap="round"
-						strokeDasharray={`${2 * Math.PI * 33}`}
-						strokeDashoffset={`${2 * Math.PI * 33 * (1 - (caseFile.overallPercent || 0) / 100)}`}
-						transform="rotate(-90 40 40)"
-						style={{ transition: "stroke-dashoffset 0.4s ease" }}
-					/>
-				</svg>
-				<div
-					style={{
-						position: "absolute",
-						inset: 0,
-						display: "flex",
-						flexDirection: "column",
-						alignItems: "center",
-						justifyContent: "center",
-						lineHeight: 1.1,
-					}}
-				>
-					<span
-						style={{
-							fontSize: "0.55rem",
-							fontWeight: 600,
-							color: "var(--color-text-tertiary)",
-							textTransform: "uppercase",
-							letterSpacing: "0.05em",
-						}}
-					>
-						Status
-					</span>
-					<span style={{ fontSize: isMobile ? "0.72rem" : "0.82rem", fontWeight: 800 }}>
-						{completedCount} of {checkpoints.length}
-					</span>
-					<span style={{ fontSize: "0.58rem", color: "var(--color-text-tertiary)" }}>
-						{caseFile.overallPercent || 0}%
-					</span>
-				</div>
-			</div>
-		</div>
-	);
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Progress bar
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -333,45 +133,41 @@ const CheckpointCard: React.FC<{
 	total: number;
 	percent: number;
 	complete: boolean;
-	open: boolean;
 	isCurrent: boolean;
-	onToggle: () => void;
 	children: React.ReactNode;
 	accent?: string;
 	/** Overrides the right-hand "done/total" label (e.g. "None needed"). */
 	summary?: string;
-}> = ({ id, title, icon, done, total, percent, complete, open, isCurrent, onToggle, children, accent, summary }) => (
+}> = ({ id, title, icon, done, total, percent, complete, isCurrent, children, accent, summary }) => (
 	<div
 		id={`checkpoint-${id}`}
 		className="card"
 		style={{
 			padding: 0,
 			overflow: "hidden",
-			border: `1px solid ${isCurrent ? "color-mix(in srgb, var(--color-primary) 45%, transparent)" : "var(--color-border)"}`,
-			boxShadow: isCurrent ? "0 1px 10px color-mix(in srgb, var(--color-primary) 10%, transparent)" : "none",
+			border: `1px solid ${isCurrent ? "color-mix(in srgb, var(--color-primary) 58%, var(--color-border))" : "var(--color-border)"}`,
+			boxShadow: isCurrent ? "0 8px 26px color-mix(in srgb, var(--color-primary) 12%, transparent)" : "0 2px 8px rgba(0,0,0,0.08)",
+			background: isCurrent
+				? "linear-gradient(135deg, color-mix(in srgb, var(--color-primary) 6%, var(--color-surface)), var(--color-surface) 60%)"
+				: "var(--color-surface)",
 		}}
 	>
-		<button
-			type="button"
-			onClick={onToggle}
-			aria-expanded={open}
+		<div
 			style={{
 				width: "100%",
 				display: "flex",
 				alignItems: "center",
-				gap: 10,
-				padding: "11px 12px",
-				background: "transparent",
-				border: "none",
-				cursor: "pointer",
-				textAlign: "left",
+				gap: 12,
+				padding: "14px 16px",
+				background: "color-mix(in srgb, var(--color-primary) 3%, var(--color-surface))",
+				borderBottom: "1px solid var(--color-border)",
 			}}
 		>
 			<div
 				style={{
-					width: 28,
-					height: 28,
-					borderRadius: 999,
+					width: 36,
+					height: 36,
+					borderRadius: 11,
 					display: "flex",
 					alignItems: "center",
 					justifyContent: "center",
@@ -384,13 +180,13 @@ const CheckpointCard: React.FC<{
 			</div>
 			<div style={{ flex: 1, minWidth: 0 }}>
 				<div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-					<span style={{ fontSize: "0.85rem", fontWeight: 700 }}>{title}</span>
+					<span style={{ fontSize: "0.94rem", fontWeight: 750, letterSpacing: "-0.01em" }}>{title}</span>
 					{isCurrent ? (
 						<span
 							className="badge"
 							style={{
-								fontSize: "0.58rem",
-								padding: "1px 6px",
+								fontSize: "0.62rem",
+								padding: "3px 8px",
 								background: "var(--color-primary-light)",
 								color: PRIMARY,
 								fontWeight: 700,
@@ -404,12 +200,12 @@ const CheckpointCard: React.FC<{
 						<span style={{ fontSize: "0.66rem", color: SUCCESS, fontWeight: 600 }}>Done</span>
 					) : null}
 				</div>
-				<div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 5 }}>
+				<div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8 }}>
 					<ProgressBar percent={percent} complete={complete} />
 					<span
 						style={{
-							fontSize: "0.68rem",
-							color: "var(--color-text-tertiary)",
+							fontSize: "0.74rem",
+							color: "var(--color-text-secondary)",
 							fontWeight: 600,
 							flex: "0 0 auto",
 							minWidth: 34,
@@ -420,19 +216,8 @@ const CheckpointCard: React.FC<{
 					</span>
 				</div>
 			</div>
-			<ChevronDown
-				size={16}
-				style={{
-					flex: "0 0 auto",
-					color: "var(--color-text-tertiary)",
-					transform: open ? "rotate(180deg)" : "none",
-					transition: "transform 0.18s ease",
-				}}
-			/>
-		</button>
-		{open ? (
-			<div style={{ borderTop: "1px solid var(--color-border)", padding: 12 }}>{children}</div>
-		) : null}
+		</div>
+		<div style={{ padding: 16, background: "color-mix(in srgb, var(--color-bg) 55%, var(--color-surface))" }}>{children}</div>
 	</div>
 );
 
@@ -456,7 +241,9 @@ const CaseFileDetailModal: React.FC<Props> = ({
 	const isAdmin = currentUser?.role === "admin";
 
 	const [busy, setBusy] = useState<string | null>(null);
-	const [expanded, setExpanded] = useState<Set<CheckpointKey>>(new Set());
+	const [activeStage, setActiveStage] = useState<CheckpointKey>(
+		() => caseFile.checkpoints?.find((checkpoint) => !checkpoint.complete)?.key || "finalizing",
+	);
 	const [docMenu, setDocMenu] = useState<string | null>(null);
 	const [docMenuPos, setDocMenuPos] = useState({ top: 0, left: 0 });
 	const [showLose, setShowLose] = useState(false);
@@ -466,7 +253,12 @@ const CaseFileDetailModal: React.FC<Props> = ({
 	const [editingClarification, setEditingClarification] = useState<string | null>(null);
 	const [editingText, setEditingText] = useState("");
 	const [notesDraft, setNotesDraft] = useState(caseFile.notes || "");
-	const [notesOpen, setNotesOpen] = useState(false);
+	const [amountDraft, setAmountDraft] = useState(
+		caseFile.amount == null ? "" : String(caseFile.amount),
+	);
+	const [amountUnitDraft, setAmountUnitDraft] = useState<"lakhs" | "crores">(
+		caseFile.amountUnit || "lakhs",
+	);
 	const docMenuRef = useRef<HTMLDivElement | null>(null);
 	const docMenuPanelRef = useRef<HTMLDivElement | null>(null);
 
@@ -480,32 +272,28 @@ const CaseFileDetailModal: React.FC<Props> = ({
 	const terminal = caseFile.status === "closed" || caseFile.status === "lost";
 	const lost = caseFile.status === "lost";
 
-	// Open the current checkpoint, and follow it as the stage advances.
+	// Follow the workflow when a stage completes, while allowing earlier stages to be revisited.
 	useEffect(() => {
-		const firstOpen = currentKey || "finalizing";
-		setExpanded((prev) => {
-			if (!prev.size) return new Set<CheckpointKey>([firstOpen]);
-			if (terminal || !currentKey || prev.has(currentKey)) return prev;
-			const next = new Set(prev);
-			next.add(currentKey);
-			return next;
-		});
-	}, [currentKey, terminal]);
+		if (currentKey) setActiveStage(currentKey);
+	}, [currentKey]);
 
 	useEffect(() => {
 		setNotesDraft(caseFile.notes || "");
 	}, [caseFile._id, caseFile.notes]);
 
-	// Reset transient panels when switching lead. The expanded set is seeded
-	// with the new caseFile's current checkpoint here because the follow
-	// effect above won't re-run when both caseFiles share the same stage.
+	useEffect(() => {
+		setAmountDraft(caseFile.amount == null ? "" : String(caseFile.amount));
+		setAmountUnitDraft(caseFile.amountUnit || "lakhs");
+	}, [caseFile._id, caseFile.amount, caseFile.amountUnit]);
+
+	// Reset transient panels when switching lead.
 	useEffect(() => {
 		setShowLose(false);
 		setLoseReason("");
 		setConfirmSanction(false);
 		setDocMenu(null);
 		setEditingClarification(null);
-		setExpanded(new Set<CheckpointKey>([currentKey || "finalizing"]));
+		setActiveStage(caseFile.checkpoints?.find((checkpoint) => !checkpoint.complete)?.key || "finalizing");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [caseFile._id]);
 
@@ -655,6 +443,16 @@ const CaseFileDetailModal: React.FC<Props> = ({
 			return data;
 		}, "Notes saved");
 
+	const saveAmount = () =>
+		run("amount", async () => {
+			const amount = amountDraft.trim() === "" ? null : Number(amountDraft);
+			const { data } = await api.patch(`/case-files/${caseFile._id}/amount`, {
+				amount,
+				amountUnit: amountUnitDraft,
+			});
+			return data;
+		}, "File amount saved");
+
 	const changeProduct = (productId: string) =>
 		run("product", async () => {
 			const { data } = await api.put(`/case-files/${caseFile._id}`, {
@@ -731,17 +529,19 @@ const CaseFileDetailModal: React.FC<Props> = ({
 	const docs = caseFile.docs || [];
 	const requiredDocs = docs.filter((d) => d.required !== false && !d.removedFromTemplate);
 	const doneDocs = requiredDocs.filter((d) => d.status?.isResolved).length;
-
-	const toggleExpanded = (key: CheckpointKey) =>
-		setExpanded((prev) => {
-			const next = new Set(prev);
-			if (next.has(key)) next.delete(key);
-			else next.add(key);
-			return next;
-		});
-
-	const isOpen = (key: CheckpointKey) => expanded.has(key);
+	const isDocResolved = (doc: CaseFileDoc) =>
+		!!(doc.status?.isResolved || (doc.statusId && statusById.get(String(doc.statusId))?.isResolved));
+	const pendingDocsCount = requiredDocs.filter((doc) => !isDocResolved(doc)).length;
 	const isCurrent = (key: CheckpointKey) => !terminal && currentKey === key;
+	const goToCheckpoint = (key: CheckpointKey) => {
+		setActiveStage(key);
+		window.setTimeout(() => {
+			document.getElementById(`checkpoint-${key}`)?.scrollIntoView({
+				behavior: "smooth",
+				block: "start",
+			});
+		}, 40);
+	};
 
 	const nextStatusOf = (doc: CaseFileDoc) => {
 		const active = docStatuses
@@ -758,32 +558,34 @@ const CaseFileDetailModal: React.FC<Props> = ({
 	// ── Render ───────────────────────────────────────────────────────────────
 
 	return (
-		<Modal isOpen onClose={onClose} zIndex={4960}>
+		<Modal isOpen onClose={onClose} zIndex={4960} overlayClassName="case-file-detail-overlay">
 			<div
-				className="card animate-fade-in"
+				className="card animate-fade-in case-file-detail-modal"
 				style={{
-					width: "min(1080px, calc(100vw - 24px))",
-					maxHeight: "92vh",
+					width: "min(1320px, calc(100vw - 32px))",
+					height: isMobile ? "calc(100dvh - 32px)" : "min(94vh, 960px)",
+					maxHeight: isMobile ? "calc(100dvh - 32px)" : "94vh",
 					display: "flex",
 					flexDirection: "column",
 					padding: 0,
 					overflow: "hidden",
-					borderRadius: 16,
+					borderRadius: isMobile ? 14 : 20,
+					boxShadow: "0 28px 90px rgba(0, 0, 0, 0.48)",
 				}}
 			>
 				{/* ── Header ── */}
 				<div
 					style={{
-						padding: isMobile ? "14px 14px 12px" : "16px 20px 14px",
+						padding: isMobile ? "12px 14px 10px" : "16px 24px 12px",
 						borderBottom: "1px solid var(--color-border)",
-						background: "var(--color-surface)",
+						background: "linear-gradient(135deg, color-mix(in srgb, var(--color-primary) 8%, var(--color-surface)), var(--color-surface) 58%)",
 						flex: "0 0 auto",
 					}}
 				>
-					<div style={{ display: "flex", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
-						<div style={{ flex: 1, minWidth: 180 }}>
+					<div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "flex-start", gap: isMobile ? 8 : 10, flexWrap: "wrap" }}>
+						<div style={{ flex: 1, minWidth: 0 }}>
 							<div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-								<h2 style={{ margin: 0, fontSize: isMobile ? "1rem" : "1.15rem", fontWeight: 800 }}>
+								<h2 style={{ margin: 0, minWidth: 0, overflowWrap: "anywhere", fontSize: isMobile ? "1rem" : "1.3rem", fontWeight: 800, letterSpacing: "-0.025em" }}>
 									{caseFile.companyName || "No company name available"}
 								</h2>
 								<span
@@ -815,7 +617,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 							</div>
 							<div
 								style={{
-									fontSize: "0.78rem",
+									fontSize: "0.82rem",
 									color: "var(--color-text-secondary)",
 									marginTop: 3,
 									display: "flex",
@@ -832,10 +634,10 @@ const CaseFileDetailModal: React.FC<Props> = ({
 							</div>
 						</div>
 
-						<div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+						<div style={{ display: "flex", gap: 6, alignItems: "center", justifyContent: isMobile ? "flex-end" : "flex-start", flexWrap: "wrap" }}>
 							<button
 								type="button"
-								className="btn btn-primary btn-sm"
+								className="btn btn-primary btn-lg"
 								onClick={() => {
 									onClose();
 									navigate(`/crm/dial?leadId=${caseFile.leadId}`);
@@ -843,7 +645,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 								title="Open this file in leads details view"
 							>
 								<ExternalLink size={14} />
-								<span>View Lead Details</span>
+								<span>{isMobile ? "Lead" : "View Lead Details"}</span>
 							</button>
 							{canManage && !terminal ? (
 								<button
@@ -863,7 +665,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 							{canManage && terminal ? (
 								<button
 									type="button"
-									className="btn btn-secondary btn-sm"
+									className="btn btn-secondary btn-lg"
 									disabled={busy === "reopen"}
 									onClick={reopen}
 									title="Reopen this file"
@@ -891,21 +693,29 @@ const CaseFileDetailModal: React.FC<Props> = ({
 					</div>
 
 					{/* Meta row: product + permissions */}
+					{/* product + file amount */}
 					<div
 						style={{
 							display: "flex",
-							alignItems: "center",
-							gap: 8,
-							marginTop: 10,
+							flexDirection: isMobile ? "column" : "row",
+							alignItems: isMobile ? "stretch" : "center",
+							gap: isMobile ? 9 : 10,
+							marginTop: isMobile ? 10 : 12,
 							flexWrap: "wrap",
+							padding: isMobile ? 10 : "10px 12px",
+							borderRadius: isMobile ? 10 : 12,
+							background: "color-mix(in srgb, var(--color-bg) 76%, transparent)",
+							border: "1px solid var(--color-border)",
 						}}
 					>
+						<label style={{ display: "flex", flexDirection: "column", gap: 4, width: isMobile ? "100%" : undefined, minWidth: 0, fontSize: "0.66rem", fontWeight: 700, color: "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+							Product
 						<select
 							className="select"
 							disabled={!canManage || busy === "product"}
 							value={caseFile.productId?._id || ""}
 							onChange={(e) => changeProduct(e.target.value)}
-							style={{ height: 32, fontSize: "0.76rem", maxWidth: 230, paddingTop: 0, paddingBottom: 0 }}
+							style={{ height: 38, width: isMobile ? "100%" : undefined, fontSize: "0.8rem", minWidth: isMobile ? 0 : 190, maxWidth: isMobile ? "100%" : 270, paddingTop: 0, paddingBottom: 0 }}
 							title="Loan product — changing it rebuilds the document checklist"
 						>
 							<option value="">No product</option>
@@ -916,6 +726,67 @@ const CaseFileDetailModal: React.FC<Props> = ({
 								</option>
 							))}
 						</select>
+						</label>
+						{/* file amount */}
+						<label
+							style={{
+								display: "flex",
+								flexDirection: "column",
+								gap: 4,
+								width: isMobile ? "100%" : undefined,
+								minWidth: 0,
+								fontSize: "0.66rem",
+								fontWeight: 700,
+								color: "var(--color-text-tertiary)",
+								textTransform: "uppercase",
+								letterSpacing: "0.04em",
+							}}
+						>
+							File amount
+							<span style={{ display: "flex", gap: 6, minWidth: 0 }}>
+								<input
+									className="input"
+									type="number"
+									min="0"
+									step="0.01"
+									value={amountDraft}
+									onChange={(e) => setAmountDraft(e.target.value)}
+									aria-label="File amount"
+									placeholder="Enter amount"
+									style={{ width: isMobile ? undefined : 140, flex: isMobile ? 1 : undefined, minWidth: 0, height: 38, fontSize: "0.82rem", padding: "0 9px" }}
+								/>
+								<select
+									className="select"
+									value={amountUnitDraft}
+									onChange={(e) =>
+										setAmountUnitDraft(
+											e.target.value === "crores" ? "crores" : "lakhs",
+										)
+									}
+									aria-label="File amount unit"
+									style={{ width: isMobile ? 112 : 110, flex: "0 0 auto", height: 38, fontSize: "0.8rem", paddingTop: 0, paddingBottom: 0 }}
+								>
+									<option value="lakhs">Lakhs</option>
+									<option value="crores">Crores</option>
+								</select>
+								{amountDraft !== (caseFile.amount == null ? "" : String(caseFile.amount)) ||
+						amountUnitDraft !== (caseFile.amountUnit || "lakhs") ? (
+							<button
+								type="button"
+								className="btn btn-primary btn-sm"
+								disabled={
+									busy === "amount" ||
+									(amountDraft.trim() !== "" &&
+										(!Number.isFinite(Number(amountDraft)) || Number(amountDraft) < 0))
+								}
+								onClick={saveAmount}
+							>
+								{busy === "amount" ? "Saving..." : "Save amount"}
+							</button>
+						) : null}
+							</span>
+						</label>
+						
 						{!canManage ? (
 							<span
 								style={{
@@ -927,35 +798,15 @@ const CaseFileDetailModal: React.FC<Props> = ({
 									fontWeight: 600,
 								}}
 							>
-								Read-only — admin / manager can update
+								Tracker actions are admin / manager only; all users can edit the amount
 							</span>
 						) : null}
-						<span style={{ fontSize: "0.7rem", color: "var(--color-text-tertiary)", marginLeft: "auto" }}>
+						<span style={{ fontSize: "0.72rem", color: "var(--color-text-tertiary)", marginLeft: "auto", alignSelf: "flex-end", paddingBottom: 8 }}>
 							Updated {fmtDate(caseFile.updatedAt)}
 						</span>
 					</div>
 
-					{/* Stepper */}
-					<div style={{ marginTop: 14 }}>
-						<Stepper
-							caseFile={caseFile}
-							isMobile={isMobile}
-							onSelect={(key) => {
-								setExpanded((prev) => {
-									const next = new Set(prev);
-									next.add(key);
-									return next;
-								});
-								setTimeout(() => {
-									document
-										.getElementById(`checkpoint-${key}`)
-										?.scrollIntoView({ behavior: "smooth", block: "center" });
-								}, 40);
-							}}
-						/>
-					</div>
-
-					{/* Lose panel */}
+					{/* Lose panel - to mark the leads lost */}
 					{showLose ? (
 						<div
 							style={{
@@ -1034,21 +885,175 @@ const CaseFileDetailModal: React.FC<Props> = ({
 						flex: 1,
 						minHeight: 0,
 						overflowY: "auto",
-						padding: isMobile ? 12 : 16,
+						overscrollBehaviorY: "contain",
+						WebkitOverflowScrolling: "touch",
+						padding: isMobile ? 8 : 18,
 						background: "var(--color-bg)",
 					}}
 				>
 					<div
+						className="case-file-detail-grid"
 						style={{
 							display: "grid",
-							gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1fr) 330px",
-							gap: 14,
+							gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "300px minmax(0, 1fr) minmax(280px, 0.5fr)",
+							gap: isMobile ? 10 : 16,
 							alignItems: "start",
+							minWidth: 0,
 						}}
 					>
-						{/* Left: checkpoints */}
-						<div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
+						<nav
+							aria-label="Case file stages"
+							className="card case-file-detail-nav"
+							style={{
+								padding: isMobile ? 10 : 14,
+								position: isMobile ? "static" : "sticky",
+								top: 0,
+								display: "flex",
+								flexDirection: "column",
+								minWidth: 0,
+								width: "100%",
+								boxSizing: "border-box",
+								borderRadius: 16,
+								boxShadow: "0 6px 20px rgba(0,0,0,0.08)",
+							}}
+						>
+							<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+								<div>
+									<div style={{ fontSize: "0.67rem", fontWeight: 800, color: "var(--color-text-tertiary)", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+										Workflow
+									</div>
+									<div style={{ fontSize: "1rem", fontWeight: 800, marginTop: 3 }}>
+										{caseFile.overallPercent || 0}%
+									</div>
+								</div>
+								<div style={{ width: 42, height: 42, borderRadius: 13, display: "grid", placeItems: "center", background: "var(--color-primary-light)", color: PRIMARY, fontWeight: 800, fontSize: "0.78rem" }}>
+									{checkpoints.filter((checkpoint) => checkpoint.complete).length}/{checkpoints.length}
+								</div>
+							</div>
+							<div style={{ marginTop: 10 }}>
+								<ProgressBar percent={caseFile.overallPercent || 0} complete={terminal && !lost} lost={lost} />
+							</div>
+							<div style={{ fontSize: "0.7rem", color: "var(--color-text-tertiary)", marginTop: 7, marginBottom: 12 }}>
+								{terminal ? (lost ? "File closed as lost" : "File sanctioned") : "Choose a stage to work on"}
+							</div>
+							<div style={{ display: "flex", flexDirection: isMobile ? "row" : "column", gap: 7, overflowX: isMobile ? "auto" : "visible", minWidth: 0, paddingBottom: isMobile ? 3 : 0, scrollSnapType: isMobile ? "x proximity" : undefined }}>
+								{checkpoints.map((checkpoint, index) => {
+									const selected = activeStage === checkpoint.key;
+									const current = isCurrent(checkpoint.key);
+									const stageIcon =
+										checkpoint.key === "in_process" ? <FileText size={16} /> :
+											checkpoint.key === "proposal" ? <Send size={16} /> :
+												checkpoint.key === "clarifications" ? <MessageSquare size={16} /> :
+													<ShieldCheck size={16} />;
+									const detail =
+										checkpoint.key === "in_process"
+											? `${pendingDocsCount} document${pendingDocsCount === 1 ? "" : "s"} pending`
+											: checkpoint.key === "clarifications"
+												? openClarifications > 0
+													? `${openClarifications} open`
+													: caseFile.clarificationsCleared ? "No action needed" : "Review needed"
+												: `${checkpoint.done}/${checkpoint.total} complete`;
+									return (
+										<button
+											key={checkpoint.key}
+											type="button"
+											aria-current={selected ? "step" : undefined}
+											onClick={() => setActiveStage(checkpoint.key)}
+											style={{
+												display: "flex",
+												alignItems: "center",
+												gap: 10,
+												width: isMobile ? 190 : "100%",
+												minWidth: isMobile ? 190 : 0,
+												flex: isMobile ? "0 0 190px" : undefined,
+												scrollSnapAlign: isMobile ? "start" : undefined,
+												padding: isMobile ? "8px" : "10px",
+												borderRadius: 12,
+												border: `1px solid ${selected ? "color-mix(in srgb, var(--color-primary) 48%, var(--color-border))" : "transparent"}`,
+												background: selected ? "var(--color-primary-light)" : "transparent",
+												color: selected ? PRIMARY : "var(--color-text-secondary)",
+												cursor: "pointer",
+												textAlign: "left",
+												transition: "background .16s ease, border-color .16s ease",
+											}}
+										>
+											<span style={{ width: 34, height: 34, borderRadius: 10, flex: "0 0 auto", display: "grid", placeItems: "center", background: selected ? "var(--color-surface)" : "var(--color-surface-hover)", color: checkpoint.complete ? SUCCESS : selected ? PRIMARY : "var(--color-text-tertiary)" }}>
+												{checkpoint.complete ? <Check size={16} strokeWidth={3} /> : stageIcon}
+											</span>
+											<span style={{ flex: 1, minWidth: 0 }}>
+												<span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.78rem", fontWeight: 750 }}>
+													{index + 1}. {checkpoint.label}
+													{current ? <span style={{ fontSize: "0.55rem", letterSpacing: "0.04em" }}>NOW</span> : null}
+												</span>
+												<span style={{ display: "block", fontSize: "0.65rem", color: "var(--color-text-tertiary)", marginTop: 3 }}>
+													{detail}
+												</span>
+											</span>
+											{selected && !isMobile ? <ChevronRight size={15} /> : null}
+										</button>
+									);
+								})}
+							</div>
+							<div style={{ height: 1, background: "var(--color-border)", margin: "14px 0 11px" }} />
+							<div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 4px 5px", color: "var(--color-text-secondary)", fontSize: "0.78rem", fontWeight: 700 }}>
+								<Pencil size={14} /> Internal notes
+								{caseFile.notes ? (
+									<span style={{ marginLeft: "auto", fontSize: "0.63rem", color: "var(--color-text-tertiary)", fontWeight: 500 }}>Saved</span>
+								) : null}
+							</div>
+							<div style={{ paddingTop: 5 }}>
+								<textarea
+									className="input"
+									rows={4}
+									disabled={!canManage}
+									value={notesDraft}
+									onChange={(event) => setNotesDraft(event.target.value)}
+									placeholder="Add a private note about this file"
+									style={{ fontSize: "0.78rem", lineHeight: 1.45 }}
+								/>
+								{canManage && notesDraft !== (caseFile.notes || "") ? (
+									<div style={{ display: "flex", gap: 6, marginTop: 7 }}>
+										<button type="button" className="btn btn-primary btn-xs" disabled={busy === "notes"} onClick={saveNotes}>
+											{busy === "notes" ? "Saving..." : "Save"}
+										</button>
+										<button type="button" className="btn btn-secondary btn-xs" onClick={() => setNotesDraft(caseFile.notes || "")}>Reset</button>
+									</div>
+								) : null}
+							</div>
+							{isAdmin ? (
+								<div style={{ marginTop: "auto", paddingTop: 12, borderTop: "1px solid var(--color-border)" }}>
+									<button
+										type="button"
+										className="btn btn-secondary btn-xs"
+										onClick={deleteCaseFile}
+										style={{
+											alignSelf: "flex-start",
+											color: DANGER,
+											borderColor: "color-mix(in srgb, var(--color-danger) 35%, var(--color-border))",
+										}}
+									>
+										<Trash2 size={12} /> Delete file
+									</button>
+								</div>
+							) : null}
+						</nav>
+
+						<main style={{ display: "flex", flexDirection: "column", gap: isMobile ? 9 : 12, minWidth: 0, width: "100%" }}>
+							<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "2px 3px 4px" }}>
+								<div>
+									<div style={{ fontSize: "0.65rem", color: "var(--color-text-tertiary)", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>Currently viewing</div>
+									<div style={{ fontSize: "1.08rem", fontWeight: 800, letterSpacing: "-0.02em", marginTop: 2 }}>
+										{checkpoints.find((checkpoint) => checkpoint.key === activeStage)?.label || "File workflow"}
+									</div>
+								</div>
+								{!terminal && activeStage !== currentKey && currentKey ? (
+									<button type="button" className="btn btn-secondary btn-xs" onClick={() => goToCheckpoint(currentKey)}>
+										Back to current <ChevronRight size={13} />
+									</button>
+								) : null}
+							</div>
 							{/* 1 — In Process (documents) */}
+							{activeStage === "in_process" ? (
 							<CheckpointCard
 								id="in_process"
 								title="In Process"
@@ -1057,9 +1062,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 								total={requiredDocs.length}
 								percent={checkpoints.find((c) => c.key === "in_process")?.percent || 0}
 								complete={!!checkpoints.find((c) => c.key === "in_process")?.complete}
-								open={isOpen("in_process")}
 								isCurrent={isCurrent("in_process")}
-								onToggle={() => toggleExpanded("in_process")}
 							>
 								{docs.length === 0 ? (
 									<div
@@ -1074,7 +1077,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 										No documents yet — pick a loan product above to build the checklist.
 									</div>
 								) : (
-									<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+									<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
 										{docs.map((doc) => {
 											const st = doc.status || (doc.statusId ? (statusById.get(String(doc.statusId)) as CaseFileDocStatus) : null);
 											const next = nextStatusOf(doc);
@@ -1087,7 +1090,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 														display: "flex",
 														alignItems: "center",
 														gap: 8,
-														padding: "6px 8px",
+														padding: "10px 12px",
 														border: "1px solid var(--color-border)",
 														borderRadius: 9,
 														background: "var(--color-surface)",
@@ -1116,7 +1119,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 														style={{
 															flex: "1 1 140px",
 															minWidth: 0,
-															fontSize: "0.8rem",
+															fontSize: "0.86rem",
 															textDecoration: doc.removedFromTemplate ? "line-through" : "none",
 														}}
 													>
@@ -1146,9 +1149,9 @@ const CaseFileDetailModal: React.FC<Props> = ({
 																display: "inline-flex",
 																alignItems: "center",
 																gap: 6,
-																padding: "3px 9px",
+																padding: "6px 11px",
 																borderRadius: 999,
-																fontSize: "0.7rem",
+																fontSize: "0.76rem",
 																fontWeight: 700,
 																cursor: canManage && canAdvance ? "pointer" : "default",
 																border: `1px solid ${st?.color || "var(--color-border)"}`,
@@ -1198,7 +1201,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 																	background: "none",
 																	border: "none",
 																	cursor: "pointer",
-																	padding: "2px 3px",
+																	padding: "5px",
 																	color: "var(--color-text-tertiary)",
 																	display: "flex",
 																}}
@@ -1283,8 +1286,10 @@ const CaseFileDetailModal: React.FC<Props> = ({
 									</div>
 								)}
 							</CheckpointCard>
+							) : null}
 
 							{/* 2 — Proposal to Bank */}
+							{activeStage === "proposal" ? (
 							<CheckpointCard
 								id="proposal"
 								title="Proposal to Bank"
@@ -1293,9 +1298,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 								total={checkpoints.find((c) => c.key === "proposal")?.total || 0}
 								percent={checkpoints.find((c) => c.key === "proposal")?.percent || 0}
 								complete={!!checkpoints.find((c) => c.key === "proposal")?.complete}
-								open={isOpen("proposal")}
 								isCurrent={isCurrent("proposal")}
-								onToggle={() => toggleExpanded("proposal")}
 							>
 								<WorkflowList
 									items={workflowGroup("proposal")}
@@ -1305,8 +1308,10 @@ const CaseFileDetailModal: React.FC<Props> = ({
 									onToggle={(item) => toggleWorkflowItem("proposal", item)}
 								/>
 							</CheckpointCard>
+							) : null}
 
 							{/* 3 — Clarifications */}
+							{activeStage === "clarifications" ? (
 							<CheckpointCard
 								id="clarifications"
 								title="Clarifications"
@@ -1315,9 +1320,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 								total={checkpoints.find((c) => c.key === "clarifications")?.total || 0}
 								percent={checkpoints.find((c) => c.key === "clarifications")?.percent || 0}
 								complete={!!checkpoints.find((c) => c.key === "clarifications")?.complete}
-								open={isOpen("clarifications")}
 								isCurrent={isCurrent("clarifications")}
-								onToggle={() => toggleExpanded("clarifications")}
 								summary={
 									caseFile.clarificationsCleared && sortedClarifications.length === 0
 										? "None needed"
@@ -1407,7 +1410,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 										</div>
 									)
 								) : (
-									<div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>
+									<div style={{ display: "flex", flexDirection: "column", gap: 9, marginBottom: 10 }}>
 										{sortedClarifications.map((c) => {
 											const isEditing = editingClarification === c._id;
 											const isBusy = busy === `clarification:${c._id}`;
@@ -1417,17 +1420,19 @@ const CaseFileDetailModal: React.FC<Props> = ({
 													style={{
 														display: "flex",
 														gap: 8,
-														padding: "8px 9px",
+														padding: "12px 13px",
 														border: "1px solid var(--color-border)",
-														borderRadius: 9,
-														background: c.resolved ? "var(--color-surface-hover)" : "var(--color-surface)",
+														borderRadius: 12,
+														background: c.resolved
+															? "color-mix(in srgb, var(--color-bg) 65%, var(--color-surface))"
+															: "var(--color-surface)",
 														opacity: c.resolved ? 0.78 : 1,
 													}}
 												>
 													<div
 														style={{
-															width: 24,
-															height: 24,
+															width: 30,
+															height: 30,
 															borderRadius: 999,
 															flex: "0 0 auto",
 															display: "flex",
@@ -1443,10 +1448,10 @@ const CaseFileDetailModal: React.FC<Props> = ({
 													</div>
 													<div style={{ flex: 1, minWidth: 0 }}>
 														<div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-															<span style={{ fontSize: "0.72rem", fontWeight: 700 }}>
+															<span style={{ 															fontSize: "0.76rem", fontWeight: 700 }}>
 																{userName(c.createdBy)}
 															</span>
-															<span style={{ fontSize: "0.64rem", color: "var(--color-text-tertiary)" }}>
+															<span style={{ 															fontSize: "0.68rem", color: "var(--color-text-tertiary)" }}>
 																{fmtDateTime(c.createdAt)}
 															</span>
 															{c.resolved ? (
@@ -1503,7 +1508,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 															</p>
 														)}
 														{canManage && !isEditing ? (
-															<div style={{ display: "flex", gap: 6, marginTop: 5 }}>
+															<div style={{ display: "flex", gap: 7, marginTop: 8, flexWrap: "wrap" }}>
 																<button
 																	type="button"
 																	className="btn btn-secondary btn-xs"
@@ -1543,7 +1548,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 								)}
 
 								{canManage ? (
-									<div style={{ display: "flex", gap: 6 }}>
+									<div style={{ display: "flex", gap: 8, alignItems: "stretch", flexWrap: "wrap" }}>
 										<textarea
 											className="input"
 											rows={2}
@@ -1553,21 +1558,24 @@ const CaseFileDetailModal: React.FC<Props> = ({
 											onKeyDown={(e) => {
 												if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) addClarification();
 											}}
-											style={{ fontSize: "0.78rem", flex: 1, resize: "vertical" }}
+											style={{ fontSize: "0.82rem", flex: "1 1 220px", minHeight: 42, resize: "vertical" }}
 										/>
 										<button
 											type="button"
 											className="btn btn-primary btn-sm"
 											disabled={!newClarification.trim() || busy === "clarification:add"}
 											onClick={addClarification}
+											style={{ minHeight: 42, alignSelf: "flex-end", paddingInline: 14 }}
 										>
-											<Send size={13} />
+											<Send size={14} /> Add note
 										</button>
 									</div>
 								) : null}
 							</CheckpointCard>
+							) : null}
 
 							{/* 4 — Finalizing */}
+							{activeStage === "finalizing" ? (
 							<CheckpointCard
 								id="finalizing"
 								title="Finalizing"
@@ -1576,9 +1584,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 								total={checkpoints.find((c) => c.key === "finalizing")?.total || 0}
 								percent={checkpoints.find((c) => c.key === "finalizing")?.percent || 0}
 								complete={!!checkpoints.find((c) => c.key === "finalizing")?.complete}
-								open={isOpen("finalizing")}
 								isCurrent={isCurrent("finalizing")}
-								onToggle={() => toggleExpanded("finalizing")}
 							>
 								<WorkflowList
 									items={workflowGroup("finalizing")}
@@ -1649,100 +1655,32 @@ const CaseFileDetailModal: React.FC<Props> = ({
 									</div>
 								) : null}
 							</CheckpointCard>
-
-							{/* Internal notes (compact, collapsed) */}
-							<div className="card" style={{ padding: 0, overflow: "hidden" }}>
-								<button
-									type="button"
-									onClick={() => setNotesOpen((v) => !v)}
-									style={{
-										width: "100%",
-										display: "flex",
-										alignItems: "center",
-										gap: 8,
-										padding: "9px 12px",
-										background: "transparent",
-										border: "none",
-										cursor: "pointer",
-										fontSize: "0.78rem",
-										fontWeight: 600,
-										color: "var(--color-text-secondary)",
-									}}
-								>
-									<Pencil size={13} />
-									Internal notes
-									<span style={{ fontSize: "0.68rem", color: "var(--color-text-tertiary)", fontWeight: 500 }}>
-										{caseFile.notes ? "saved" : "empty"}
-									</span>
-									<ChevronDown
-										size={15}
-										style={{ marginLeft: "auto", transform: notesOpen ? "rotate(180deg)" : "none", transition: "transform .18s" }}
-									/>
-								</button>
-								{notesOpen ? (
-									<div style={{ padding: "0 12px 12px", borderTop: "1px solid var(--color-border)" }}>
-										<textarea
-											className="input"
-											rows={3}
-											disabled={!canManage}
-											value={notesDraft}
-											onChange={(e) => setNotesDraft(e.target.value)}
-											placeholder="Anything to remember about this file"
-											style={{ marginTop: 10, fontSize: "0.8rem" }}
-										/>
-										{canManage && notesDraft !== (caseFile.notes || "") ? (
-											<div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-												<button
-													type="button"
-													className="btn btn-primary btn-sm"
-													disabled={busy === "notes"}
-													onClick={saveNotes}
-												>
-													{busy === "notes" ? "Saving..." : "Save notes"}
-												</button>
-												<button
-													type="button"
-													className="btn btn-secondary btn-sm"
-													onClick={() => setNotesDraft(caseFile.notes || "")}
-												>
-													Reset
-												</button>
-											</div>
-										) : null}
-									</div>
-								) : null}
-							</div>
-
-							{isAdmin ? (
-								<div style={{ display: "flex", justifyContent: "flex-end", marginTop: 2 }}>
-									<button
-										type="button"
-										className="btn btn-danger btn-xs"
-										onClick={deleteCaseFile}
-										title="Delete this file (admin only)"
-									>
-										<Trash2 size={12} /> Delete caseFile
-									</button>
-								</div>
 							) : null}
-						</div>
 
-						{/* Right: timeline */}
-						<div
-							className="card"
+						</main>
+
+						<aside
+							aria-label="Activity timeline"
+							className="card case-file-detail-timeline"
 							style={{
 								padding: 0,
 								overflow: "hidden",
 								position: isMobile ? "static" : "sticky",
-								top: 0,
-								maxHeight: isMobile ? 360 : "calc(92vh - 210px)",
+								top: 12,
+								height: isMobile ? 290 : "calc(94vh - 240px)",
+								minHeight: isMobile ? 230 : 360,
+								maxHeight: isMobile ? 340 : "calc(94vh - 240px)",
 								display: "flex",
 								flexDirection: "column",
+								minWidth: 0,
+								width: "100%",
+								borderRadius: 15,
+								boxShadow: "0 8px 26px rgba(0,0,0,0.12)",
 							}}
 						>
 							<div
 								style={{
-									padding: "11px 12px",
+									padding: "14px 16px",
 									borderBottom: "1px solid var(--color-border)",
 									display: "flex",
 									alignItems: "center",
@@ -1750,13 +1688,18 @@ const CaseFileDetailModal: React.FC<Props> = ({
 									flex: "0 0 auto",
 								}}
 							>
-								<Clock size={14} style={{ color: PRIMARY }} />
-								<span style={{ fontSize: "0.82rem", fontWeight: 700 }}>Activity Timeline</span>
-								<span style={{ marginLeft: "auto", fontSize: "0.68rem", color: "var(--color-text-tertiary)" }}>
+								<span style={{ width: 30, height: 30, borderRadius: 9, background: "var(--color-primary-light)", color: PRIMARY, display: "grid", placeItems: "center" }}>
+									<Clock size={15} />
+								</span>
+								<div>
+									<span style={{ display: "block", fontSize: "0.88rem", fontWeight: 800 }}>Activity timeline</span>
+									<span style={{ display: "block", fontSize: "0.68rem", color: "var(--color-text-tertiary)", marginTop: 1 }}>Latest updates on this file</span>
+								</div>
+								<span style={{ marginLeft: "auto", fontSize: "0.7rem", color: "var(--color-text-secondary)", background: "var(--color-surface-hover)", borderRadius: 999, padding: "3px 8px", fontWeight: 700 }}>
 									{timeline.length}
 								</span>
 							</div>
-							<div style={{ overflowY: "auto", padding: "10px 12px", flex: 1, minHeight: 0 }}>
+							<div style={{ overflowY: "auto", padding: "14px 16px", flex: 1, minHeight: 0 }}>
 								{timelineLoading ? (
 									<div style={{ fontSize: "0.76rem", color: "var(--color-text-tertiary)", padding: 8 }}>
 										Loading timeline...
@@ -1766,7 +1709,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 										No activity recorded yet.
 									</div>
 								) : (
-									<div style={{ display: "flex", flexDirection: "column" }}>
+									<div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
 										{timeline.map((entry, idx) => {
 											const isLast = idx === timeline.length - 1;
 											const color =
@@ -1797,11 +1740,11 @@ const CaseFileDetailModal: React.FC<Props> = ({
 															<span style={{ width: 2, flex: 1, background: "var(--color-border)", minHeight: 16 }} />
 														) : null}
 													</div>
-													<div style={{ paddingBottom: isLast ? 0 : 12, minWidth: 0 }}>
+													<div style={{ paddingBottom: isLast ? 0 : 16, minWidth: 0 }}>
 														<div
 															style={{
-																fontSize: "0.74rem",
-																lineHeight: 1.35,
+																fontSize: "0.82rem",
+																lineHeight: 1.45,
 																color: "var(--color-text)",
 																wordBreak: "break-word",
 															}}
@@ -1810,7 +1753,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 														</div>
 														<div
 															style={{
-																fontSize: "0.64rem",
+																fontSize: "0.7rem",
 																color: "var(--color-text-tertiary)",
 																marginTop: 2,
 																display: "flex",
@@ -1828,7 +1771,7 @@ const CaseFileDetailModal: React.FC<Props> = ({
 									</div>
 								)}
 							</div>
-						</div>
+						</aside>
 					</div>
 				</div>
 			</div>
@@ -1847,7 +1790,7 @@ const WorkflowList: React.FC<{
 	prefix: "proposal" | "finalizing";
 	onToggle: (item: WorkflowItem) => void;
 }> = ({ items, canManage, busy, prefix, onToggle }) => (
-	<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+	<div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
 		{items.map((item) => {
 			const isBusy = busy === `${prefix}:${item.key}`;
 			return (
@@ -1860,9 +1803,9 @@ const WorkflowList: React.FC<{
 						display: "flex",
 						alignItems: "center",
 						gap: 9,
-						padding: "8px 10px",
+						padding: "12px 13px",
 						border: `1px solid ${item.done ? "color-mix(in srgb, #16a34a 35%, transparent)" : "var(--color-border)"}`,
-						borderRadius: 9,
+						borderRadius: 12,
 						background: item.done ? "color-mix(in srgb, #16a34a 6%, var(--color-surface))" : "var(--color-surface)",
 						cursor: canManage ? "pointer" : "default",
 						textAlign: "left",
@@ -1872,9 +1815,9 @@ const WorkflowList: React.FC<{
 				>
 					<span
 						style={{
-							width: 20,
-							height: 20,
-							borderRadius: 6,
+							width: 24,
+							height: 24,
+							borderRadius: 7,
 							flex: "0 0 auto",
 							display: "flex",
 							alignItems: "center",
@@ -1890,8 +1833,8 @@ const WorkflowList: React.FC<{
 						<span
 							style={{
 								display: "block",
-								fontSize: "0.8rem",
-								fontWeight: 600,
+								fontSize: "0.86rem",
+								fontWeight: 650,
 								color: item.done ? "var(--color-text-secondary)" : "var(--color-text)",
 								textDecoration: item.done ? "line-through" : "none",
 							}}
@@ -1899,13 +1842,13 @@ const WorkflowList: React.FC<{
 							{item.label}
 						</span>
 						{item.hint ? (
-							<span style={{ display: "block", fontSize: "0.66rem", color: "var(--color-text-tertiary)" }}>
+							<span style={{ display: "block", fontSize: "0.72rem", color: "var(--color-text-tertiary)", marginTop: 2 }}>
 								{item.hint}
 							</span>
 						) : null}
 					</span>
 					{item.doneAt ? (
-						<span style={{ fontSize: "0.64rem", color: "var(--color-text-tertiary)", flex: "0 0 auto" }}>
+						<span style={{ fontSize: "0.68rem", color: "var(--color-text-tertiary)", flex: "0 0 auto" }}>
 							{fmtDate(item.doneAt)}
 						</span>
 					) : (

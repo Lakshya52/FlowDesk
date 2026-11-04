@@ -8,6 +8,7 @@ import {
 	ChevronRight,
 	FolderOpen,
 	PhoneCall,
+	X,
 } from "lucide-react";
 import api from "../../lib/api";
 import { useAuthStore } from "../../store/authStore";
@@ -45,6 +46,14 @@ const fmtDate = (d?: string | null) =>
 			})
 		: "—";
 
+const fmtAmount = (c: CaseFile) =>
+	c.amount == null
+		? "Not entered"
+		: `₹${c.amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })} ${c.amountUnit === "crores" ? "Cr" : "L"}`;
+
+const dateBoundaryIso = (day: string, endOfDay = false) =>
+	new Date(`${day}T${endOfDay ? "23:59:59.999" : "00:00:00"}`).toISOString();
+
 const Files = (): React.JSX.Element => {
 	useCrmSocket();
 	const navigate = useNavigate();
@@ -66,7 +75,22 @@ const Files = (): React.JSX.Element => {
 	);
 	const [productFilter, setProductFilter] = useState("");
 	const [search, setSearch] = useState("");
+	const [amountState, setAmountState] = useState<"all" | "entered" | "missing">("all");
+	const [amountUnit, setAmountUnit] = useState<"all" | "lakhs" | "crores">("all");
+	const [minAmount, setMinAmount] = useState("");
+	const [maxAmount, setMaxAmount] = useState("");
+	const [convertedFrom, setConvertedFrom] = useState("");
+	const [convertedTo, setConvertedTo] = useState("");
 	const debouncedSearch = useDebounce(search, 350);
+	const debouncedMinAmount = useDebounce(minAmount, 350);
+	const debouncedMaxAmount = useDebounce(maxAmount, 350);
+	const amountRangeInvalid =
+		(amountUnit !== "all" &&
+			((minAmount !== "" && (!Number.isFinite(Number(minAmount)) || Number(minAmount) < 0)) ||
+				(maxAmount !== "" && (!Number.isFinite(Number(maxAmount)) || Number(maxAmount) < 0)) ||
+				(minAmount !== "" && maxAmount !== "" && Number(minAmount) > Number(maxAmount)))) ||
+		((minAmount !== "" || maxAmount !== "") && (amountUnit === "all" || amountState === "missing"));
+	const dateRangeInvalid = !!convertedFrom && !!convertedTo && convertedFrom > convertedTo;
 
 	const [selected, setSelected] = useState<CaseFile | null>(null);
 
@@ -85,6 +109,12 @@ const Files = (): React.JSX.Element => {
 			statusFilter,
 			productFilter,
 			debouncedSearch,
+			amountState,
+			amountUnit,
+			debouncedMinAmount,
+			debouncedMaxAmount,
+			convertedFrom,
+			convertedTo,
 		],
 		queryFn: async () => {
 			const params: Record<string, string | number> = {
@@ -94,6 +124,12 @@ const Files = (): React.JSX.Element => {
 			if (statusFilter !== "all") params.status = statusFilter;
 			if (productFilter) params.productId = productFilter;
 			if (debouncedSearch) params.search = debouncedSearch;
+			if (amountState !== "all") params.amountState = amountState;
+			if (amountUnit !== "all" && amountState !== "missing") params.amountUnit = amountUnit;
+			if (debouncedMinAmount) params.minAmount = debouncedMinAmount;
+			if (debouncedMaxAmount) params.maxAmount = debouncedMaxAmount;
+			if (convertedFrom) params.convertedFrom = dateBoundaryIso(convertedFrom);
+			if (convertedTo) params.convertedTo = dateBoundaryIso(convertedTo, true);
 			const res = await api.get("/case-files", { params });
 			return {
 				caseFiles: (res.data.caseFiles || []) as CaseFile[],
@@ -104,6 +140,7 @@ const Files = (): React.JSX.Element => {
 		// Keep the previous page visible while the next one loads.
 		placeholderData: keepPreviousData,
 		refetchInterval: 10000,
+		enabled: !amountRangeInvalid && !dateRangeInvalid,
 	});
 
 	const caseFiles = caseFilesData.caseFiles;
@@ -195,6 +232,29 @@ const Files = (): React.JSX.Element => {
 
 	const openDetail = (c: CaseFile) => setSelected(c);
 	const closeDetail = () => setSelected(null);
+	const activeFilterCount = [
+		statusFilter !== "all",
+		productFilter !== "",
+		search.trim() !== "",
+		amountState !== "all",
+		amountUnit !== "all",
+		minAmount !== "",
+		maxAmount !== "",
+		convertedFrom !== "",
+		convertedTo !== "",
+	].filter(Boolean).length;
+	const clearFilters = () => {
+		setStatusFilter("all");
+		setProductFilter("");
+		setSearch("");
+		setAmountState("all");
+		setAmountUnit("all");
+		setMinAmount("");
+		setMaxAmount("");
+		setConvertedFrom("");
+		setConvertedTo("");
+		setPage(1);
+	};
 
 	return (
 		<div style={{ maxWidth: 1400, margin: "0 auto" }}>
@@ -340,16 +400,177 @@ const Files = (): React.JSX.Element => {
 					}}
 				>
 					<option value="">All products</option>
+					<option value="none">No product assigned</option>
 					{loanProducts.map((p: any) => (
 						<option key={p._id} value={p._id}>
 							{p.name}
 						</option>
 					))}
 				</select>
+				<div
+					style={{
+						width: "100%",
+						display: "grid",
+						gridTemplateColumns: isMobile
+							? "repeat(2, minmax(0, 1fr))"
+							: "repeat(auto-fit, minmax(145px, 1fr))",
+						gap: 10,
+					}}
+				>
+					{/* <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: "0.68rem", color: "var(--color-text-secondary)" }}>
+						Amount
+						<select
+							className="select"
+							aria-label="Filter by amount entry"
+							value={amountState}
+							onChange={(e) => {
+								const nextState = e.target.value as "all" | "entered" | "missing";
+								setAmountState(nextState);
+								if (nextState === "missing") {
+									setAmountUnit("all");
+									setMinAmount("");
+									setMaxAmount("");
+								}
+								setPage(1);
+							}}
+						>
+							<option value="all">Any amount</option>
+							<option value="entered">Amount entered</option>
+							<option value="missing">Amount missing</option>
+						</select>
+					</label> */}
+					<label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: "0.68rem", color: "var(--color-text-secondary)" }}>
+						Amount unit
+						<select
+							className="select"
+							aria-label="Filter by amount unit"
+							disabled={amountState === "missing"}
+							value={amountUnit}
+							onChange={(e) => {
+								setAmountUnit(e.target.value as "all" | "lakhs" | "crores");
+								setPage(1);
+							}}
+						>
+							<option value="all">Any unit</option>
+							<option value="lakhs">Lakhs</option>
+							<option value="crores">Crores</option>
+						</select>
+					</label>
+
+					{amountUnit != "all" && (
+						<>
+							<label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: "0.68rem", color: "var(--color-text-secondary)" }}>
+								Minimum amount
+								<input
+									className="input"
+									type="number"
+									min="0"
+									step="0.01"
+									aria-label="Minimum amount in selected unit"
+									placeholder="Min"
+									disabled={amountState === "missing"}
+									value={minAmount}
+									onChange={(e) => {
+										setMinAmount(e.target.value);
+										setPage(1);
+									}}
+								/>
+							</label>
+							<label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: "0.68rem", color: "var(--color-text-secondary)" }}>
+								Maximum amount
+								<input
+									className="input"
+									type="number"
+									min="0"
+									step="0.01"
+									aria-label="Maximum amount in selected unit"
+									placeholder="Max"
+									disabled={amountState === "missing"}
+									value={maxAmount}
+									onChange={(e) => {
+										setMaxAmount(e.target.value);
+										setPage(1);
+									}}
+								/>
+							</label>
+						</>
+					)}
+
+
+					<label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: "0.68rem", color: "var(--color-text-secondary)" }}>
+						Added from
+						<input
+							className="input"
+							type="date"
+							aria-label="Added from date"
+							value={convertedFrom}
+							onChange={(e) => {
+								setConvertedFrom(e.target.value);
+								setPage(1);
+							}}
+						/>
+					</label>
+					<label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: "0.68rem", color: "var(--color-text-secondary)" }}>
+						Added to
+						<input
+							className="input"
+							type="date"
+							aria-label="Added to date"
+							value={convertedTo}
+							onChange={(e) => {
+								setConvertedTo(e.target.value);
+								setPage(1);
+							}}
+						/>
+					</label>
+				</div>
+				{activeFilterCount > 0 ? (
+					<button
+						type="button"
+						className="btn btn-ghost btn-sm"
+						onClick={clearFilters}
+						title="Clear all filters"
+					>
+						<X size={14} /> Clear filters ({activeFilterCount})
+					</button>
+				) : null}
+				{amountRangeInvalid || dateRangeInvalid ? (
+					<span
+						role="alert"
+						style={{ width: "100%", color: "var(--color-danger)", fontSize: "0.74rem" }}
+					>
+						{amountRangeInvalid
+							? "Choose a single amount unit, enter non-negative values, and make sure minimum does not exceed maximum. Clear the “Amount missing” filter to use a range."
+							: "The “Converted from” date must be on or before the “Converted to” date."}
+					</span>
+				) : null}
+			</div>
+
+			<div
+				style={{
+					display: "flex",
+					justifyContent: "space-between",
+					alignItems: "center",
+					gap: 8,
+					margin: "0 2px 10px",
+					color: "var(--color-text-tertiary)",
+					fontSize: "0.76rem",
+				}}
+			>
+				<span>
+					{caseFilesData.total === 0
+						? "No matching files"
+						: `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, caseFilesData.total)} of ${caseFilesData.total} files`}
+				</span>
+				{isFetching && !isLoading ? <span>Updating…</span> : null}
 			</div>
 
 			{/* List */}
-			{isLoading ? (
+			{amountRangeInvalid || dateRangeInvalid ? (
+				<div className="card" style={{ padding: 20, textAlign: "center", color: "var(--color-text-secondary)" }}>
+					Fix the filters above to see matching files.
+				</div>
+			) : isLoading ? (
 				<div
 					className="card"
 					style={{
@@ -369,7 +590,9 @@ const Files = (): React.JSX.Element => {
 							marginBottom: 10,
 						}}
 					/>
-					<div style={{ fontWeight: 600 }}>No caseFiles yet</div>
+					<div style={{ fontWeight: 600 }}>
+						{activeFilterCount ? "No files match these filters" : "No caseFiles yet"}
+					</div>
 					<div
 						style={{
 							fontSize: "0.85rem",
@@ -377,8 +600,17 @@ const Files = (): React.JSX.Element => {
 							marginTop: 4,
 						}}
 					>
-						Mark a lead as Closed Won in the Dial Queue — it will show up
-						here.
+						{activeFilterCount ? (
+							<>
+								Try adjusting your filters or{" "}
+								<button type="button" className="btn btn-ghost btn-xs" onClick={clearFilters}>
+									clear all filters
+								</button>
+								.
+							</>
+						) : (
+							"Mark a lead as Closed Won in the Dial Queue — it will show up here."
+						)}
 					</div>
 				</div>
 			) : (
@@ -424,8 +656,22 @@ const Files = (): React.JSX.Element => {
 							</div>
 						);
 
+						const amountBlock = (
+							<div
+								style={{
+									fontSize: "0.72rem",
+									color: c.amount == null ? "var(--color-text-tertiary)" : "var(--color-text-secondary)",
+									fontWeight: c.amount == null ? 500 : 700,
+									whiteSpace: "nowrap",
+								}}
+								title={c.amount == null ? "Amount has not been entered" : `File amount: ${fmtAmount(c)}`}
+							>
+								{c.amount == null ? "Amount not set" : fmtAmount(c)}
+							</div>
+						);
+
 						const productBlock = (
-							<div style={{ fontSize: "0.82rem", minWidth: 0 }}>
+							<div style={{ fontSize: "0.82rem", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 5 }}>
 								{c.productId ? (
 									<span
 										className="badge"
@@ -448,6 +694,7 @@ const Files = (): React.JSX.Element => {
 										Set product
 									</span>
 								)}
+								{amountBlock}
 							</div>
 						);
 

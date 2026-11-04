@@ -433,11 +433,10 @@ export default function LeadDetailModal({
 	const scheduledAt = isMeetingSchedule
 		? selectedLead.meetingAt
 		: selectedLead.nextFollowupAt || selectedLead.meetingAt;
-	// Final leads stay final — scheduling another call on them would reopen
-	// the workflow. Lost partner leads are callable again, so they qualify.
+	// Won leads can still have follow-ups or meetings without re-opening their
+	// sales status. Other partner leads remain restricted unless marked lost.
 	const canCreateSchedule =
-		selectedLead.status !== "closed_won" &&
-		(!isPartnerLead || isLostLead);
+		isClosedWon || !isPartnerLead || isLostLead;
 
 	const priorityColor =
 		PRIORITY_COLORS[selectedLead.priority] || "var(--color-text-tertiary)";

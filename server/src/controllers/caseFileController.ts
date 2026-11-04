@@ -178,9 +178,79 @@ export const getCaseFiles = async (req: AuthRequest, res: Response): Promise<voi
 
         const filter: any = { tenantId: new mongoose.Types.ObjectId(tenantId) };
         if (status && CASE_FILE_STATUSES.includes(String(status))) filter.status = String(status);
-        if (productId && mongoose.isValidObjectId(String(productId))) filter.productId = productId;
+        if (String(productId || '') === 'none') {
+            filter.productId = null;
+        } else if (productId && mongoose.isValidObjectId(String(productId))) {
+            filter.productId = productId;
+        }
         // Used by deep links (e.g. a lead clicked inside the partner details modal).
         if (leadId && mongoose.isValidObjectId(String(leadId))) filter.leadId = String(leadId);
+
+        const amountState = String(req.query.amountState || '');
+        if (amountState === 'entered') filter.amount = { $ne: null };
+        if (amountState === 'missing') filter.amount = null;
+        const amountUnit = String(req.query.amountUnit || '');
+        if (amountUnit === 'lakhs') {
+            filter.amountUnit = { $in: ['lakhs', null] };
+        } else if (amountUnit === 'crores') {
+            filter.amountUnit = 'crores';
+        }
+
+        const minAmountRaw = req.query.minAmount;
+        const maxAmountRaw = req.query.maxAmount;
+        const minAmount = minAmountRaw === undefined ? undefined : Number(minAmountRaw);
+        const maxAmount = maxAmountRaw === undefined ? undefined : Number(maxAmountRaw);
+        if (
+            (minAmount !== undefined && (!Number.isFinite(minAmount) || minAmount < 0)) ||
+            (maxAmount !== undefined && (!Number.isFinite(maxAmount) || maxAmount < 0)) ||
+            (minAmount !== undefined && maxAmount !== undefined && minAmount > maxAmount)
+        ) {
+            res.status(400).json({ success: false, message: 'Amount range must be valid non-negative numbers with minimum no greater than maximum' });
+            return;
+        }
+        if (minAmount !== undefined || maxAmount !== undefined) {
+            if (amountState === 'missing') {
+                res.status(400).json({ success: false, message: 'Amount ranges cannot be combined with files that have no amount' });
+                return;
+            }
+            if (!['lakhs', 'crores'].includes(amountUnit)) {
+                res.status(400).json({ success: false, message: 'Choose Lakhs or Crores to filter by an amount range' });
+                return;
+            }
+            filter.amount = {
+                ...(minAmount !== undefined ? { $gte: minAmount } : {}),
+                ...(maxAmount !== undefined ? { $lte: maxAmount } : {}),
+            };
+        }
+
+        const convertedFrom = String(req.query.convertedFrom || '');
+        const convertedTo = String(req.query.convertedTo || '');
+        const parseDateBoundary = (value: string, endOfDay: boolean): Date | null => {
+            if (!value) return null;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                const day = new Date(`${value}T00:00:00.000Z`);
+                if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== value) return null;
+                return new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}Z`);
+            }
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? null : date;
+        };
+        const convertedFromDate = parseDateBoundary(convertedFrom, false);
+        const convertedToDate = parseDateBoundary(convertedTo, true);
+        if (
+            (convertedFrom && !convertedFromDate) ||
+            (convertedTo && !convertedToDate) ||
+            (convertedFromDate && convertedToDate && convertedFromDate > convertedToDate)
+        ) {
+            res.status(400).json({ success: false, message: 'Conversion date range is invalid' });
+            return;
+        }
+        if (convertedFrom || convertedTo) {
+            filter.convertedAt = {};
+            if (convertedFromDate) filter.convertedAt.$gte = convertedFromDate;
+            if (convertedToDate) filter.convertedAt.$lte = convertedToDate;
+        }
+
         const s = String(search || '').trim();
         if (s) {
             const rx = new RegExp(escapeRegex(s), 'i');
@@ -560,6 +630,52 @@ export const updateCaseFile = async (req: AuthRequest, res: Response): Promise<v
                     req.user!
                 );
             }
+        }
+
+        const populated = await getPopulated(caseFile._id);
+        emitCaseFileUpdated(tenantId, populated);
+        await respondCaseFile(res, populated, tenantId);
+    } catch (error: any) {
+        res.status(400).json({ success: false, message: error.message });
+    }
+};
+
+export const updateCaseFileAmount = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const tenantId = getTenantId(req.user!);
+        const caseFile = await CaseFile.findOne({ _id: req.params.id, tenantId });
+        if (!caseFile) {
+            res.status(404).json({ success: false, message: 'File not found' });
+            return;
+        }
+
+        const rawAmount = req.body?.amount;
+        const amount =
+            rawAmount === null || rawAmount === ''
+                ? null
+                : typeof rawAmount === 'number' || typeof rawAmount === 'string'
+                  ? Number(rawAmount)
+                  : NaN;
+        const amountUnit = req.body?.amountUnit ?? caseFile.amountUnit ?? 'lakhs';
+        if (amount !== null && (!Number.isFinite(amount) || amount < 0)) {
+            res.status(400).json({ success: false, message: 'Amount must be a non-negative number' });
+            return;
+        }
+        if (!['lakhs', 'crores'].includes(amountUnit)) {
+            res.status(400).json({ success: false, message: 'Amount unit must be Lakhs or Crores' });
+            return;
+        }
+
+        if (caseFile.amount !== amount || caseFile.amountUnit !== amountUnit) {
+            caseFile.amount = amount;
+            caseFile.amountUnit = amountUnit;
+            await caseFile.save();
+            await logCaseFile(
+                caseFile,
+                req.user!,
+                amount === null ? 'File amount cleared' : 'File amount updated',
+                { kind: 'amount', amount, amountUnit }
+            );
         }
 
         const populated = await getPopulated(caseFile._id);
