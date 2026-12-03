@@ -42,6 +42,26 @@ export async function uploadToGridFS(
     });
 }
 
+/** Reads a GridFS file into memory (used by the AI document indexer). */
+export async function downloadToBuffer(filename: string): Promise<Buffer> {
+    if (!mongoose.connection.db) {
+        throw new Error('Database connection not established');
+    }
+    const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
+        bucketName: 'uploads',
+    });
+    const files = await bucket.find({ filename }).toArray();
+    if (!files.length) throw new Error('File not found in storage.');
+    return new Promise((resolve, reject) => {
+        const chunks: Buffer[] = [];
+        bucket
+            .openDownloadStream(files[0]._id)
+            .on('data', (chunk: Buffer) => chunks.push(Buffer.from(chunk)))
+            .on('error', reject)
+            .on('end', () => resolve(Buffer.concat(chunks)));
+    });
+}
+
 /**
  * Deletes a file from GridFS by its filename.
  */

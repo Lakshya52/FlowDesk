@@ -8,32 +8,28 @@ import Avatar from '../components/common/Avatar';
 import ToggleSwitch from '../components/common/ToggleSwitch';
 import AvatarCropModal from '../components/common/AvatarCropModal';
 import { Sun, Moon, Shield, Users, UserPlus, Trash2, Eye, EyeOff, Lock, LockKeyhole, LockKeyholeOpen, Pencil, X as XIcon, MapPinned, CheckCircle, Loader2 } from 'lucide-react';
-import { navItems, NavLinkItem, normalizeTab } from '../components/layout/Sidebar';
+import { navItems, NavLinkItem, SubNavItem, normalizeTab } from '../components/layout/Sidebar';
 
-// Flatten top-level items AND their subItems into one list of toggleable routes,
-// so items like /tasks and /boards (which only exist as subItems) are included.
+// Flatten every navigation level so permissions can be assigned to nested tabs too.
 const ALL_PERMISSION_ITEMS: { to: string; label: string; icon: NavLinkItem['icon'] }[] = (() => {
     const seen = new Set<string>();
     const items: { to: string; label: string; icon: NavLinkItem['icon'] }[] = [];
-
-    navItems
-        .filter((n): n is NavLinkItem => !n.break)
-        .forEach((item) => {
-            if (!seen.has(item.to)) {
-                seen.add(item.to);
-                items.push({ to: item.to, label: item.label, icon: item.icon });
+    const addSubItems = (subItems: SubNavItem[] | undefined, parentLabel: string, icon: NavLinkItem['icon']) => {
+        subItems?.forEach((sub) => {
+            if (!seen.has(sub.to)) {
+                seen.add(sub.to);
+                items.push({ to: sub.to, label: `${parentLabel} — ${sub.label}`, icon });
             }
-            if (item.subItems) {
-                item.subItems
-                    .filter((sub) => !sub.subItems)
-                    .forEach((sub) => {
-                        if (!seen.has(sub.to)) {
-                            seen.add(sub.to);
-                            items.push({ to: sub.to, label: `${item.label} — ${sub.label}`, icon: item.icon });
-                        }
-                    });
-            }
+            addSubItems(sub.subItems, `${parentLabel} — ${sub.label}`, icon);
         });
+    };
+    navItems.filter((n): n is NavLinkItem => !n.break).forEach((item) => {
+        if (!seen.has(item.to)) {
+            seen.add(item.to);
+            items.push({ to: item.to, label: item.label, icon: item.icon });
+        }
+        addSubItems(item.subItems, item.label, item.icon);
+    });
 
     return items;
 })();
@@ -80,6 +76,7 @@ const SettingsPage: React.FC = () => {
 
     const isAdmin = user?.role === 'admin';
     const isAdminOrManager = isAdmin || user?.role === 'manager';
+    const haveCrmFeature = user?.permissions?.allowedTabs?.includes('/crm') || false || user?.role === 'admin';
 
     const [geoFenceRadius, setGeoFenceRadius] = useState(100);
     const [savingGeoFence, setSavingGeoFence] = useState(false);
@@ -120,7 +117,7 @@ const SettingsPage: React.FC = () => {
             const { data } = await api.get('/auth/users');
             setUsers(data.users || []);
             setShowCreateUser(false);
-            setNewUser({ name: '', email: '', password: '', role: 'member', permissions: { allowedTabs: navItems.filter((n): n is NavLinkItem => !n.break).map(n => n.to) } });
+            setNewUser({ name: '', email: '', password: '', role: 'member', permissions: { allowedTabs: ALL_ALLOWED_TABS } });
         } catch (e: any) {
             alert(e.response?.data?.message || 'Failed to create user');
         } finally {
@@ -492,7 +489,7 @@ const updateUser = async (e: React.FormEvent) => {
 
 
             {/* Geo-Fence Settings (Admin/Manager) */}
-            {isAdminOrManager && (
+            {isAdminOrManager && haveCrmFeature && (
                 <div className="card" style={{ padding: 20, marginBottom:16 }}>
                     <div style={{ marginBottom: 16 }}>
                         <h3 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: 4 }}>

@@ -18,7 +18,6 @@ import { Server } from "socket.io";
 import http from "http";
 import dns from "node:dns";
 
-import buddyRoute from "./routes/buddy";
 import { authenticate } from "./middlewares/auth";
 
 // Force DNS to resolve IPv4 first to avoid Atlas connection issues on Windows
@@ -57,6 +56,9 @@ import { startFieldVisitHeartbeat } from "./services/fieldVisitHeartbeatService"
 import { startOrphanSweeper, stopOrphanSweeper } from "./services/orphanFileService";
 import backupRoutes from "./routes/backup";
 import releasesRoutes from "./routes/releases";
+import aiRoutes from "./routes/ai";
+import aiAgentRoutes from "./routes/aiAgent";
+import aiIngestRoutes from "./routes/aiIngest";
 import { startBackupScheduler, stopBackupScheduler } from "./services/backupScheduleService";
 import { errorHandler, notFound } from "./middlewares/errorHandler";
 
@@ -106,7 +108,7 @@ app.use(
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "blob:", "https://flowdesk-api.raksco.in"],
-        connectSrc: ["'self'", "https://flowdesk-api.raksco.in", "https://api.brevo.com", "https://api.openai.com"],
+        connectSrc: ["'self'", "https://flowdesk-api.raksco.in", "https://api.brevo.com"],
         mediaSrc: ["'self'", "blob:"],
         workerSrc: ["'self'", "blob:"],
         frameSrc: ["'self'"],
@@ -251,39 +253,7 @@ app.get("/uploads/:filename/resize", async (req, res) => {
   }
 });
 
-// Ollama proxy endpoint
-app.post("/api/buddy/ollama", authenticate, async (req, res) => {
-  try {
-    req.setTimeout(120000); // 2 minutes maggie
-    res.setTimeout(120000);
-
-    const response = await fetch("http://127.0.0.1:11434/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(req.body),
-    });
-
-    if (!response.ok) throw new Error(`Ollama returned ${response.status}`);
-
-    res.setHeader("Content-Type", "application/octet-stream");
-    res.setHeader("Transfer-Encoding", "chunked");
-
-    const reader = response.body?.getReader();
-    if (!reader) throw new Error("No response body");
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      res.write(value);
-    }
-    res.end();
-  } catch (error) {
-    res.status(500).json({ error: "Failed to connect to Ollama" });
-  }
-});
-
 // API Routes
-app.use("/api/buddy", authenticate, buddyRoute);
 app.use("/api/auth", authRoutes);
 app.use("/api/assignments", assignmentRoutes);
 app.use("/api/tasks", taskRoutes);
@@ -314,6 +284,9 @@ app.use("/api/settings", settingsRoutes);
 app.use("/api/boards", boardRoutes);
 app.use("/api/backup", backupRoutes);
 app.use("/api/releases", releasesRoutes);
+app.use("/api/ai", aiRoutes);
+app.use("/api/ai/agent", aiAgentRoutes);
+app.use("/api/ai/ingest", aiIngestRoutes);
 
 // Socket.io authentication middleware
 io.use(async (socket, next) => {

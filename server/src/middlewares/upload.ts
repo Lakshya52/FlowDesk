@@ -14,6 +14,7 @@ const ALLOWED_MIMES = [
   'application/pdf',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/json', 'application/xml', 'text/markdown',
   'text/plain',
   // Spreadsheets
   'application/vnd.ms-excel',
@@ -33,7 +34,7 @@ const ALLOWED_MIMES = [
 
 const ALLOWED_EXTENSIONS = [
   '.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg',
-  '.pdf', '.doc', '.docx', '.txt',
+  '.pdf', '.doc', '.docx', '.txt', '.md', '.json', '.xml', '.log',
   '.xls', '.xlsx', '.csv',
   '.mp4', '.webm', '.mov',
   '.zip', '.rar',

@@ -116,7 +116,7 @@ function addToPreviewCache(key: string, url: string) {
   localPreviewCache.set(key, url);
 }
 
-// Inline delete confirmation component â€” replaces window.confirm()
+// Inline delete confirmation component — replaces window.confirm()
 function DeleteConfirm({
   label,
   onConfirm,
@@ -312,7 +312,7 @@ export default function ChatsPage() {
   const [decryptedAttUrls, setDecryptedAttUrls] = useState<Record<string, string>>({});
   const decryptedAttUrlsRef = useRef<Record<string, string>>({});
 
-  // Single persistent socket ref â€” never recreated on chat switch
+  // Single persistent socket ref — never recreated on chat switch
   const socketRef = useRef<Socket | null>(null);
   const currentConvRef = useRef<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -324,7 +324,7 @@ export default function ChatsPage() {
     void initE2EE();
 
     const socket = io(SOCKET_BASE_URL, {
-      // Function form re-reads the (refreshed) token on every reconnect â€”
+      // Function form re-reads the (refreshed) token on every reconnect —
       // the server rejects unauthenticated sockets since the E2EE rollout.
       auth: (cb) => cb({ token: localStorage.getItem("flowdesk_token") }),
     });
@@ -475,7 +475,7 @@ export default function ChatsPage() {
           messagesCacheRef.current[editedMessage.conversation] || []
         ).map((m) => (m._id === editedMessage._id ? editedMessage : m));
       }
-      // Sync sidebar last message snippet only â€” no full refetch
+      // Sync sidebar last message snippet only — no full refetch
       useChatStore.getState().fetchConversations();
     });
 
@@ -721,7 +721,7 @@ export default function ChatsPage() {
     }
   }, [messages, activeConversationId]);
 
-  // Plaintext bytes never hit disk â€” decrypted blobs live in memory only.
+  // Plaintext bytes never hit disk — decrypted blobs live in memory only.
   useEffect(() => {
     if (!activeConversationId) return;
     let cancelled = false;
@@ -793,7 +793,7 @@ export default function ChatsPage() {
       }, 2000);
     }
 
-    // Mentions â€” support names with spaces via lookahead
+    // Mentions — support names with spaces via lookahead
     const cursorIdx = e.target.selectionStart ?? val.length;
     const textBeforeCursor = val.substring(0, cursorIdx);
     // Match @word or @word word up to cursor
@@ -818,7 +818,7 @@ export default function ChatsPage() {
 
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    // FIX: require actual text content â€” a bare reply with no text should not send
+    // FIX: require actual text content — a bare reply with no text should not send
     if (!messageInput.trim()) return;
     if (!activeConversationId) return;
 
@@ -1310,7 +1310,7 @@ export default function ChatsPage() {
     });
   };
 
-  // FIX: Correctly determine read status â€” check if someone OTHER than sender has read it
+  // FIX: Correctly determine read status — check if someone OTHER than sender has read it
   // const isMessageRead = useCallback((msg: MessageSnippet): boolean => {
   //     if (!msg.readBy || msg.readBy.length === 0) return false;
   //     return msg.readBy.some((r) => {
@@ -1853,7 +1853,7 @@ export default function ChatsPage() {
           </div>
         </div>
 
-        {/* Resizer handle â€” drag to resize the chat list sidebar */}
+        {/* Resizer handle — drag to resize the chat list sidebar */}
         {!sidebarCollapsed && !isMobile && (
           <div
             onMouseDown={startResizing}
@@ -1909,7 +1909,7 @@ export default function ChatsPage() {
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  {/* Back / Expand sidebar button â€” visible when collapsed or always on mobile */}
+                  {/* Back / Expand sidebar button — visible when collapsed or always on mobile */}
                   {(sidebarCollapsed || isMobile) && (
                     <button
                       onClick={() => setSidebarCollapsed(false)}
@@ -1984,7 +1984,7 @@ export default function ChatsPage() {
                   </div>
                 </div>
 
-                {/* Delete Chat â€” inline confirm */}
+                {/* Delete Chat — inline confirm */}
                 <div style={{ position: "relative" }}>
                   {pendingDeleteConv ? (
                     <DeleteConfirm
@@ -2157,7 +2157,7 @@ export default function ChatsPage() {
                             </div>
                           )}
 
-                          {/* Action Icons â€” my messages (left side) */}
+                          {/* Action Icons — my messages (left side) */}
                           {isMe && (
                             <div
                               style={{
@@ -2990,7 +2990,7 @@ export default function ChatsPage() {
                             )}
                           </div>
 
-                          {/* Action Icons â€” received messages (right side), now includes Reply */}
+                          {/* Action Icons — received messages (right side), now includes Reply */}
                           {!isMe && (
                             <div
                               style={{
@@ -3507,7 +3507,7 @@ export default function ChatsPage() {
                       )}
                     </button>
 
-                    {/* Emoji picker â€” higher zIndex than reaction picker */}
+                    {/* Emoji picker — higher zIndex than reaction picker */}
                     {showComposerEmoji && (
                       <div
                         style={{

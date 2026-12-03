@@ -37,7 +37,7 @@ const navSections = [
 		links: [
 			"Your Team",
 			"Chat & Communication",
-			"AI Buddy",
+			"AI Assistant",
 			"Canvas",
 		],
 	},

@@ -13,6 +13,14 @@ import { deleteAttachmentsFor } from '../utils/attachmentCleanup';
 
 const COMPLETED_BOARD_MESSAGE = 'This board is completed and read-only. Reopen it to make changes.';
 
+export class TaskCreateError extends Error {
+    statusCode: number;
+    constructor(message: string, statusCode: number) {
+        super(message);
+        this.statusCode = statusCode;
+    }
+}
+
 // Tasks are edited through the tasks endpoints, so a completed board must be
 // enforced here too — not just in boardController — or the lock is bypassable.
 const isBoardCompletedById = async (boardId: any): Promise<boolean> => {
@@ -21,84 +29,94 @@ const isBoardCompletedById = async (boardId: any): Promise<boolean> => {
     return board?.status === 'completed';
 };
 
+/**
+ * Shared task-creation path used by POST /api/tasks and by the AI agent's
+ * confirm endpoint, so both apply the same permission and side-effect rules.
+ */
+export const createTaskForUser = async (data: any, user: any) => {
+    const AssignmentModel = mongoose.model('Assignment');
+    let assignment: any = null;
+
+    if (data.assignment) {
+        assignment = await AssignmentModel.findById(data.assignment);
+        if (!assignment) {
+            throw new TaskCreateError('Assignment not found', 404);
+        }
+
+        const isCreator = assignment.createdBy.toString() === user._id.toString();
+        const isInTeam = assignment.team?.some((id: any) => id.toString() === user._id.toString());
+
+        if (user.role !== 'admin' && !isCreator && !isInTeam) {
+            throw new TaskCreateError('Insufficient permissions: You are not included in this project.', 403);
+        }
+
+        if (assignment.status === 'not_started') {
+            assignment.status = 'in_progress';
+            await assignment.save();
+        }
+    }
+
+    if (data.board && await isBoardCompletedById(data.board)) {
+        throw new TaskCreateError(COMPLETED_BOARD_MESSAGE, 403);
+    }
+
+    let rank = data.rank ?? 0;
+    if (data.board && data.status) {
+        const maxRankTask = await Task.findOne({ board: data.board, status: data.status })
+            .sort({ rank: -1 })
+            .select('rank');
+        rank = (maxRankTask?.rank ?? -1) + 1;
+    }
+
+    const task = await Task.create({
+        ...data,
+        rank,
+        createdBy: user._id,
+    });
+
+    if (task.assignedTo.toString() !== user._id.toString()) {
+        const link = assignment
+            ? `/assignments/${task.assignment}?tab=tasks&taskId=${task._id}`
+            : `/tasks?taskId=${task._id}`;
+        await createNotification({
+            user: task.assignedTo,
+            type: NotificationType.TASK_ASSIGNED,
+            title: 'New Task Assigned',
+            message: `You have been assigned task: ${task.title}`,
+            link,
+        });
+    }
+
+    await ActivityLog.create({
+        action: 'Task created',
+        user: user._id,
+        entityType: EntityType.TASK,
+        entityId: task._id,
+        metadata: { title: task.title },
+    });
+
+    const populated = await Task.findById(task._id)
+        .populate('assignedTo', 'name email avatar')
+        .populate('createdBy', 'name email')
+        .populate('assignment', 'title');
+
+    try {
+        const tenantId = getTenantId(user);
+        emitTaskCreated(tenantId, populated);
+    } catch {}
+
+    return populated;
+};
+
 export const createTask = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const AssignmentModel = mongoose.model('Assignment');
-        let assignment: any = null;
-
-        if (req.body.assignment) {
-            assignment = await AssignmentModel.findById(req.body.assignment);
-            if (!assignment) {
-                res.status(404).json({ message: 'Assignment not found' });
-                return;
-            }
-
-            const isCreator = assignment.createdBy.toString() === req.user!._id.toString();
-            const isInTeam = assignment.team?.some((id: any) => id.toString() === req.user!._id.toString());
-
-            if (req.user!.role !== 'admin' && !isCreator && !isInTeam) {
-                res.status(403).json({ message: 'Insufficient permissions: You are not included in this project.' });
-                return;
-            }
-
-            if (assignment.status === 'not_started') {
-                assignment.status = 'in_progress';
-                await assignment.save();
-            }
-        }
-
-        if (req.body.board && await isBoardCompletedById(req.body.board)) {
-            res.status(403).json({ message: COMPLETED_BOARD_MESSAGE });
+        const task = await createTaskForUser(req.body, req.user!);
+        res.status(201).json({ task });
+    } catch (error: any) {
+        if (error instanceof TaskCreateError) {
+            res.status(error.statusCode).json({ message: error.message });
             return;
         }
-
-        let rank = req.body.rank ?? 0;
-        if (req.body.board && req.body.status) {
-            const maxRankTask = await Task.findOne({ board: req.body.board, status: req.body.status })
-                .sort({ rank: -1 })
-                .select('rank');
-            rank = (maxRankTask?.rank ?? -1) + 1;
-        }
-
-        const task = await Task.create({
-            ...req.body,
-            rank,
-            createdBy: req.user!._id,
-        });
-
-        if (task.assignedTo.toString() !== req.user!._id.toString()) {
-            const link = assignment
-                ? `/assignments/${task.assignment}?tab=tasks&taskId=${task._id}`
-                : `/tasks?taskId=${task._id}`;
-            await createNotification({
-                user: task.assignedTo,
-                type: NotificationType.TASK_ASSIGNED,
-                title: 'New Task Assigned',
-                message: `You have been assigned task: ${task.title}`,
-                link,
-            });
-        }
-
-        await ActivityLog.create({
-            action: 'Task created',
-            user: req.user!._id,
-            entityType: EntityType.TASK,
-            entityId: task._id,
-            metadata: { title: task.title },
-        });
-
-        const populated = await Task.findById(task._id)
-            .populate('assignedTo', 'name email avatar')
-            .populate('createdBy', 'name email')
-            .populate('assignment', 'title');
-
-        try {
-            const tenantId = getTenantId(req.user!);
-            emitTaskCreated(tenantId, populated);
-        } catch {}
-
-        res.status(201).json({ task: populated });
-    } catch (error: any) {
         res.status(500).json({ message: error.message });
     }
 };

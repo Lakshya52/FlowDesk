@@ -85,6 +85,7 @@ const userSchema = new Schema<IUser>(
                 type: [String],
                 default: [
                     '/dashboard',
+                    '/ai',
                     '/teams',
                     '/assignments',
                     '/tasks',

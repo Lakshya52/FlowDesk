@@ -1,6 +1,6 @@
 {
   "name": "flowdesk-server",
-  "version": "5.0.1",
+  "version": "6.0.0",
   "description": "FlowDesk Backend API",
   "main": "dist/index.js",
   "scripts": {
@@ -9,7 +9,9 @@
     "start": "node dist/index.js",
     "seed": "ts-node-dev src/seed.ts",
     "migrate:campaigns": "node scripts/rename-campaign-to-database.cjs",
-    "fix:mojibake": "node scripts/fix-mojibake.cjs"
+    "fix:mojibake": "node scripts/fix-mojibake.cjs",
+    "ai:vector-index": "node scripts/create-vector-index.cjs",
+    "ai:seed": "node scripts/seed-rag.cjs"
   },
   "dependencies": {
     "@getbrevo/brevo": "^5.0.4",
@@ -23,10 +25,12 @@
     "googleapis": "^171.4.0",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
+    "mammoth": "^1.13.0",
     "mongoose": "^8.12.1",
     "multer": "^1.4.5-lts.1",
     "node-fetch": "^3.3.2",
     "nodemailer": "^8.0.7",
+    "pdf-parse": "^2.4.5",
     "pdfkit": "^0.18.0",
     "resend": "^6.12.3",
     "sharp": "^0.35.3",

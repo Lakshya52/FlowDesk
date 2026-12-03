@@ -70,7 +70,7 @@ const FieldVisits: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-(--color-text) flex items-center gap-2">
-            <MapPin size={24} className="text-(--color-primary)" />
+            {/* <MapPin size={24} className="text-(--color-primary)" /> */}
             Field Visits
           </h1>
           <p className="text-sm text-(--color-text-tertiary) mt-0.5">View & manage your field visits</p>

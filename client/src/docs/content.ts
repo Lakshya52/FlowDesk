@@ -27,7 +27,7 @@ export const linkSlugs: Record<string, string> = {
   "Deadlines & Notifications": "deadlines",
   "Your Team": "your-team",
   "Chat & Communication": "chat",
-  "AI Buddy": "ai-buddy",
+  "AI Assistant": "ai-assistant",
   "Canvas": "canvas",
   "Understanding Roles": "roles",
   "What You Can Do": "role-permissions",
@@ -113,7 +113,7 @@ define("introduction", {
       ["Project Management", "Create and track projects with full visibility into progress, deadlines, and team assignments. See everything at a glance on your dashboard."],
       ["Task Tracking", "Break work into tasks with clear states (Todo → In Progress → Review → Completed), checkpoints, and priorities. Know exactly what's in progress and what's done."],
       ["Team Collaboration", "Chat with your team, share files, and stay updated with automatic activity logs. Use your private canvas for personal brainstorming."],
-      ["AI Assistant", "Get help from AI Buddy — it can generate task descriptions, analyse project velocity, suggest deadlines, and answer questions about your project history."],
+      ["AI Assistant", "Ask questions about your workspace and manage tasks, projects, and CRM records with natural-language prompts."],
       ["Role-Based Access", "Everyone sees exactly what they need. Admins have full control, Managers oversee teams and projects, and Members focus on task execution."],
       ["Real-time Updates", "See changes as they happen. When a teammate updates a task, sends a message, or marks something complete, you'll see it instantly."],
       ["Calendar Integration", "View all your tasks and deadlines on a calendar. Filter by project, team, or priority to focus on what matters most."],
@@ -160,7 +160,7 @@ define("introduction", {
       "If you ever get stuck, there are a few ways to get help:"
     ),
     list([
-      ["AI Buddy", "Click the AI Buddy icon in the bottom-right corner of your screen. Ask it anything about how to use FlowDesk."],
+      ["AI Assistant", "Open AI Assistant from the sidebar. Ask a question or describe a change you want to make in FlowDesk."],
       ["This Documentation", "You're reading it right now! Use the sidebar to browse topics or the search bar to find specific information."],
       ["Your Admin", "For account-specific questions (like permissions, billing, or setup), reach out to your team's Admin."],
     ]),
@@ -290,7 +290,7 @@ define("quickstart", {
       ["<a>Your Account</a>", "Personalise your profile, notification preferences, and appearance settings."],
       ["<a>Creating Projects</a>", "Set up your first project and learn about team management."],
       ["<a>Working with Tasks</a>", "Master the task lifecycle, checkpoints, and assignment options."],
-      ["<a>AI Buddy</a>", "Discover how the AI assistant can help you work smarter."],
+      ["<a>AI Assistant</a>", "Discover how the AI assistant can help you work smarter."],
     ]),
   ],
 }, { prev: "introduction", next: "account" })
@@ -880,59 +880,53 @@ define("chat", {
       "Search results include surrounding messages for context, so you can understand the conversation flow around the match."
     ),
   ],
-}, { prev: "your-team", next: "ai-buddy" })
+}, { prev: "your-team", next: "ai-assistant" })
 
-define("ai-buddy", {
-  title: "AI Buddy",
-  description: "Your intelligent assistant for project analysis, task creation, and guidance.",
+define("ai-assistant", {
+  title: "AI Assistant",
+  description: "Ask questions about your workspace and manage FlowDesk with natural-language prompts.",
   breadcrumbs: [
     { label: "Docs", slug: "introduction" },
     { label: "Collaboration" },
-    { label: "AI Buddy" },
+    { label: "AI Assistant" },
   ],
-  lastUpdated: "June 15, 2026",
+  lastUpdated: "December 2, 2026",
   readingTime: "4 min read",
   sections: [
-    h2("what-is-ai-buddy", "What is AI Buddy?"),
+    h2("what-is-the-assistant", "What is the AI Assistant?"),
     p(
-      "AI Buddy is a built-in intelligent assistant that helps you work smarter and faster. It understands your project context, team history, and work patterns to provide relevant, actionable assistance."
+      "The AI Assistant is available from the AI Assistant item in the sidebar. It combines retrieval-augmented generation (RAG) over your workspace and uploaded documents with tools that can make changes in FlowDesk after you approve them."
     ),
-    img("/docs/images/flowdesk-ai-buddy.png", "FlowDesk AI Buddy panel in the bottom-right corner showing a conversation with analysis results", "AI Buddy in action"),
     p(
-      "Think of AI Buddy as a knowledgeable teammate who's always available. It can analyse your projects, generate content, answer questions, and help you make better decisions — all based on your actual project data."
+      "Answers are grounded in records you can actually access — tasks, projects, sprint boards, leads, companies and partners — and show source chips so you can see where the information came from."
     ),
 
-    h2("what-ai-buddy-can-do", "What AI Buddy Can Do"),
-    p("AI Buddy has several key capabilities:"),
+    h2("what-it-can-do", "What It Can Do"),
     list([
-      ["Analyse Projects", "Get insights on project velocity, estimated completion dates, and potential bottlenecks. AI Buddy looks at how fast your team is completing tasks and predicts when the project will be done."],
-      ["Generate Task Descriptions", "Turn a quick one-line summary into a detailed, structured task description with acceptance criteria, subtask suggestions, and relevant context."],
-      ["Answer Questions", "Ask about project history, past decisions, or how things were done before. AI Buddy searches through your project data to find relevant answers."],
-      ["Suggest Deadlines", "Get recommended deadlines based on team workload, past performance, and task complexity. Helps you set realistic expectations."],
-      ["Summarise Activity", "Get a quick summary of what's happened in a project — who did what, what's changed, and what needs attention."],
-      ["Provide Guidance", "Ask how to use FlowDesk features, and AI Buddy will guide you through the process step by step."],
+      ["Answer Workspace Questions", "Ask about projects, tasks, workloads, deadlines, leads, and partners. Answers use the local Ollama model and the indexed records for your tenant."],
+      ["Create Records", "Create tasks, projects, sprint boards, CRM leads, companies, partners, databases, teams, and field visits from a single prompt."],
+      ["Update and Delete Records", "Change statuses, priorities, due dates, assignees, notes and outcomes, or delete records — always through a confirmation preview."],
+      ["Use Your Documents", "Upload PDF, DOCX, Excel, CSV, or text files in the Knowledge base panel so the assistant can answer questions from them too."],
     ]),
 
-    h2("how-to-use", "How to Use AI Buddy"),
-    p("Getting started with AI Buddy is easy:"),
-    img("/docs/images/flowdesk-ai-buddy-shortcut.png", "FlowDesk showing the AI Buddy icon and Ctrl+B keyboard shortcut", "Open AI Buddy with a click or keyboard shortcut"),
+    h2("how-to-use", "How to Use It"),
     ordered([
-      "Click the <strong>AI Buddy icon</strong> in the bottom-right corner of your screen.",
-      "Or press <strong>Cmd + B</strong> (Mac) / <strong>Ctrl + B</strong> (Windows) as a keyboard shortcut.",
-      "Type your question or request in <strong>natural language</strong>. You don't need to use special commands.",
-      "AI Buddy will respond with a helpful answer, analysis, or generated content.",
+      "Open <strong>AI Assistant</strong> from the sidebar.",
+      "Type a question or an action in <strong>natural language</strong> — no special commands are needed.",
+      "For actions, review the editable <strong>plan preview</strong> and click <strong>Approve</strong>. Nothing is written until you approve.",
+      "Use <strong>Rebuild index</strong> or <strong>Add document</strong> in the Knowledge base panel to refresh what the assistant can retrieve.",
     ]),
     p("Here are some example prompts:"),
     list([
-      ["\"How is the Q3 Marketing project progressing?\"", "AI Buddy will analyse task completion rates and give you a progress summary."],
-      ["\"Write a task description for redesigning the user dashboard\"", "AI Buddy will generate a detailed task with acceptance criteria."],
-      ["\"What deadlines are coming up this week?\"", "AI Buddy will list all tasks and projects due in the next 7 days."],
-      ["\"Who hasn't updated their tasks in the last 3 days?\"", "AI Buddy will identify overdue tasks and their assignees."],
+      ["\"How many projects are in my workspace?\"", "Returns a grounded answer with the matching project source chips."],
+      ["\"Create a high priority task called Prepare quarterly report due tomorrow\"", "Shows a task preview for approval."],
+      ["\"Add a lead called Rahul Sharma at Acme Corp\"", "Shows a CRM lead preview for approval."],
+      ["\"Schedule a field visit with partner Delta Associates tomorrow at 11am\"", "Shows a field-visit preview for approval."],
     ]),
 
-    h2("privacy", "Your Data is Safe"),
+    h2("privacy", "Your Data Stays Scoped"),
     callout(
-      "AI Buddy processes data within your organisation's workspace only. Your project data is never shared externally, used for model training, or accessible to other organisations. You can disable AI Buddy in your account settings at any time."
+      "Retrieval and actions are tenant- and role-scoped. Embeddings are generated by the local Ollama service, and every approved change is recorded in the activity log."
     ),
   ],
 }, { prev: "chat", next: "canvas" })
@@ -998,7 +992,7 @@ define("canvas", {
       ["Use it for Standups", "Start each standup with a canvas overview of what's in progress, what's done, and what's blocked."],
     ]),
   ],
-}, { prev: "ai-buddy", next: "roles" })
+}, { prev: "ai-assistant", next: "roles" })
 
 // ── ROLES & PERMISSIONS ──────────────────────────────────────
 

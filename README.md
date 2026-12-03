@@ -54,7 +54,7 @@ FlowDesk/
 ├── client/                 # React + Vite SPA (HashRouter)
 │   ├── src/
 │   │   ├── pages/          # Dashboard, Assignments, Tasks, Boards, Calendar, Reports, Chat, Canvas, CRM, Clients, Teams, Settings, Backup, etc.
-│   │   ├── components/     # layout, calendar (Month/Week/Day/Year/Agenda), crm, reports, common (Buddy, AvatarCrop, CameraCapture)
+│   │   ├── components/     # layout, calendar (Month/Week/Day/Year/Agenda), crm, reports, common (AvatarCrop, CameraCapture)
 │   │   ├── store/          # authStore, chatStore, calendarStore, themeStore
 │   │   ├── hooks/          # useSocket, useTaskSocket, useCrmSocket, useFieldVisitSocket, useLocationTracking
 │   │   ├── lib/api.ts      # axios instance
@@ -92,7 +92,7 @@ FlowDesk/
 | **Field Visits** | Geo check-in/out selfie+`Point[lng,lat]`, live `LocationTrack path[]`, heartbeat `STALE_AFTER 5m / 60s` lost/restored toasts, route TSP optimizer, expenses receipts, approve/reject, admin live map | `FieldVisit.ts:70`, `LocationTrack.ts:33`, `routes/fieldVisits.ts:29`, `services/fieldVisitHeartbeatService.ts:9` |
 | **Teams** | Create (admin), `members[]` + `manager`, join requests approve/reject | `Team.ts:17`, `routes/teams.ts:12` |
 | **Files & Comments** | GridFS `uploads` bucket, download/delete, resize sharp, comments with `@mentions` | `Attachment.ts:23`, `routes/files.ts:10`, `routes/comments.ts:9` |
-| **AI Buddy** | `POST /buddy` + `POST /buddy/stream` SSE (OpenAI `gpt-4o` + `FLOWDESK_KNOWLEDGE` + 8 intents) + local Ollama proxy `POST /api/buddy/ollama → 127.0.0.1:11434` | `routes/buddy.ts:310`, `index.ts:230`, `components/common/Buddy.tsx` |
+| **AI RAG Agent** | `/#/ai` — MongoDB Atlas Vector Search RAG over workspace records + uploaded documents (Ollama embeddings, 768 dims, cosine, tenant-filtered, local cosine fallback). Prompt-driven CRUD across tasks/projects/boards/leads/companies/partners/databases/field visits with editable preview-and-approve cards. `POST /api/ai/agent/chat`, `/api/ai/agent/execute`, `/api/ai/ingest/*` | `routes/aiAgent.ts`, `routes/aiIngest.ts`, `services/ai/*`, `pages/AiDashboard.tsx` |
 | **Notifications & Logs** | In-app persisted + `io.to(tenant_) emit new_notification`, global search (`/dashboard/search` regex), `ActivityLog` audit | `Notification.ts:33`, `ActivityLog.ts:27`, `controllers/dashboardController.ts:332` |
 | **Backup** | Zip stream of all collections + scheduler `daily/weekly/monthly hour/minute/email` + `email-now` | `BackupSchedule.ts:21`, `routes/backup.ts:10`, `services/backupScheduleService.ts:106` |
 | **Desktop** | Electron tray, `safeStorage` encrypt, `autoUpdater` GitHub `Lakshya52/FlowDesk`, deep link `flowdesk://google-auth-success` | `desktop/src/main.ts:30`, `desktop/src/preload.ts` |
@@ -151,7 +151,9 @@ MONGODB_URI=mongodb://localhost:27017/flowdesk
 JWT_SECRET=your_jwt_secret
 CLIENT_URL=http://localhost:5173
 BREVO_API_KEY=your_brevo_key
-OPENAI_API_KEY=your_openai_key # for Buddy gpt-4o
+OLLAMA_URL=http://127.0.0.1:11434
+AI_OLLAMA_MODEL=qwen2.5:0.5b
+AI_OLLAMA_EMBED_MODEL=nomic-embed-text
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=...
@@ -169,7 +171,7 @@ VITE_GOOGLE_CLIENT_ID=...
 FRONTEND_URL=https://your-production-url
 ```
 
-Image/Calendar/Socket CSP allowlist is set in `server/src/index.ts:93` Helmet (`brevo.com`, `openai`, `cloudflare`).
+Image/Calendar/Socket CSP allowlist is set in `server/src/index.ts:93` Helmet (`brevo.com`, `flowdesk-api`, `cloudflare`).
 
 ---
 

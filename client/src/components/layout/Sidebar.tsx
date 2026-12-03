@@ -18,6 +18,7 @@ import {
 	MailsIcon,
 	ChartColumnIncreasingIcon,
 	ServerIcon,
+	CpuIcon,
 } from "@animateicons/react/lucide";
 import { Settings01Icon } from "@animateicons/react/huge";
 
@@ -115,6 +116,36 @@ interface NavBreakItem {
 
 type NavItem = NavLinkItem | NavBreakItem;
 
+const canShowAdminOnlyItem = (item: SubNavItem, role?: string): boolean =>
+	!item.adminOnly || role === "admin" || role === "manager";
+
+const filterSubNavigationByPermission = (
+	items: SubNavItem[],
+	allowedTabs: string[],
+	role?: string,
+): SubNavItem[] => items.flatMap((item) => {
+	if (!canShowAdminOnlyItem(item, role)) return [];
+	const subItems = item.subItems
+		? filterSubNavigationByPermission(item.subItems, allowedTabs, role)
+		: undefined;
+	return allowedTabs.includes(item.to) || Boolean(subItems?.length)
+		? [{ ...item, ...(item.subItems ? { subItems } : {}) }]
+		: [];
+});
+
+const filterNavigationByPermission = (
+	items: NavItem[],
+	allowedTabs: string[],
+	role?: string,
+): NavItem[] => items.flatMap<NavItem>((item): NavItem[] => {
+	if (item.break) return [item];
+	const subItems = item.subItems
+		? filterSubNavigationByPermission(item.subItems, allowedTabs, role)
+		: undefined;
+	if (!allowedTabs.includes(item.to) && !subItems?.length) return [];
+	return [{ ...item, ...(item.subItems ? { subItems } : {}) }];
+});
+
 /// True when `path` is inside the branch rooted at `to` (exact or child route).
 const isBranchPath = (path: string, to: string): boolean =>
 	path === to || path.startsWith(to + "/");
@@ -131,6 +162,7 @@ export const normalizeTab = (tab: string): string =>
 
 export const navItems: NavItem[] = [
 	{ to: "/dashboard", icon: LayoutDashboardIcon, label: "Dashboard" },
+	{ to: "/ai", icon: CpuIcon, label: "AI Assistant" },
 	{
 		to: "/crm",
 		icon: HeadphonesIcon,
@@ -253,27 +285,13 @@ const Sidebar: React.FC<SidebarProps> = ({
 	const { user } = useAuthStore();
 	const location = useLocation();
 
-	const visibleNavItems =
-		user?.role === "admin"
-			? navItems
-			: navItems.filter((item) => {
-					const allowedTabs = (
-						user?.permissions?.allowedTabs ??
-						navItems
-							.filter((n): n is NavLinkItem => !n.break)
-							.map((n) => n.to)
-					).map(normalizeTab);
-					if (item.break) return true;
-					if (allowedTabs.includes(item.to)) return true;
-					if (
-						item.subItems &&
-						item.subItems.some((sub) =>
-							allowedTabs.includes(sub.to),
-						)
-					)
-						return true;
-					return false;
-				});
+	const allowedTabs = (
+		user?.permissions?.allowedTabs ??
+		navItems.filter((n): n is NavLinkItem => !n.break).map((n) => n.to)
+	).map(normalizeTab);
+	const visibleNavItems = user?.role === "admin"
+		? navItems
+		: filterNavigationByPermission(navItems, allowedTabs, user?.role);
 
 	const toggleExpand = (to: string) => {
 		setExpandedItems((prev) => {

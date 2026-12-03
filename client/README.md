@@ -44,7 +44,7 @@ client/
 │   │   ├── crm/                # CrmDashboard, Databases, DialQueue, LeadDetailModal, FieldVisits/* (List/Map/RoutePlanner/CheckIn/Out/Expenses/Remarks), Schedule, Summary, CrmLogs
 │   │   ├── assignments/        # assignment-scoped components
 │   │   ├── reports/            # FilterBar, EmployeeTracking/Workload/Activity/ProjectHealthReport, DrilldownModal, ReportStates
-│   │   └── common/             # Buddy (SSE stream), Avatar, AvatarCropModal, CameraCapture, SignaturePad, RichTextEditor, Modal, FilePreviewModal, CanvasNavigator, NoteExportMenu, Navbar, Footer, WhatsNewModal
+│   │   └── common/             # Avatar, AvatarCropModal, CameraCapture, SignaturePad, RichTextEditor, Modal, FilePreviewModal, CanvasNavigator, NoteExportMenu, Navbar, Footer, WhatsNewModal
 │   ├── store/                  # authStore (persist token + loadUser GET /auth/me), chatStore, calendarStore (view year|month|week|day|agenda), themeStore, iconsAnimationStore
 │   ├── hooks/                  # useSocket (getSocket singleton auth.token), useTaskSocket (tenant room invalidate), useCrmSocket, useFieldVisitSocket, useLocationTracking (watchPosition 5s → POST /field-visits/:id/location), useReportQuery
 │   ├── lib/                    # api.ts (axios base + JWT header), whatsnew.ts, crypto.ts (E2EE helpers), useDebounce.ts

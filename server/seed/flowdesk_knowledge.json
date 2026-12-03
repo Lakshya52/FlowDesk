@@ -1,0 +1,37 @@
+[
+  {
+    "id": "guide-ai-agent",
+    "title": "FlowDesk AI agent",
+    "category": "AI",
+    "summary": "The AI page is available at /#/ai. It answers workspace questions using retrieval-augmented generation and can create, update, or delete records after you approve a preview card.",
+    "usage": "Ask a question for a grounded answer, or describe an action such as creating a task, updating a lead, or scheduling a field visit."
+  },
+  {
+    "id": "guide-projects",
+    "title": "Projects and tasks",
+    "category": "Productivity",
+    "summary": "Projects are Assignments. Tasks belong to a project or a sprint board and move through todo, in_progress, review, and completed.",
+    "usage": "Open /assignments for projects, /tasks for the Kanban board, and /boards for sprint boards."
+  },
+  {
+    "id": "guide-crm",
+    "title": "CRM leads and companies",
+    "category": "CRM",
+    "summary": "Leads move through an 11-stage funnel. Companies can be arranged in a parent-child hierarchy, with contacts and bulk email support.",
+    "usage": "Open /crm for the CRM workspace and /clients for companies and contacts."
+  },
+  {
+    "id": "guide-field-visits",
+    "title": "Field visits",
+    "category": "CRM",
+    "summary": "Field visits can be scheduled for a channel partner, checked in with location and selfie, and marked with an outcome such as completed, no contact, or met someone else.",
+    "usage": "Open /crm/field-visits to review visits, or ask the AI agent to schedule one."
+  },
+  {
+    "id": "guide-reports",
+    "title": "Reports and exports",
+    "category": "Reports",
+    "summary": "Reports cover employee tracking, workload, user activity, and project health, with filters and PDF or Excel export.",
+    "usage": "Open /reports/employee and choose a report type from the sidebar."
+  }
+]

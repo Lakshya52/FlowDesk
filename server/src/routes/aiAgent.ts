@@ -1,0 +1,264 @@
+import { Router, Response } from 'express';
+import { AuthRequest, authenticate } from '../middlewares/auth';
+import { getTenantId } from '../utils/tenant';
+import { planTurn, Proposal } from '../services/ai/agent';
+import { AGENT_TOOLS, canUseTool, findTool } from '../services/ai/tools';
+import { indexRecord } from '../services/ai/ingest';
+import { vectorStatus, deleteDocument, VectorSource } from '../services/ai/vectorStore';
+import Lead from '../models/Lead';
+import FieldVisit from '../models/FieldVisit';
+import ActivityLog, { EntityType } from '../models/ActivityLog';
+import Partner from '../models/Partner';
+import Task from '../models/Task';
+import Assignment from '../models/Assignment';
+import Board from '../models/Board';
+
+const router = Router();
+router.use(authenticate);
+
+/** POST /api/ai/agent/chat — one conversational turn (RAG answer or proposal). */
+router.post('/chat', async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const incoming = Array.isArray(req.body?.messages) ? req.body.messages : [];
+        const messages = incoming
+            .filter((message: any) => message && typeof message.content === 'string')
+            .slice(-12)
+            .map((message: any) => ({
+                role: message.role === 'user' ? 'user' as const : 'assistant' as const,
+                content: message.content as string,
+            }));
+        if (messages.length === 0) {
+            res.status(400).json({ message: 'messages are required' });
+            return;
+        }
+        const rawProposal = req.body?.context?.proposal || req.body?.proposal;
+        const proposal: Proposal | undefined = rawProposal?.toolId && Array.isArray(rawProposal?.fields)
+            ? undefined
+            : rawProposal?.toolId
+                ? {
+                    toolId: String(rawProposal.toolId),
+                    status: rawProposal.status === 'preview' ? 'preview' : rawProposal.status === 'cancelled' ? 'cancelled' : 'collecting',
+                    fields: rawProposal.fields && typeof rawProposal.fields === 'object' ? rawProposal.fields : {},
+                    missing: Array.isArray(rawProposal.missing) ? rawProposal.missing : [],
+                    ...(Array.isArray(rawProposal.actions) ? { actions: rawProposal.actions.filter((action: any) => action && typeof action.toolId === 'string' && action.fields && typeof action.fields === 'object').map((action: any) => ({ toolId: action.toolId, fields: action.fields })) } : {}),
+                }
+                : undefined;
+        const requestedTimeZone = typeof req.body?.timeZone === 'string' ? req.body.timeZone : 'UTC';
+        let timeZone = 'UTC';
+        try {
+            new Intl.DateTimeFormat('en-US', { timeZone: requestedTimeZone });
+            timeZone = requestedTimeZone;
+        } catch { /* Ignore invalid browser timezone values. */ }
+        const result = await planTurn(messages, proposal, req.user!, timeZone);
+        // `answer` mirrors the reference project's response key; `reply` is
+        // kept for the existing FlowDesk AI page.
+        res.json({ ...result, answer: result.reply });
+    } catch (error: any) {
+        const detail = String(error?.message || '');
+        const timedOut = /abort|timeout|timed out/i.test(detail);
+        res.status(503).json({
+            message: timedOut
+                ? 'The AI took too long to respond. Please try again.'
+                : 'AI is unavailable. Make sure Ollama is running and both models are installed.',
+            detail,
+        });
+    }
+});
+
+/** POST /api/ai/agent/execute — run an approved proposal against the SaaS. */
+router.post('/execute', async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const toolId = String(req.body?.toolId || '');
+        const fields = req.body?.fields && typeof req.body.fields === 'object' ? req.body.fields : {};
+        if (toolId === 'create_leads_and_schedule_visit') {
+            const actions = req.body?.actions;
+            if (req.body?.status !== 'preview' || !Array.isArray(actions) || actions.length < 3 || actions.length > 21) {
+                res.status(400).json({ message: 'The combined plan is incomplete or was not approved.' });
+                return;
+            }
+            const leads = actions.filter((action: any) => action?.toolId === 'create_lead');
+            const visits = actions.filter((action: any) => action?.toolId === 'create_field_visit');
+            const partners = actions.filter((action: any) => action?.toolId === 'create_partner');
+            if (leads.length < 2 || visits.length !== 1 || partners.length > 1 || actions.length !== leads.length + visits.length + partners.length) {
+                res.status(400).json({ message: 'The combined CRM plan contains unsupported actions.' });
+                return;
+            }
+            if (partners.length && actions[0]?.toolId !== 'create_partner') {
+                res.status(400).json({ message: 'Create the channel partner before associating the leads.' });
+                return;
+            }
+            for (const action of actions) {
+                const actionTool = findTool(action.toolId);
+                if (!actionTool || !canUseTool(actionTool, req.user!)) {
+                    res.status(403).json({ message: 'Your role cannot perform every action in this plan.' });
+                    return;
+                }
+                if (!action.fields || typeof action.fields !== 'object' || Object.values(action.fields).some((value) => typeof value !== 'string' && typeof value !== 'boolean')) {
+                    res.status(400).json({ message: 'The combined CRM plan has invalid fields.' });
+                    return;
+                }
+            }
+            const tenantId = getTenantId(req.user!);
+            const leadNames = leads.map((action: any) => String(action.fields.name || '').trim());
+            const keys = leadNames.map((name: string) => name.toLowerCase().replace(/\s+/g, ' '));
+            if (keys.some((name: string) => !name) || new Set(keys).size !== keys.length) {
+                res.status(400).json({ message: 'Each lead needs a unique name.' });
+                return;
+            }
+            const visitLeadName = String(visits[0].fields.lead || '').trim();
+            if (!keys.includes(visitLeadName.toLowerCase().replace(/\s+/g, ' ')) || !visits[0].fields.fieldVisitDate || !visits[0].fields.fieldVisitTime) {
+                res.status(400).json({ message: 'Choose a lead from this batch and provide the field visit date and time.' });
+                return;
+            }
+            if (partners.length && (!String(partners[0].fields.personName || '').trim() || !String(partners[0].fields.companyName || '').trim())) {
+                res.status(400).json({ message: 'The new channel partner needs a contact person and company name.' });
+                return;
+            }
+            if (partners.length) {
+                const partnerNames = [partners[0].fields.companyName, partners[0].fields.personName].map((value: unknown) => String(value || '').trim().toLowerCase());
+                if (leads.some((action: any) => !partnerNames.includes(String(action.fields.partner || '').trim().toLowerCase()))) {
+                    res.status(400).json({ message: 'Associate every lead with the channel partner in this plan.' });
+                    return;
+                }
+            }
+            const existing = await Lead.find({ tenantId, name: { $in: leadNames.map((name: string) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) } }).select('name').lean();
+            if (existing.length) {
+                res.status(409).json({ message: `Lead “${(existing[0] as any).name}” already exists. Nothing was created.` });
+                return;
+            }
+            const created: { model: any; id: string; entityType?: EntityType }[] = [];
+            const results: any[] = [];
+            try {
+                for (const action of actions) {
+                    const actionTool = findTool(action.toolId)!;
+                    const result = await actionTool.run(action.fields, req.user!);
+                    results.push(result);
+                    if (result.recordId) created.push({
+                        model: action.toolId === 'create_lead' ? Lead : action.toolId === 'create_partner' ? Partner : FieldVisit,
+                        id: result.recordId,
+                        ...(action.toolId === 'create_lead' ? { entityType: EntityType.LEAD } : action.toolId === 'create_partner' ? { entityType: EntityType.PARTNER } : {}),
+                    });
+                }
+            } catch (error) {
+                await Promise.all(created.map(async (record) => {
+                    await record.model.deleteOne({ _id: record.id, tenantId });
+                    if (record.entityType) await ActivityLog.deleteMany({ entityType: record.entityType, entityId: record.id });
+                }));
+                throw error;
+            }
+            results.filter((result) => result.source && result.refId && result.indexText).forEach((result) => {
+                indexRecord(tenantId, result.source as VectorSource, result.refId, result.title || '', result.indexText).catch(() => undefined);
+            });
+            const visitName = String(visits[0].fields.lead);
+            res.json({ message: `Created ${leads.length} leads and scheduled a field visit for “${visitName}”.`, results });
+            return;
+        }
+        if (toolId === 'create_workspace_batch') {
+            const actions = req.body?.actions;
+            if (req.body?.status !== 'preview' || !Array.isArray(actions) || actions.length < 2 || actions.length > 50) {
+                res.status(400).json({ message: 'The combined plan is incomplete or was not approved.' });
+                return;
+            }
+            const supported = new Set(['create_task', 'create_project', 'create_board']);
+            if (actions.some((action: any) => !supported.has(action?.toolId))) {
+                res.status(400).json({ message: 'Only task, project, and sprint-board creation can be combined.' });
+                return;
+            }
+            const tasks = actions.filter((action: any) => action.toolId === 'create_task');
+            const projects = actions.filter((action: any) => action.toolId === 'create_project');
+            const boards = actions.filter((action: any) => action.toolId === 'create_board');
+            if (!tasks.length && !projects.length && !boards.length) {
+                res.status(400).json({ message: 'The combined plan has no actions.' });
+                return;
+            }
+            for (const action of actions) {
+                const actionTool = findTool(action.toolId);
+                if (!actionTool || !canUseTool(actionTool, req.user!)) {
+                    res.status(403).json({ message: 'Your role cannot perform every action in this plan.' });
+                    return;
+                }
+                if (!action.fields || typeof action.fields !== 'object' || Object.values(action.fields).some((value) => typeof value !== 'string' && typeof value !== 'boolean')) {
+                    res.status(400).json({ message: 'The combined plan has invalid fields.' });
+                    return;
+                }
+                if (action.toolId === 'create_task' && (!String(action.fields.title || '').trim() || (!String(action.fields.board || '').trim() && !String(action.fields.project || '').trim()))) {
+                    res.status(400).json({ message: 'Every task needs a title and a project or sprint board.' });
+                    return;
+                }
+                if (action.toolId !== 'create_task' && !String(action.fields.title || '').trim()) {
+                    res.status(400).json({ message: 'Every project and sprint board needs a title.' });
+                    return;
+                }
+            }
+            const created: { model: any; id: string; entityType?: EntityType }[] = [];
+            const results: any[] = [];
+            try {
+                for (const action of actions) {
+                    const result = await findTool(action.toolId)!.run(action.fields, req.user!);
+                    results.push(result);
+                    if (result.recordId) {
+                        const model = action.toolId === 'create_task' ? Task : action.toolId === 'create_project' ? Assignment : Board;
+                        const entityType = action.toolId === 'create_task' ? EntityType.TASK : action.toolId === 'create_project' ? EntityType.ASSIGNMENT : undefined;
+                        created.push({ model, id: result.recordId, ...(entityType ? { entityType } : {}) });
+                    }
+                }
+            } catch (error) {
+                await Promise.all(created.map(async (record) => {
+                    await record.model.deleteOne({ _id: record.id });
+                    if (record.entityType) await ActivityLog.deleteMany({ entityType: record.entityType, entityId: record.id });
+                }));
+                throw error;
+            }
+            const tenantId = getTenantId(req.user!);
+            results.filter((result) => result.source && result.refId && result.indexText).forEach((result) => {
+                indexRecord(tenantId, result.source as VectorSource, result.refId, result.title || '', result.indexText).catch(() => undefined);
+            });
+            const summary = [
+                tasks.length ? `${tasks.length} task${tasks.length === 1 ? '' : 's'}` : '',
+                projects.length ? `${projects.length} project${projects.length === 1 ? '' : 's'}` : '',
+                boards.length ? `${boards.length} sprint board${boards.length === 1 ? '' : 's'}` : '',
+            ].filter(Boolean).join(', ');
+            res.json({ message: `Created ${summary}.`, results });
+            return;
+        }
+        const tool = findTool(toolId);
+        if (!tool) {
+            res.status(400).json({ message: 'Unknown agent action.' });
+            return;
+        }
+        if (!canUseTool(tool, req.user!)) {
+            res.status(403).json({ message: 'Your role cannot perform this action.' });
+            return;
+        }
+        const result = await tool.run(fields, req.user!);
+        if (tool.verb === 'delete' && result.source && result.refId) {
+            // Deleting the DB record must also remove its chunks from the index.
+            await deleteDocument(getTenantId(req.user!), result.source as VectorSource, result.refId);
+        } else if (result.source && result.refId && result.indexText) {
+            // Keep the vector index fresh. A failed index must not undo a success.
+            indexRecord(getTenantId(req.user!), result.source as VectorSource, result.refId, result.title || '', result.indexText)
+                .catch(() => undefined);
+        }
+        res.json(result);
+    } catch (error: any) {
+        res.status(error.statusCode || 400).json({ message: error.message || 'The action could not be completed.' });
+    }
+});
+
+/** GET /api/ai/agent/tools — capabilities available to the signed-in role. */
+router.get('/tools', (req: AuthRequest, res: Response): void => {
+    res.json(AGENT_TOOLS
+        .filter((tool) => canUseTool(tool, req.user!))
+        .map(({ id, entity, verb, label, fields }) => ({ id, entity, verb, label, fields })));
+});
+
+/** GET /api/ai/agent/status — vector store health and indexed document count. */
+router.get('/status', async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        res.json(await vectorStatus(getTenantId(req.user!)));
+    } catch (error: any) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+export default router;

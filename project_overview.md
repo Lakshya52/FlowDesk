@@ -7,7 +7,7 @@ FlowDesk is Aceone's full-stack internal management ecosystem. It centralizes pr
 **Stack:** TypeScript end-to-end (React 19 + Vite 7 + Tailwind 4 + Zustand + TanStack Query 5 on client; Node + Express 4 + Mongoose 8 + Socket.io 4 + Helmet on server; MongoDB + GridFS; Electron 34 for desktop).
 
 - **Frontend** `client/src` — HashRouter + `AppLayout` + `RouteGuard` (`client/src/App.tsx:224` checks `user.permissions.allowedTabs` vs `navItems`), 23 pages, 13 calendar views, 11 CRM components, Zustand stores (`authStore`, `chatStore`, `calendarStore`, `themeStore`).
-- **Backend** `server/src/index.ts:58` — Express + Socket.io + Helmet CSP + CORS allowlist, GridFS inline + `GET /uploads/:filename/resize` Sharp (`server/src/index.ts:180`), Ollama proxy `POST /api/buddy/ollama → 127.0.0.1:11434` (`index.ts:230`), health `GET /api/health` (`index.ts:563`), 27 route mounts (`index.ts:261`).
+- **Backend** `server/src/index.ts:58` — Express + Socket.io + Helmet CSP + CORS allowlist, GridFS inline + `GET /uploads/:filename/resize` Sharp (`server/src/index.ts:180`), AI services `services/ai/*` (Ollama + Vector Store + Agent + Ingest; RAG `POST /api/ai/ask`, agent `POST /api/ai/agent/*`), health `GET /api/health` (`index.ts:563`), 27 route mounts (`index.ts:261`).
 - **Real-time** `server/src/index.ts:290` — `io.use` JWT `auth.token` only, guarded rooms `isConversationParticipant` / `isAssignmentMember` (`index.ts:318`), `activeUsers` Set (`index.ts:90`), events `join_assignment|join_conversation|join_tenant|join_user`, `user_active_status` broadcast, `typing`, `mark_messages_read/delivered`, `request_key_heal` E2EE (`index.ts:403`).
 - **Storage** `server/src/utils/gridfs.ts` — Multer memory 10MB (`middlewares/upload.ts:69`) → GridFS bucket `uploads`, `Attachment.encIv/encKey` encrypted storage, streaming download.
 - **Crons** — `services/recurringTaskService.ts:439 startRecurringJob` exact timer + 5-min scan, `services/fieldVisitHeartbeatService.ts:9` 60-s stale check, `services/backupScheduleService.ts:106` one-shot per tenant frequency (`index.ts:617` start, `582` stop on SIGTERM).
@@ -25,10 +25,12 @@ FlowDesk is Aceone's full-stack internal management ecosystem. It centralizes pr
 - **Task lifecycle** `TODO=in_progress→review→completed` `Task.ts:10`, `priority low/medium/high/urgent L48`, `rank` drag order `PUT /tasks/reorder`, `timeEstimate/timeSpent`, `subtasks[title,completed]`, `dependencies[]`, `board` ref, `tenantId`.
 - **Board columns** `Board.ts:38 columns[key/label/color/order]`, join workflow `joinRequests[status pending/accepted/rejected]` + `invitations[user/invitedBy/status]` + `members[]` (`Board.ts:47`), endpoints `POST /:id/columns`, `PUT /:id/columns/:key/rename`, `DELETE /:id/columns/:key`, `PUT /:id/columns/reorder`, `POST /:id/request`, `PUT /:id/requests/:id` (`routes/boards.ts:28`). Client `BoardsPage.tsx:16` + `TasksPage.tsx:19` (cross-project table, filters, comment thread, socket `useTaskSocket.ts:6`).
 
-### 3. AI Buddy `routes/buddy.ts:310` `services/*` `components/common/Buddy.tsx`
-- `POST /buddy` (non-stream `gpt-4o temp 0.7 max_tokens 800` + `FLOWDESK_KNOWLEDGE L6` + `INTENT_INSTRUCTIONS L268` 8 intents) + `POST /buddy/stream` SSE `text/event-stream L378` + `getFallbackResponse() L498` per-route hints.
-- Local alternative `POST /api/buddy/ollama` proxies to `127.0.0.1:11434/api/chat` chunked octet-stream 120s timeout (`index.ts:230`).
-- Floating widget history 10, path context, `Ctrl/Cmd+B` shortcut.
+### 3. AI RAG Agent `routes/aiAgent.ts` `routes/aiIngest.ts` `services/ai/*` `pages/AiDashboard.tsx`
+- `POST /api/ai/agent/chat` — conversational turn: grounded RAG answer or tool proposal (24 CRUD tools across tasks/projects/boards/leads/companies/partners/databases/field visits/teams, with preview + approve).
+- `POST /api/ai/agent/execute` — executes an approved preview proposal.
+- `POST /api/ai/ingest/reindex` — embed + insertMany workspace records; `POST /api/ai/ingest/document` — upload + index a file.
+- `POST /api/ai/ask` + `GET /api/ai/status` + `POST /api/ai/pull` — RAG over Atlas vector index (768-d nomic-embed, cosine, tenant filter) or local fallback; `POST /api/ai/agent/tools`, `/api/ai/agent/status`.
+- Knowledge base panel: rebuild index, add/remove documents; answers show source chips.
 
 ### 4. Communication & Presence `Message.ts:39` `Conversation.ts:32` `ChatMessage.ts:16` `Notification.ts:33` `ActivityLog.ts:27`
 - **Dual chat:** Assignment legacy (`ChatMessage assignment/file/parentMessage`, `routes/chat.ts:10` `sendMessage GET/DELETE`, `chatController.ts:11` multer GridFS) + DM E2EE (`Conversation type direct/group + encryptedKeyWraps[userId/deviceId/epk/ct]`, `Message content{encrypted/iv}/file/reactions/readBy/deliveredTo/isDeleted/isEdited/tenantId`).

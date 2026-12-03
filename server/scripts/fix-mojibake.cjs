@@ -2,7 +2,7 @@
  * One-time repair: fix UTF-8 text that was stored as Windows-1252 mojibake.
  *
  * Example:
- *   "File marked lost â€” Better offer elsewhere"
+ *   "File marked lost — Better offer elsewhere"
  * becomes
  *   "File marked lost — Better offer elsewhere"
  *
@@ -41,13 +41,13 @@ const CP1252 = {
 // Fallback for strings that also contain legitimate non-Latin text (which
 // makes the full round-trip impossible). Longest sequences must come first.
 const SEQUENCES = [
-    ['â€”', '—'],
+    ['—', '—'],
     ['â€“', '–'],
     ['â€¦', '…'],
-    ['â€œ', '“'],
+    ['“', '“'],
     ['â€', '”'],
     ['â†’', '→'],
-    ['Â·', '·'],
+    ['·', '·'],
 ];
 
 const MOJIBAKE = /[âÃÂð]/;

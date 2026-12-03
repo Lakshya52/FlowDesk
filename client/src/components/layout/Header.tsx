@@ -11,6 +11,7 @@ import {
   SearchIcon,
   ChevronDownIcon,
   MenuIcon,
+  SettingsIcon,
 } from "@animateicons/react/lucide";
 import api from "../../lib/api";
 import { useQueryClient } from "@tanstack/react-query";
@@ -669,7 +670,6 @@ const rejectShare = async (calendarId: string, notifId: string, e: React.MouseEv
         )}
       </div>
       )}
-
       {/* Actions */}
       <div
         style={{ display: "flex", alignItems: "center", marginLeft: "auto" }}
@@ -905,6 +905,22 @@ const rejectShare = async (calendarId: string, notifId: string, e: React.MouseEv
                   width: "100%",
                   justifyContent: "flex-start",
                   borderRadius: 6,
+                  color: "var(--color-text)",
+                }}
+                onClick={() => {
+                  navigate("/settings");
+                  setShowProfile(false);
+                }}
+              >
+                <SettingsIcon size={16} isAnimated={iconsAnimated} />
+                Settings
+              </button>
+              <button
+                className="btn btn-ghost"
+                style={{
+                  width: "100%",
+                  justifyContent: "flex-start",
+                  borderRadius: 6,
                   color: "var(--color-danger)",
                 }}
                 onClick={logout}
@@ -912,6 +928,7 @@ const rejectShare = async (calendarId: string, notifId: string, e: React.MouseEv
                 <LogOutIcon size={16} isAnimated={iconsAnimated} />
                 Sign out
               </button>
+
             </div>
           )}
         </div>

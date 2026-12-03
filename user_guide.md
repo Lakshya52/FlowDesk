@@ -142,9 +142,9 @@ GridFS `uploads` bucket `uploadFile L9`, list `GET /files`, preview modal img/pd
 
 ---
 
-## 🤖 AI Buddy `components/common/Buddy.tsx` `routes/buddy.ts:310`
+## 🤖 AI Assistant `pages/AiDashboard.tsx` `routes/aiAgent.ts` `services/ai/*`
 
-Float bottom-right, `POST /buddy` or `POST /buddy/stream` SSE `text/event-stream`. Understands project velocity, deadlines, history; generates task descriptions, suggests deadlines, summarizes activity. Shortcut `Cmd/Ctrl+B`. Falls back per-page hints `getFallbackResponse L498` if OpenAI fails; local Ollama proxy `POST /api/buddy/ollama`.
+The AI Assistant at `/#/ai` — MongoDB Vector Search RAG over workspace records + uploaded documents, plus prompt-driven CRUD (tasks, projects, boards, leads, companies, partners, databases, field visits, teams) with editable preview-and-approve cards. Ask a question for a grounded answer (sources chips), or describe a change and approve the plan preview before anything is written.
 
 ---
 

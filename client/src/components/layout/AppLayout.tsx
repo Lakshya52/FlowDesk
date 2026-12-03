@@ -126,6 +126,9 @@ const AppLayout: React.FC = () => {
         return <Navigate to="/login" state={{ from: location }} replace />;
     }
 
+    const isChatPage = location.pathname === '/ai';
+    const isFullBleed = isChatPage || location.pathname === '/canvas';
+
     return (
         <div style={{ 
             display: 'flex', 
@@ -180,12 +183,12 @@ const AppLayout: React.FC = () => {
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', width: '100%', height: '100%' }}>
                 <Header toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
                 <main id="main-content-scroll"
-                    className="overflow-auto relative bg-(var(--color-bg))"
+                    className={`relative bg-(var(--color-bg)) ${isChatPage ? 'overflow-hidden' : 'overflow-auto'}`}
                 style={{
                     flex: 1,
-                    padding: location.pathname === '/canvas' ? '0' : (isMobile ? '16px' : '24px 32px'),
+                    padding: isFullBleed ? '0' : (isMobile ? '16px' : '24px 32px'),
                 }}>
-                    <div className="animate-fade-in">
+                    <div className={`animate-fade-in ${isChatPage ? 'h-full min-h-0' : ''}`}>
                         <Outlet />
                     </div>
                 </main>

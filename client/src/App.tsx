@@ -10,7 +10,6 @@ import { useAuthStore } from "./store/authStore";
 // import axios from 'axios';
 // import api from "./lib/api";
 import AppLayout from "./components/layout/AppLayout";
-// import AiDashboardWrapper from "./components/dashboard/AiDashboardWrapper";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -43,7 +42,7 @@ import Navbar from "./components/common/Navbar";
 import Release from "./pages/Releases";
 import Documentation from "./pages/Documentation";
 import CrmPage from "./pages/CrmPage";
-// import Buddy from "./components/common/Buddy";
+import AiDashboard from "./pages/AiDashboard";
 
 // const OfflineBanner: React.FC = () => {
 //   const [isOffline, setIsOffline] = useState(!navigator.onLine);
@@ -236,6 +235,9 @@ const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   if (!user) return <Navigate to="/login" replace />;
   if (user.role === 'admin') return <>{children}</>;
+  // The AI agent is available to every signed-in user; its own endpoints
+  // enforce role-based permissions for each action.
+  if (location.pathname === '/ai') return <>{children}</>;
 
   const allowed = (user.permissions?.allowedTabs ?? []).map(normalizeTab);
 
@@ -304,10 +306,9 @@ const AppInner: React.FC = () => {
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<RouteGuard>
-            {/* <AiDashboardWrapper> */}
               <DashboardPage />
-            {/* </AiDashboardWrapper> */}
           </RouteGuard>} />
+          <Route path="/ai" element={<RouteGuard><AiDashboard /></RouteGuard>} />
           <Route path="/assignments" element={<RouteGuard><AssignmentsPage /></RouteGuard>} />
           <Route path="/assignments/:id" element={<RouteGuard><AssignmentDetailPage /></RouteGuard>} />
           <Route path="/tasks" element={<RouteGuard><TasksPage /></RouteGuard>} />
