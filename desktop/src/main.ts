@@ -5,6 +5,7 @@ import {
   ipcMain,
   Menu,
   Tray,
+  session,
   nativeImage,
   Notification,
   safeStorage,
@@ -14,6 +15,12 @@ import * as fs from "fs";
 import * as dns from "node:dns";
 import * as dotenv from "dotenv";
 import { autoUpdater } from "electron-updater";
+
+// Some Windows display drivers leave Chromium's GPU renderer alive but
+// painting a black surface. Use software rendering for the desktop wrapper.
+if (process.platform === "win32") {
+  app.disableHardwareAcceleration();
+}
 
 // Prefer IPv4 first: on networks with broken IPv6, the default lookup order
 // stalls every connection for seconds before falling back (same reason the
@@ -35,6 +42,42 @@ const FRONTEND_URL =
 // (where checkForUpdates is a no-op that emits nothing and hung boot on
 // the check timeout). Unpackaged runs now skip updater work entirely.
 const IS_DEV = !app.isPackaged || process.env.NODE_ENV === "development";
+
+function writeStartupLog(message: string) {
+  const line = `${new Date().toISOString()} ${message}\n`;
+  console.log(line.trimEnd());
+  try {
+    fs.appendFileSync(
+      path.join(app.getPath("userData"), "startup.log"),
+      line,
+      "utf8",
+    );
+  } catch {
+    // Logging must never prevent the app from opening.
+  }
+}
+
+async function clearRendererCachesAfterUpgrade() {
+  const userData = app.getPath("userData");
+  const markerPath = path.join(userData, "renderer-cache-version");
+  const currentVersion = app.getVersion();
+  try {
+    if (fs.readFileSync(markerPath, "utf8").trim() === currentVersion) return;
+  } catch {
+    // Missing marker means this install has not run the cache migration.
+  }
+
+  try {
+    await session.defaultSession.clearCache();
+    await session.defaultSession.clearStorageData({
+      storages: ["serviceworkers", "cachestorage"],
+    });
+    fs.writeFileSync(markerPath, currentVersion, "utf8");
+    writeStartupLog(`[Boot] Cleared renderer caches for v${currentVersion}`);
+  } catch (err: any) {
+    writeStartupLog(`[Boot] Renderer cache cleanup failed: ${err?.stack ?? err}`);
+  }
+}
 
 let mainWindow: BrowserWindow | null = null;
 let loadingWindow: BrowserWindow | null = null;
@@ -276,6 +319,16 @@ function createMainWindow() {
   const wc = mainWindow.webContents;
   let loadAttempts = 0;
   const MAX_LOAD_ATTEMPTS = 3;
+  wc.on("console-message", (_event, level, message, line, sourceId) => {
+    writeStartupLog(`[Renderer:${level}] ${message} (${sourceId}:${line})`);
+  });
+  wc.on("render-process-gone", (_event, details) => {
+    writeStartupLog(
+      `[Renderer] Process exited: ${details.reason}, exitCode=${details.exitCode}`,
+    );
+  });
+  wc.on("unresponsive", () => writeStartupLog("[Renderer] Unresponsive"));
+  wc.on("responsive", () => writeStartupLog("[Renderer] Responsive again"));
   wc.on("did-start-loading", () =>
     renderLoadProgress(15, "Connecting to FlowDesk"),
   );
@@ -295,6 +348,9 @@ function createMainWindow() {
     // Ignore subframe noise (ads/trackers/iframes) and navigation aborts
     // (ERR_ABORTED, e.g. hash changes) — only the main page matters here.
     if (!isMainFrame || errorCode === -3) return;
+    writeStartupLog(
+      `[Renderer] Navigation failed: code=${errorCode}, url=${_url}, reason=${_desc}`,
+    );
     // Never give up: quick retries first, then wait calmly for the link to
     // return (the splash doubles as the offline screen). The offline banner
     // in loading.html covers instant feedback via navigator.onLine.
@@ -592,7 +648,7 @@ app.on("ready", () => {
   }
   Menu.setApplicationMenu(null);
   createLoadingWindow();
-  createMainWindow();
+  void clearRendererCachesAfterUpgrade().finally(() => createMainWindow());
   createTray();
   setupAutoUpdater();
 });
