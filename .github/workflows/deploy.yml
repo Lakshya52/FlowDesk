@@ -187,10 +187,11 @@ jobs:
       - name: Build Linux AppImage (dist:linux)
         shell: wsl-bash {0}
         run: |
-          cd "$(wslpath "$GITHUB_WORKSPACE")/desktop"
+          # GITHUB_WORKSPACE is a Windows env var and is not exported into WSL,
+          # so resolve the path through a GitHub expression instead.
+          cd "$(wslpath '${{ github.workspace }}')/desktop"
           npm ci
           npm run dist:linux -- --publish never
-          # The GitHub release is created in a separate step.
       - name: Upload Linux release artifacts
         uses: actions/upload-artifact@v4
         with:
