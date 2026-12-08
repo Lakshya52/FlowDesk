@@ -840,7 +840,7 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
 
         {/* Conversation area */}
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex min-h-full w-full max-w-[880px] flex-col  py-8 px-1">
+          <div className="mx-auto flex min-h-full w-full max-w-[50dvw] flex-col  py-8 px-1">
             {messages.length === 0 ? (
               /* Welcome screen */
               <div className="my-auto flex flex-col items-start py-6 text-left">
@@ -1061,7 +1061,7 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
 
         {/* Message composer */}
         <div className="">
-          <div className="mx-auto w-full max-w-[880px]">
+          <div className="mx-auto w-full max-w-[50dvw]">
             
 
                   

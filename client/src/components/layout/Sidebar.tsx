@@ -162,14 +162,14 @@ export const normalizeTab = (tab: string): string =>
 
 export const navItems: NavItem[] = [
 	{ to: "/dashboard", icon: LayoutDashboardIcon, label: "Dashboard" },
-	{ to: "/ai", icon: CpuIcon, label: "AI Assistant" },
+	{ to: "/ai", icon: CpuIcon, label: "AI Assistant", new: true },
 	{
 		to: "/crm",
 		icon: HeadphonesIcon,
 		label: "CRM",
 		subItems: [
 			{ to: "/crm/dashboard", label: "Overview" },
-			{ to: "/crm/databases", label: "Databases" },
+			{ to: "/crm/databases", label: "Databases"},
 			{ to: "/crm/partners", label: "Channel Partners" },
 			{
 				to: "/crm/dial",
@@ -790,7 +790,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 													lineHeight: 1,
 												}}
 											>
-												New&nbsp;Features
+												New
 											</span>
 										)}
 									</NavLink>
