@@ -415,6 +415,22 @@ export const createCaseFile = async (req: AuthRequest, res: Response): Promise<v
         const tenantId = getTenantId(req.user!);
         const { leadId, productId, notes } = req.body;
 
+        // Optional amount captured at conversion time; editable later on the Files page.
+        const rawAmount = req.body?.amount;
+        const amount =
+            rawAmount === undefined || rawAmount === null || rawAmount === ''
+                ? null
+                : Number(rawAmount);
+        const amountUnit = req.body?.amountUnit ?? 'lakhs';
+        if (amount !== null && (!Number.isFinite(amount) || amount < 0)) {
+            res.status(400).json({ success: false, message: 'Amount must be a non-negative number' });
+            return;
+        }
+        if (!['lakhs', 'crores'].includes(amountUnit)) {
+            res.status(400).json({ success: false, message: 'Amount unit must be Lakhs or Crores' });
+            return;
+        }
+
         if (!leadId || !mongoose.isValidObjectId(String(leadId))) {
             res.status(400).json({ success: false, message: 'leadId is required' });
             return;
@@ -437,6 +453,10 @@ export const createCaseFile = async (req: AuthRequest, res: Response): Promise<v
                 }
             }
             ensureWorkflowDefaults(existing);
+            if (amount !== null && (existing.amount !== amount || existing.amountUnit !== amountUnit)) {
+                existing.amount = amount;
+                existing.amountUnit = amountUnit;
+            }
             await existing.save();
             if (lead.status !== 'closed_won') {
                 lead.status = 'closed_won';
@@ -467,6 +487,8 @@ export const createCaseFile = async (req: AuthRequest, res: Response): Promise<v
             companyName: lead.companyName,
             phone: lead.phone,
             productId: resolvedProductId,
+            amount,
+            amountUnit,
             status: 'in_process',
             docs,
             workflow: {

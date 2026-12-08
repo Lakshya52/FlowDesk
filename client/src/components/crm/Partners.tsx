@@ -77,6 +77,14 @@ interface Lead {
 	product?: string;
 }
 
+interface QuickAddCreatedLead {
+	_id: string;
+	name: string;
+	phone?: string;
+	companyName?: string;
+	productId?: string | null;
+}
+
 const apiBase = API_BASE_URL;
 const FILE_BASE = stripTrailingSlashes(
 	(import.meta.env.VITE_SOCKET_URL as string) ||
@@ -143,11 +151,19 @@ const parseQuickAddLines = (text: string): ParsedQuickLead[] => {
 			parsed.push({ ...base, error: "Name is required" });
 			return;
 		}
-		if (rawPhone && phone.length !== 10) {
+		if (!rawPhone) {
+			parsed.push({ ...base, error: "Phone number is required" });
+			return;
+		}
+		if (phone.length !== 10) {
 			parsed.push({
 				...base,
 				error: `Invalid phone "${rawPhone}" (must be 10 digits)`,
 			});
+			return;
+		}
+		if (!companyName) {
+			parsed.push({ ...base, error: "Company name is required" });
 			return;
 		}
 		if (phone && seenPhones.has(phone)) {
@@ -230,8 +246,13 @@ const Partners = () => {
 	const [quickAddResult, setQuickAddResult] = useState<{
 		added: number;
 		skipped: number;
+		createdLeads: QuickAddCreatedLead[];
 		errors: { row: number; message: string }[];
 	} | null>(null);
+	const [selectedFileLeadIds, setSelectedFileLeadIds] = useState<string[]>(
+		[],
+	);
+	const [quickAddCreatingFiles, setQuickAddCreatingFiles] = useState(false);
 	const [showLeadImport, setShowLeadImport] = useState(false);
 	const [leadImporting, setLeadImporting] = useState(false);
 	const [leadImportProduct, setLeadImportProduct] = useState("");
@@ -387,6 +408,7 @@ const Partners = () => {
 	};
 
 	const formValid = () => {
+		if (!form.companyName.trim()) return false;
 		if (!form.personName.trim()) return false;
 		if (!/^\d{10}$/.test(form.phone.replace(/\D/g, ""))) return false;
 		if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
@@ -571,11 +593,14 @@ const Partners = () => {
 			setQuickAddResult({
 				added,
 				skipped: quickAddInvalidCount,
+				createdLeads: (data?.createdLeads ||
+					[]) as QuickAddCreatedLead[],
 				errors: (data?.errors || []) as {
 					row: number;
 					message: string;
 				}[],
 			});
+			setSelectedFileLeadIds([]);
 			toast.success(
 				added === 1 ? "1 lead added" : `${added} leads added`,
 			);
@@ -585,6 +610,89 @@ const Partners = () => {
 		} finally {
 			setQuickAddSubmitting(false);
 		}
+	};
+
+	const handleCreateFilesForSelectedLeads = async () => {
+		const selectedLeads =
+			quickAddResult?.createdLeads.filter((lead) =>
+				selectedFileLeadIds.includes(lead._id),
+			) || [];
+		if (selectedLeads.length === 0 || quickAddCreatingFiles) return;
+
+		setQuickAddCreatingFiles(true);
+		try {
+			const results = await Promise.allSettled(
+				selectedLeads.map((lead) =>
+					api.post("/case-files", {
+						leadId: lead._id,
+						productId: lead.productId || undefined,
+					}),
+				),
+			);
+
+			const createdCount = results.filter(
+				(result) =>
+					result.status === "fulfilled" &&
+					result.value.data?.success !== false,
+			).length;
+			const failedMessages = results.flatMap((result) => {
+				if (result.status === "rejected") {
+					const reason = result.reason as
+						| {
+								response?: { data?: { message?: string } };
+								message?: string;
+						  }
+						| undefined;
+					return [
+						reason?.response?.data?.message ||
+							reason?.message ||
+							"Failed to create File",
+					];
+				}
+				if (result.value.data?.success === false) {
+					return [
+						result.value.data?.message || "Failed to create File",
+					];
+				}
+				return [];
+			});
+			const failedCount = failedMessages.length;
+
+			queryClient.invalidateQueries({ queryKey: ["case-files"] });
+			queryClient.invalidateQueries({ queryKey: ["case-file-stats"] });
+			queryClient.invalidateQueries({ queryKey: ["leads"] });
+			refreshPartnerLeads();
+
+			if (createdCount > 0) {
+				toast.success(
+					createdCount === 1
+						? "1 File created"
+						: `${createdCount} Files created`,
+				);
+			}
+			if (failedCount > 0) {
+				toast.error(
+					failedCount === 1
+						? failedMessages[0]
+						: `${failedCount} Files could not be created. ${failedMessages[0]}`,
+				);
+			} else {
+				setShowQuickAdd(false);
+				setQuickAddResult(null);
+				setSelectedFileLeadIds([]);
+			}
+		} catch {
+			toast.error("Failed to create Files");
+		} finally {
+			setQuickAddCreatingFiles(false);
+		}
+	};
+
+	const handleJustAddLeads = () => {
+		setShowQuickAdd(false);
+		setQuickAddResult(null);
+		setSelectedFileLeadIds([]);
+		refreshPartnerLeads();
 	};
 
 	// Excel import scoped to the open partner (server forces attribution)
@@ -995,6 +1103,7 @@ const Partners = () => {
 													setQuickAddText("");
 													setQuickAddResult(null);
 													setQuickAddProduct("");
+													setSelectedFileLeadIds([]);
 													setShowQuickAdd(true);
 												}}
 											>
@@ -1155,7 +1264,8 @@ const Partners = () => {
 		<Modal
 			isOpen={showQuickAdd}
 			onClose={() => {
-				if (!quickAddSubmitting) setShowQuickAdd(false);
+				if (!quickAddSubmitting && !quickAddCreatingFiles)
+					setShowQuickAdd(false);
 			}}
 			zIndex={4960}
 		>
@@ -1191,7 +1301,8 @@ const Partners = () => {
 					<button
 						className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
 						onClick={() => {
-							if (!quickAddSubmitting) setShowQuickAdd(false);
+							if (!quickAddSubmitting && !quickAddCreatingFiles)
+								setShowQuickAdd(false);
 						}}
 					>
 						<X size={16} />
@@ -1251,25 +1362,126 @@ const Partners = () => {
 								))}
 							</div>
 						)}
+						{quickAddResult.createdLeads.length > 0 && (
+							<div className="mb-4 rounded-lg border border-(--color-border) overflow-hidden">
+								<div className="px-3 py-2 bg-(--color-surface-hover) text-[0.72rem] font-semibold text-(--color-text-secondary)">
+									Choose which added leads should get a File
+								</div>
+								<div className="max-h-52 overflow-y-auto">
+									{quickAddResult.createdLeads.map(
+										(lead) => (
+											<label
+												key={lead._id}
+												className="flex items-start gap-2 p-3 border-t border-(--color-border) first:border-t-0 cursor-pointer"
+											>
+												<input
+													type="checkbox"
+													className="mt-0.5"
+													checked={selectedFileLeadIds.includes(
+														lead._id,
+													)}
+													disabled={
+														quickAddCreatingFiles
+													}
+													onChange={() =>
+														setSelectedFileLeadIds(
+															(
+																prev,
+															) =>
+																prev.includes(
+																	lead._id,
+																)
+																	? prev.filter(
+																			(
+																				id,
+																			) =>
+																				id !==
+																				lead._id,
+																		)
+																	: [
+																			...prev,
+																			lead._id,
+																		],
+														)
+													}
+												/>
+												<span className="min-w-0 flex-1">
+													<span className="block truncate text-[0.78rem] font-semibold text-(--color-text)">
+														{lead.name}
+													</span>
+													<span className="block truncate text-[0.7rem] text-(--color-text-secondary)">
+														{[
+															lead.phone,
+															lead.companyName,
+														]
+															.filter(Boolean)
+															.join(" · ")}
+													</span>
+												</span>
+											</label>
+										),
+									)}
+								</div>
+							</div>
+						)}
 						<div className="flex gap-2">
-							<button
-								className="btn btn-secondary flex-1 py-2.5"
-								onClick={() => {
-									setQuickAddResult(null);
-									setQuickAddText("");
-								}}
-							>
-								Add more
-							</button>
-							<button
-								className="btn btn-primary flex-1 py-2.5"
-								onClick={() => {
-									setShowQuickAdd(false);
-									setQuickAddResult(null);
-								}}
-							>
-								Done
-							</button>
+							{quickAddResult.added > 0 ? (
+								<>
+								<button
+										className="btn btn-secondary flex-1 py-2.5"
+										onClick={handleJustAddLeads}
+										disabled={quickAddCreatingFiles}
+									>
+										Just add leads
+									</button>
+									<button
+										className="btn btn-primary flex-1 py-2.5"
+										onClick={
+											handleCreateFilesForSelectedLeads
+										}
+										disabled={
+											selectedFileLeadIds.length === 0 ||
+											quickAddCreatingFiles
+										}
+									>
+										{quickAddCreatingFiles ? (
+											<Loader2
+												size={15}
+												className="animate-spin"
+											/>
+										) : (
+											<FileText size={15} />
+										)}
+										Create File
+										{selectedFileLeadIds.length !== 1
+											? "s"
+											: ""}{" "}
+										for selected
+										{selectedFileLeadIds.length > 0
+											? ` (${selectedFileLeadIds.length})`
+											: ""}
+									</button>
+								</>
+							) : (
+								<>
+									<button
+										className="btn btn-secondary flex-1 py-2.5"
+										onClick={() => {
+											setQuickAddResult(null);
+											setQuickAddText("");
+											setSelectedFileLeadIds([]);
+										}}
+									>
+										Add more
+									</button>
+									<button
+										className="btn btn-primary flex-1 py-2.5"
+										onClick={handleJustAddLeads}
+									>
+										Done
+									</button>
+								</>
+							)}
 						</div>
 					</div>
 				) : (
@@ -1284,7 +1496,7 @@ const Partners = () => {
 									className="input font-mono text-[0.78rem] resize-y"
 									style={{ minHeight: 170 }}
 									placeholder={
-										"Rahul Sharma, 9876543210, Acme Corp\nPriya Verma, 9812345678\nAmit Patel"
+										"Rahul Sharma, 9876543210, Acme Corp\nPriya Verma, 9812345678, Beta LLP\nAmit Patel, 9823456789, Gamma Industries"
 									}
 									value={quickAddText}
 									onChange={(e) =>
@@ -1292,8 +1504,8 @@ const Partners = () => {
 									}
 								/>
 								<p className="text-[0.7rem] text-(--color-text-tertiary) mt-1.5 m-0">
-									Phone and company are optional · paste rows
-									straight from Excel
+									Name, phone number and company are mandatory ·
+									paste rows straight from Excel
 								</p>
 							</div>
 
@@ -1354,7 +1566,7 @@ const Partners = () => {
 									</div>
 									<div className="px-3 py-1.5 flex items-center gap-2 border-y border-(--color-border) bg-(--color-surface-hover) text-[0.62rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
 										<span className="w-5 shrink-0 text-right">
-											#
+
 										</span>
 										<span className="flex-1 min-w-0">
 											Name
@@ -2246,10 +2458,10 @@ const Partners = () => {
 							{form.partnerType === "company" && (
 								<div>
 									<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
-										Company name{" "}
-										<span className="text-(--color-text-tertiary)">
+										Company name <span className="text-(--color-danger)" >*</span>
+										{/* <span className="text-(--color-text-tertiary)">
 											(optional)
-										</span>
+										</span> */}
 									</label>
 									<input
 										type="text"

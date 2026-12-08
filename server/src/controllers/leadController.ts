@@ -227,6 +227,30 @@ export const createLead = async (
 	try {
 		const tenantId = getTenantId(req.user);
 
+		// Only these are mandatory; every other field is optional.
+		const name = String(req.body?.name ?? '').trim();
+		const phone = String(req.body?.phone ?? '').replace(/\D/g, '');
+		const companyName = String(req.body?.companyName ?? '').trim();
+		if (!name) {
+			res.status(400).json({ success: false, message: 'Name is required' });
+			return;
+		}
+		if (!phone) {
+			res.status(400).json({ success: false, message: 'Phone number is required' });
+			return;
+		}
+		if (phone.length !== 10) {
+			res.status(400).json({ success: false, message: 'Phone number must be exactly 10 digits' });
+			return;
+		}
+		if (!companyName) {
+			res.status(400).json({ success: false, message: 'Company name is required' });
+			return;
+		}
+		req.body.name = name;
+		req.body.phone = phone;
+		req.body.companyName = companyName;
+
 		// Source attribution: udyam (default) | self (logged-in user) | partner (selected partner)
 		const sourceType = (req.body.sourceType || 'udyam') as 'udyam' | 'self' | 'partner';
 		let source = 'Udyam Capital';
@@ -271,7 +295,7 @@ export const createLead = async (
 			...(partnerId ? { partnerId } : { partnerId: undefined }),
 			product: matchedProduct.product || undefined,
 			productId: matchedProduct.productId,
-			status: sourceType === "partner" ? "closed_won" : "new",
+			status: "new",
 			callCount: 0,
 			followUpCount: 0,
 			meetingCount: 0,
@@ -376,15 +400,23 @@ export const bulkCreateLeads = async (
 				sourceType === "partner"
 					? name.charAt(0).toUpperCase() + name.slice(1)
 					: name;
-			const companyName = String(row?.companyName || "").trim();
+			const companyName = String(row?.companyName ?? "").trim();
 			const leadCompanyName =
 				sourceType === "partner" && companyName
 					? companyName.charAt(0).toUpperCase() + companyName.slice(1)
 					: companyName;
 			const rawPhone = String(row?.phone ?? "").trim();
 			const phone = rawPhone.replace(/\D/g, "");
-			if (rawPhone && phone.length !== 10) {
+			if (!rawPhone) {
+				errors.push({ row: rowNo, message: "Phone number is required" });
+				return;
+			}
+			if (phone.length !== 10) {
 				errors.push({ row: rowNo, message: `Invalid phone "${rawPhone}" (must be 10 digits)` });
+				return;
+			}
+			if (!companyName) {
+				errors.push({ row: rowNo, message: "Company name is required" });
 				return;
 			}
 			if (phone && (existingPhones.has(phone) || seenPhones.has(phone))) {
@@ -403,7 +435,7 @@ export const bulkCreateLeads = async (
 				...(partnerId ? { partnerId } : { partnerId: undefined }),
 				product: matchedProduct.product || undefined,
 				productId: matchedProduct.productId,
-				status: sourceType === "partner" ? "closed_won" : "new",
+				status: "new",
 				callCount: 0,
 				followUpCount: 0,
 				meetingCount: 0,
@@ -417,17 +449,6 @@ export const bulkCreateLeads = async (
 
 		if (created.length > 0) emitLeadCreated(tenantId, created[0]);
 
-		// Partner batches are won deals from the start — track each in CaseFiles.
-		if (sourceType === "partner" && created.length > 0) {
-			for (const lead of created) {
-				try {
-					await ensureCaseFileForLead(lead, req.user!);
-				} catch (caseFileErr) {
-					console.error("ensureCaseFileForLead failed:", caseFileErr);
-				}
-			}
-		}
-
 		await ActivityLog.create({
 			action: `${created.length} leads added`,
 			user: req.user!._id,
@@ -436,10 +457,19 @@ export const bulkCreateLeads = async (
 			metadata: { count: created.length, errors: errors.length },
 		});
 
+		const createdLeads = created.map((lead) => ({
+			_id: lead._id.toString(),
+			name: lead.name,
+			phone: lead.phone,
+			companyName: lead.companyName,
+			productId: lead.productId ? lead.productId.toString() : null,
+		}));
+
 		res.status(201).json({
 			success: true,
 			total: rows.length,
 			imported: created.length,
+			createdLeads,
 			errors,
 		});
 	} catch (error: any) {
@@ -1155,7 +1185,7 @@ export const importExcel = async (
 					...(rowPartnerId ? { partnerId: rowPartnerId } : {}),
 					product: matchedProduct.product || undefined,
 					productId: matchedProduct.productId,
-					status: rowPartnerId ? "closed_won" : status,
+					status,
 					callCount: 0,
 					followUpCount: 0,
 					meetingCount: 0,

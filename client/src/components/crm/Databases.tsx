@@ -1,5 +1,5 @@
-import { useState, useLayoutEffect, useRef } from 'react';
-import { Plus, X, Users, Target, Calendar, Loader2, Trash2, Pencil, Phone, Building, Search, Upload, Download, AlertCircle, CheckCircle } from 'lucide-react';
+import { useState, useLayoutEffect, useMemo, useRef } from 'react';
+import { Plus, X, Users, Target, Calendar, Loader2, Trash2, Pencil, Phone, Building, Search, Upload, Download, AlertCircle, CheckCircle, ChevronRight, Layers } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
@@ -77,6 +77,8 @@ const Databases = () => {
     const [editingDatabase, setEditingDatabase] = useState<Database | null>(null);
     const [selectedDatabaseId, setSelectedDatabaseId] = useState<string | null>(null);
     const [leadSearch, setLeadSearch] = useState('');
+    const [databaseSearch, setDatabaseSearch] = useState('');
+    const [sortBy, setSortBy] = useState<'recent' | 'leads' | 'name'>('recent');
     const [showImportModal, setShowImportModal] = useState(false);
     const [importing, setImporting] = useState(false);
     const [importResult, setImportResult] = useState<{ imported: number; errors: any[] } | null>(null);
@@ -108,6 +110,44 @@ const Databases = () => {
     });
 
     const selectedDatabase = databases.find(c => c._id === selectedDatabaseId) || null;
+
+    const totalLeadsInDatabases = databases.reduce(
+        (sum, database) => sum + (database.leadCount ?? 0),
+        0,
+    );
+
+    const uniqueMemberCount = new Set(
+        databases.flatMap(database =>
+            (database.people || []).map(person => person._id),
+        ),
+    ).size;
+
+    const filteredDatabases = useMemo(() => {
+        const query = databaseSearch.trim().toLowerCase();
+        const searchable = databases.filter(database => {
+            if (!query) return true;
+            return [
+                database.name,
+                database.purpose,
+                database.description,
+                database.createdBy?.name,
+            ]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase()
+                .includes(query);
+        });
+
+        return [...searchable].sort((a, b) => {
+            if (sortBy === 'leads') {
+                return (b.leadCount ?? 0) - (a.leadCount ?? 0);
+            }
+            if (sortBy === 'name') {
+                return a.name.localeCompare(b.name);
+            }
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+    }, [databases, databaseSearch, sortBy]);
 
     const { data: leads = [], isLoading: leadsLoading } = useQuery({
         queryKey: ["database-leads", selectedDatabaseId, leadSearch],
@@ -371,18 +411,18 @@ const Databases = () => {
 
     const databasesContent = (
         <>
-            <div className="shrink-0 flex flex-col sm:flex-row items-start sm:items-end sm:justify-between gap-4 mb-5 pt-4 sm:pt-6">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">
-                        Databases
-                    </h1>
-                    <p className="text-[0.85rem] text-(--color-text-secondary) mt-1">
-                        {databases.length} database{databases.length !== 1 ? 's' : ''}
-                    </p>
-                </div>
+            <div className="shrink-0 pt-4 sm:pt-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-end sm:justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-bold tracking-tight">
+                            Databases
+                        </h1>
+                        <p className="text-[0.85rem] text-(--color-text-secondary) mt-1">
+                            Lead lists grouped by purpose and team access
+                        </p>
+                    </div>
 
-                {(currentUser?.role === 'admin' || currentUser?.role === 'manager') && (
-                    <div className="flex gap-2">
+                    {(currentUser?.role === 'admin' || currentUser?.role === 'manager') && (
                         <button className="btn btn-primary" onClick={() => {
                             setShowCreateModal(true);
                             if (!editingDatabase && currentUser?._id) {
@@ -391,8 +431,65 @@ const Databases = () => {
                         }}>
                             <Plus size={16} /> New Database
                         </button>
+                    )}
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-(--color-border) py-3">
+                    <div className="flex items-baseline gap-2">
+                        <span className="text-xl font-bold text-(--color-text)">{databases.length}</span>
+                        <span className="text-[0.68rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                            Databases
+                        </span>
                     </div>
-                )} 
+                    <div className="hidden sm:block h-6 w-px bg-(--color-border)" />
+                    <div className="flex items-baseline gap-2">
+                        <span className="text-xl font-bold text-(--color-text)">{totalLeadsInDatabases.toLocaleString()}</span>
+                        <span className="text-[0.68rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                            Leads stored
+                        </span>
+                    </div>
+                    <div className="hidden sm:block h-6 w-px bg-(--color-border)" />
+                    <div className="flex items-baseline gap-2">
+                        <span className="text-xl font-bold text-(--color-text)">{uniqueMemberCount}</span>
+                        <span className="text-[0.68rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                            Team members
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div className="shrink-0 flex flex-col sm:flex-row sm:items-center gap-2 py-3">
+                <div className="flex items-center gap-1.5 border border-(--color-border) rounded-lg px-2.5 flex-1 sm:max-w-sm bg-(--color-surface)">
+                    <Search size={14} className="text-(--color-text-tertiary) shrink-0" />
+                    <input
+                        placeholder="Search databases by name, purpose, owner..."
+                        className="flex-1 border-none py-1.75 text-[0.8rem] outline-none shadow-none bg-transparent"
+                        value={databaseSearch}
+                        onChange={e => setDatabaseSearch(e.target.value)}
+                    />
+                    {databaseSearch && (
+                        <button
+                            onClick={() => setDatabaseSearch('')}
+                            className="bg-transparent border-none cursor-pointer text-(--color-text-tertiary) p-0.5 leading-none"
+                        >
+                            <X size={12} />
+                        </button>
+                    )}
+                </div>
+                <div className="flex items-center gap-2 sm:ml-auto">
+                    <span className="text-[0.72rem] text-(--color-text-tertiary)">
+                        {filteredDatabases.length} shown
+                    </span>
+                    <select
+                        className="input py-1.5! text-[0.75rem]! w-auto!"
+                        value={sortBy}
+                        onChange={e => setSortBy(e.target.value as 'recent' | 'leads' | 'name')}
+                    >
+                        <option value="recent">Newest first</option>
+                        <option value="leads">Most leads</option>
+                        <option value="name">Name A–Z</option>
+                    </select>
+                </div>
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto pb-4 sm:pb-6">
@@ -408,100 +505,205 @@ const Databases = () => {
                         Create your first database to start managing outreach, tracking leads, and organising your CRM efforts.
                     </p>
                 </div>
+            ) : filteredDatabases.length === 0 ? (
+                <div className="card p-12 text-center">
+                    <div className="mb-4 opacity-30">
+                        <Search size={44} className="text-(--color-text-tertiary) mx-auto" />
+                    </div>
+                    <h3 className="text-[1.05rem] font-semibold text-(--color-text) mb-2">
+                        No matching databases
+                    </h3>
+                    <p className="text-[0.85rem] text-(--color-text-secondary) max-w-90 mx-auto">
+                        Try a different name, purpose, or owner.
+                    </p>
+                    <button
+                        className="btn btn-secondary mt-4"
+                        onClick={() => setDatabaseSearch('')}
+                    >
+                        Clear search
+                    </button>
+                </div>
             ) : (
-                <div className={`grid grid-cols-1 ${!leadsPanel ? "sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-1 xl:grid-cols-2 " }  gap-5 py-2`}>
-                    {databases.map((database) => (
-                        <div
-                            key={database._id}
-                            className={`card animate-fade-in flex flex-col overflow-hidden relative cursor-pointer transition-shadow transition-border-color
-                                ${selectedDatabaseId === database._id ? 'border-(--color-primary)! border-2!' : ''}`}
-                            style={{ padding: 0 }}
-                            onClick={() => setSelectedDatabaseId(database._id)}
-                        >
-                            <div className="p-[18px_20px_14px] flex flex-col gap-2.5">
-                                <div className="flex justify-between items-start">
-                                    <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-                                        <h4 className="text-[1.05rem] font-bold text-(--color-text) leading-tight m-0">
-                                            {database.name}
-                                        </h4>
-                                        <div className="bg-(--color-primary-light) text-(--color-primary) text-[0.7rem] font-semibold px-2.5 py-0.5 rounded-full inline-block self-start">
-                                            {database.purpose}
+                <div className="rounded-xl border border-(--color-border) bg-(--color-surface) overflow-hidden">
+                    <div className="hidden lg:grid grid-cols-[minmax(0,2.4fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)_92px] items-center gap-4 px-4 py-2.5 border-b border-(--color-border) bg-(--color-surface-hover)">
+                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                            Database
+                        </span>
+                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                            Leads
+                        </span>
+                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                            Team access
+                        </span>
+                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                            Created
+                        </span>
+                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary) text-right">
+                            Actions
+                        </span>
+                    </div>
+
+                    <div>
+                        {filteredDatabases.map((database, index) => {
+                            const memberCount = database.people?.length || 0;
+                            const leadCount = database.leadCount ?? 0;
+                            const leadShare = totalLeadsInDatabases > 0
+                                ? (leadCount / totalLeadsInDatabases) * 100
+                                : 0;
+                            const accent = AVATAR_COLORS[index % AVATAR_COLORS.length];
+                            const canManage = currentUser?.role === 'admin'
+                                || currentUser?.role === 'manager'
+                                || currentUser?._id === database.createdBy?._id;
+
+                            return (
+                                <div
+                                    key={database._id}
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => setSelectedDatabaseId(database._id)}
+                                    onKeyDown={e => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            setSelectedDatabaseId(database._id);
+                                        }
+                                    }}
+                                    className={`group grid grid-cols-1 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)_92px] items-center gap-3 lg:gap-4 px-4 py-3.5 border-b border-(--color-border) last:border-b-0 cursor-pointer outline-none transition-colors ${
+                                        selectedDatabaseId === database._id
+                                            ? 'bg-(--color-primary-light)'
+                                            : 'hover:bg-(--color-surface-hover)'
+                                    }`}
+                                >
+                                    <div className="flex items-start gap-3 min-w-0">
+                                        <div
+                                            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                                            style={{ background: `${accent}18`, color: accent }}
+                                        >
+                                            <Layers size={18} />
                                         </div>
-                                    </div>
-                                    <div className="flex items-center gap-1 shrink-0 ml-2">
-                                    {(currentUser?.role === 'admin' || currentUser?.role === 'manager' || currentUser?._id === database.createdBy?._id) && (
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); handleDatabaseEdit(database); }}
-                                            title="Edit database"
-                                            className="bg-transparent border-none cursor-pointer text-(--color-text-tertiary) p-1 rounded-md shrink-0 leading-none hover:bg-[#C7FFD1] hover:text-[#00961C]!"
-                                        >
-                                            <Pencil size={14} />
-                                        </button>
-                                    )}
-                                    {(currentUser?.role === 'admin' || currentUser?.role === 'manager' || currentUser?._id === database.createdBy?._id) && (
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); handleDelete(database); }}
-                                            title="Delete database"
-                                            className="bg-transparent border-none cursor-pointer text-(--color-text-tertiary) p-1 rounded-md shrink-0 leading-none hover:bg-[#fef2f2] hover:text-[#ef4444]!"
-                                        >
-                                            <Trash2 size={14} />
-                                        </button>
-                                    )}
-                                    </div>
-                                </div>
-
-                                {database.description && (
-                                    <p className="text-[0.78rem] text-(--color-text-secondary) leading-relaxed m-0 line-clamp-2">
-                                        {database.description}
-                                    </p>
-                                )}
-
-                                <div className="flex items-center gap-3 text-[0.72rem] text-(--color-text-tertiary) flex-wrap">
-                                    <span className="flex items-center gap-1">
-                                        <Calendar size={11} />
-                                        {formatDate(database.createdAt)}
-                                    </span>
-                                    <span className="flex items-center gap-1">
-                                        <Target size={11} />
-                                        <span className="font-semibold text-(--color-primary)">
-                                            {database.leadCount ?? 0} lead{(database.leadCount ?? 0) !== 1 ? 's' : ''}
-                                        </span>
-                                    </span>
-                                    <span className="ml-auto text-[0.7rem]">
-                                        by {database.createdBy?.name || 'Unknown'}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {database.people.length > 0 && (
-                                <div className="px-5 py-[10px_12px] border-t border-(--color-border) bg-(--color-surface)">
-                                    <div className="text-[0.68rem] text-(--color-text-tertiary) mb-1.5">
-                                        Members ({database.people.length})
-                                    </div>
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {database.people.map((person, idx) => (
-                                            <div
-                                                key={person._id}
-                                                title={person.name}
-                                                className="flex items-center gap-1.5 rounded-full py-0.5 pr-2 pl-1"
-                                                style={{ background: AVATAR_COLORS[idx % AVATAR_COLORS.length] + '12' }}
-                                            >
-                                                <div className="w-5 h-5 rounded-full text-white flex items-center justify-center text-[0.55rem] font-semibold shrink-0"
-                                                    style={{ background: AVATAR_COLORS[idx % AVATAR_COLORS.length] }}>
-                                                    {person.avatar ? (
-                                                        <img src={mediaUrl(`${person.avatar}/resize?w=40&q=60`, 'https://flowdesk-api.raksco.in')} alt={person.name} width={20} height={20} loading="lazy" decoding="async" className="w-full h-full rounded-full object-cover" />
-                                                    ) : getInitials(person.name)}
-                                                </div>
-                                                <span className="text-[0.7rem] font-medium text-(--color-text-secondary)">
-                                                    {person.name}
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <h4 className="text-[0.92rem] font-bold text-(--color-text) m-0 truncate">
+                                                    {database.name}
+                                                </h4>
+                                                <span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-full bg-(--color-primary-light) text-(--color-primary) whitespace-nowrap">
+                                                    {database.purpose}
                                                 </span>
                                             </div>
-                                        ))}
+                                            {database.description ? (
+                                                <p className="text-[0.72rem] text-(--color-text-secondary) mt-1 mb-0 line-clamp-1">
+                                                    {database.description}
+                                                </p>
+                                            ) : (
+                                                <p className="text-[0.72rem] text-(--color-text-tertiary) mt-1 mb-0 italic">
+                                                    No description
+                                                </p>
+                                            )}
+                                            <div className="flex lg:hidden items-center gap-3 mt-1.5 text-[0.68rem] text-(--color-text-tertiary) flex-wrap">
+                                                <span className="font-semibold text-(--color-primary)">
+                                                    {leadCount} lead{leadCount !== 1 ? 's' : ''}
+                                                </span>
+                                                <span className="flex items-center gap-1">
+                                                    <Users size={11} /> {memberCount}
+                                                </span>
+                                                <span>{formatDate(database.createdAt)}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="hidden lg:block min-w-0">
+                                        <div className="flex items-baseline gap-2">
+                                            <span className="text-[0.9rem] font-bold text-(--color-text)">
+                                                {leadCount.toLocaleString()}
+                                            </span>
+                                            <span className="text-[0.65rem] text-(--color-text-tertiary)">
+                                                leads
+                                            </span>
+                                        </div>
+                                        <div className="mt-1.5 h-1.5 w-24 rounded-full bg-(--color-surface-hover) overflow-hidden">
+                                            <div
+                                                className="h-full rounded-full"
+                                                style={{
+                                                    width: `${Math.max(leadShare, leadCount > 0 ? 4 : 0)}%`,
+                                                    background: accent,
+                                                }}
+                                            />
+                                        </div>
+                                        <span className="block mt-1 text-[0.62rem] text-(--color-text-tertiary)">
+                                            {leadShare.toFixed(0)}% of all leads
+                                        </span>
+                                    </div>
+
+                                    <div className="hidden lg:flex items-center min-w-0">
+                                        {memberCount === 0 ? (
+                                            <span className="text-[0.72rem] text-(--color-text-tertiary)">
+                                                No members
+                                            </span>
+                                        ) : (
+                                            <div className="flex items-center">
+                                                {database.people.slice(0, 4).map((person, personIndex) => (
+                                                    <div
+                                                        key={person._id}
+                                                        title={person.name}
+                                                        className="w-7 h-7 rounded-full border-2 border-(--color-surface) -ml-1 first:ml-0 flex items-center justify-center text-[0.55rem] font-semibold text-white shrink-0"
+                                                        style={{ background: AVATAR_COLORS[personIndex % AVATAR_COLORS.length] }}
+                                                    >
+                                                        {person.avatar ? (
+                                                            <img src={mediaUrl(`${person.avatar}/resize?w=40&q=60`, 'https://flowdesk-api.raksco.in')} alt={person.name} width={28} height={28} loading="lazy" decoding="async" className="w-full h-full rounded-full object-cover" />
+                                                        ) : getInitials(person.name)}
+                                                    </div>
+                                                ))}
+                                                {memberCount > 4 && (
+                                                    <div className="w-7 h-7 rounded-full border-2 border-(--color-surface) -ml-1 flex items-center justify-center text-[0.55rem] font-semibold text-(--color-text-secondary) bg-(--color-surface-hover) shrink-0">
+                                                        +{memberCount - 4}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="hidden lg:block text-[0.72rem] text-(--color-text-secondary) min-w-0">
+                                        <div className="flex items-center gap-1">
+                                            <Calendar size={11} className="text-(--color-text-tertiary) shrink-0" />
+                                            {formatDate(database.createdAt)}
+                                        </div>
+                                        <div className="text-[0.66rem] text-(--color-text-tertiary) truncate mt-0.5">
+                                            by {database.createdBy?.name || 'Unknown'}
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center justify-between lg:justify-end gap-1">
+                                        <div className="lg:hidden text-[0.68rem] text-(--color-text-tertiary)">
+                                            by {database.createdBy?.name || 'Unknown'}
+                                        </div>
+                                        <div className="flex items-center gap-1">
+                                            {canManage && (
+                                                <>
+                                                    <button
+                                                        onClick={e => { e.stopPropagation(); handleDatabaseEdit(database); }}
+                                                        title="Edit database"
+                                                        className="bg-transparent border-none cursor-pointer text-(--color-text-tertiary) p-1.5 rounded-md leading-none hover:bg-[#C7FFD1] hover:text-[#00961C]!"
+                                                    >
+                                                        <Pencil size={14} />
+                                                    </button>
+                                                    <button
+                                                        onClick={e => { e.stopPropagation(); handleDelete(database); }}
+                                                        title="Delete database"
+                                                        className="bg-transparent border-none cursor-pointer text-(--color-text-tertiary) p-1.5 rounded-md leading-none hover:bg-[#fef2f2] hover:text-[#ef4444]!"
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </>
+                                            )}
+                                            <ChevronRight
+                                                size={16}
+                                                className="text-(--color-text-tertiary) group-hover:text-(--color-primary) transition-colors"
+                                            />
+                                        </div>
                                     </div>
                                 </div>
-                            )}
-                        </div>
-                    ))}
+                            );
+                        })}
+                    </div>
                 </div>
             )}
             </div>

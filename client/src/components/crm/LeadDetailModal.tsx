@@ -26,6 +26,7 @@ import {
 	Laugh,
 	Frown,
 	Handshake,
+	ChevronDown,
 } from "lucide-react";
 import type { Lead } from "./DialQueue";
 import api from "../../lib/api";
@@ -414,9 +415,8 @@ export default function LeadDetailModal({
 		!!selectedLead.partnerId;
 	const isLostLead = selectedLead.status === "closed_lost";
 	const isClosedWon = selectedLead.status === "closed_won";
-	const showCallActivity =
-		!isClosedWon &&
-		(!isPartnerLead || isLostLead || (selectedLead.callCount || 0) > 0);
+	// Partner leads are ordinary leads now: they are callable until converted.
+	const showCallActivity = !isClosedWon;
 	const partnerRef =
 		typeof selectedLead.partnerId === "object" && selectedLead.partnerId
 			? (selectedLead.partnerId as any)
@@ -433,10 +433,6 @@ export default function LeadDetailModal({
 	const scheduledAt = isMeetingSchedule
 		? selectedLead.meetingAt
 		: selectedLead.nextFollowupAt || selectedLead.meetingAt;
-	// Won leads can still have follow-ups or meetings without re-opening their
-	// sales status. Other partner leads remain restricted unless marked lost.
-	const canCreateSchedule =
-		isClosedWon || !isPartnerLead || isLostLead;
 
 	const priorityColor =
 		PRIORITY_COLORS[selectedLead.priority] || "var(--color-text-tertiary)";
@@ -489,6 +485,77 @@ export default function LeadDetailModal({
 	const cardOpacity = !mounted && !isExiting ? 0 : 1;
 	// const backdropOpacity = !mounted && !isExiting ? 0 : 1;
 
+	/**
+	 * Single status picker, rendered in the modal header so it is available
+	 * for every lead regardless of the current status (including closed won,
+	 * where the call activity block is hidden).
+	 */
+	const renderStatusDropdown = () => (
+		<div className="relative shrink-0" ref={statusDropdownRef}>
+			<button
+				ref={statusTriggerRef}
+				type="button"
+				title="Change lead status"
+				className="flex items-center gap-1 whitespace-nowrap border border-(--color-border) bg-(--color-surface) text-(--color-text) rounded-md sm:rounded-lg px-1.5 sm:px-2 py-0.5 text-[0.6rem] sm:text-[0.65rem] font-semibold cursor-pointer hover:border-(--color-primary) hover:text-(--color-primary) transition-colors"
+				onClick={toggleStatusDropdown}
+			>
+				{(() => {
+					const IconComp = STATUS_BADGE[selectedLead.status]?.Icon;
+					return IconComp ? <IconComp size={11} /> : null;
+				})()}
+				<span className="capitalize">
+					{selectedLead.status.replace(/_/g, " ")}
+				</span>
+				<ChevronDown
+					size={11}
+					className="text-(--color-text-tertiary) shrink-0"
+				/>
+			</button>
+			{statusDropdownOpen &&
+				createPortal(
+					<div
+						ref={statusDropdownRef}
+						className="fixed z-[4960] bg-(--color-surface) border border-(--color-border) rounded-lg shadow-lg max-h-50 overflow-y-auto"
+						style={{
+							top: statusDropdownPos.top,
+							left: statusDropdownPos.left,
+							width: Math.max(statusDropdownPos.width, 170),
+						}}
+					>
+						{STATUS_OPTIONS.map((s) => {
+							const IconComp = STATUS_BADGE[s]?.Icon;
+							return (
+								<button
+									key={s}
+									type="button"
+									className={`w-full flex items-center gap-1.5 px-2 py-1.5 text-[0.72rem] sm:text-[0.8rem] font-semibold text-left capitalize cursor-pointer border-none ${
+										s === selectedLead.status
+											? "bg-(--color-primary-light) text-(--color-primary)"
+											: "bg-transparent text-(--color-text) hover:bg-(--color-primary-light)"
+									}`}
+									onClick={() => {
+										if (s === selectedLead.status) {
+											setStatusDropdownOpen(false);
+											return;
+										}
+										handleStatusChange(
+											selectedLead._id,
+											s,
+										);
+										setStatusDropdownOpen(false);
+									}}
+								>
+									{IconComp && <IconComp size={14} />}
+									{s.replace(/_/g, " ")}
+								</button>
+							);
+						})}
+					</div>,
+					document.body,
+				)}
+		</div>
+	);
+
 	return (
 		<>
 		<div
@@ -538,11 +605,7 @@ export default function LeadDetailModal({
 								<h2 className="text-(--color-text) font-bold text-base sm:text-2xl truncate">
 									{selectedLead.name}
 								</h2>
-								<span
-									className={`badge badge-${STATUS_BADGE[selectedLead.status] || "todo"} text-[0.6rem] sm:text-[0.65rem] px-1.5 sm:px-2 py-0.5 rounded-md sm:rounded-lg shrink-0`}
-								>
-									{selectedLead.status.replace(/_/g, " ")}
-								</span>
+								{renderStatusDropdown()}
 								<span
 									className="text-[0.6rem] sm:text-[0.65rem] font-semibold px-1.5 sm:px-2 py-0.5 rounded-md sm:rounded-lg shrink-0"
 									style={{
@@ -1082,85 +1145,6 @@ export default function LeadDetailModal({
 											))}
 										</div>
 
-										<div className="flex gap-2 mb-2">
-											<div
-												className="relative flex-1"
-												ref={statusDropdownRef}
-											>
-												<button
-													ref={statusTriggerRef}
-													type="button"
-													className="input flex-1 w-full py-1.5 sm:py-2 px-2 text-[0.72rem] sm:text-[0.8rem] rounded-lg font-semibold text-(--color-text) border-2 border-(--color-primary) bg-(--color-primary-light) cursor-pointer flex items-center gap-1.5"
-													onClick={toggleStatusDropdown}
-												>
-													{(() => {
-														const IconComp =
-															STATUS_BADGE[
-																selectedLead.status
-															]?.Icon;
-														return IconComp ? (
-															<IconComp size={14} />
-														) : null;
-													})()}
-													{selectedLead.status.replace(
-														/_/g,
-														" ",
-													)}
-												</button>
-												{statusDropdownOpen &&
-													createPortal(
-														<div
-															ref={statusDropdownRef}
-															className="fixed z-[4960] bg-(--color-surface) border border-(--color-border) rounded-lg shadow-lg max-h-50 overflow-y-auto"
-															style={{
-																top: statusDropdownPos.top,
-																left: statusDropdownPos.left,
-																width: statusDropdownPos.width,
-															}}
-														>
-															{STATUS_OPTIONS.map(
-																(s) => {
-																	const IconComp =
-																		STATUS_BADGE[
-																			s
-																		]?.Icon;
-																	return (
-																		<button
-																			key={s}
-																			type="button"
-																			className={`w-full flex items-center gap-1.5 px-2 py-1.5 text-[0.72rem] sm:text-[0.8rem] font-semibold text-left cursor-pointer border-none
-																		${s === selectedLead.status ? "bg-(--color-primary-light) text-(--color-primary)" : "bg-transparent text-(--color-text) hover:bg-(--color-primary-light)"}`}
-																			onClick={() => {
-																				handleStatusChange(
-																					selectedLead._id,
-																					s,
-																				);
-																				setStatusDropdownOpen(
-																					false,
-																				);
-																			}}
-																		>
-																			{IconComp && (
-																				<IconComp
-																					size={
-																						14
-																					}
-																				/>
-																			)}
-																			{s.replace(
-																				/_/g,
-																				" ",
-																			)}
-																		</button>
-																	);
-																},
-															)}
-														</div>,
-														document.body,
-													)}
-											</div>
-										</div>
-
 										<button
 											onClick={handleToggleCall}
 											className="w-full flex items-center justify-center gap-1.5 sm:gap-2 py-2 rounded-lg font-semibold border-none cursor-pointer text-[0.8rem] sm:text-[0.88rem]"
@@ -1181,8 +1165,9 @@ export default function LeadDetailModal({
 								</div>
 							}
 
-							{/* Partner Lead card — final lead from a channel partner, never called.
-							    Once the lead is lost it becomes callable, so the card reflects that. */}
+							{/* Partner Lead card — channel-partner sourced lead. Its status is
+							    whatever the lead actually is; it becomes closed won only
+							    once a File exists for it. */}
 							{!updatingLead && isPartnerLead && (
 								<div
 									className={SECTION_CLASS}
@@ -1201,9 +1186,9 @@ export default function LeadDetailModal({
 											Partner Lead
 										</span>
 										<span
-											className={`badge ${isLostLead ? "badge-not_started" : "badge-done"} text-[0.6rem] sm:text-[0.65rem] px-1.5 sm:px-2 py-0.5 rounded-md sm:rounded-lg ml-auto shrink-0`}
+											className={`badge badge-${STATUS_BADGE[selectedLead.status]?.variant || "todo"} text-[0.6rem] sm:text-[0.65rem] px-1.5 sm:px-2 py-0.5 rounded-md sm:rounded-lg ml-auto shrink-0 capitalize`}
 										>
-											{isLostLead ? "closed lost" : "closed won"}
+											{selectedLead.status.replace(/_/g, " ")}
 										</span>
 									</div>
 									<div className="p-2 sm:p-3">
@@ -1227,9 +1212,11 @@ export default function LeadDetailModal({
 											</span>
 										</div>
 										<p className="text-[0.68rem] sm:text-[0.72rem] text-(--color-text-tertiary) mt-2 mb-0 m-0">
-											{isLostLead
-												? "This partner lead was marked lost — call activity is available so it can be worked again."
-												: "Sourced from a channel partner — final lead, no call tracking."}
+											{isClosedWon
+												? "Sourced from a channel partner — converted, tracked in Files."
+												: isLostLead
+													? "This partner lead was marked lost — it can still be worked from the Dial Queue."
+													: "Sourced from a channel partner — not converted yet."}
 										</p>
 									</div>
 								</div>
@@ -1255,18 +1242,16 @@ export default function LeadDetailModal({
 									<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-(--color-text)">
 										Schedule
 									</span>
-									{canCreateSchedule && (
-										<button
-											type="button"
-											onClick={() =>
-												setShowScheduleModal(true)
-											}
-											className="ml-auto btn btn-primary px-2.5 sm:px-3 py-1.5 rounded-md text-[0.68rem] sm:text-[0.75rem] font-semibold whitespace-nowrap flex items-center gap-1.5"
-										>
-											<CalendarPlus size={13} />
-											Create Schedule
-										</button>
-									)}
+									<button
+										type="button"
+										onClick={() =>
+											setShowScheduleModal(true)
+										}
+										className="ml-auto btn btn-primary px-2.5 sm:px-3 py-1.5 rounded-md text-[0.68rem] sm:text-[0.75rem] font-semibold whitespace-nowrap flex items-center gap-1.5"
+									>
+										<CalendarPlus size={13} />
+										Create Schedule
+									</button>
 								</div>
 								{scheduledAt ? (
 									<div className="text-[0.7rem] sm:text-[0.78rem] text-(--color-text-secondary) px-2.5 py-2 bg-(--color-primary-light) rounded-md flex flex-col gap-1">

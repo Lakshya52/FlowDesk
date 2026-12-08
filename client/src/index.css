@@ -279,6 +279,30 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Lead deletion: quick fade, slide, and shrink before removal. */
+@keyframes leadDeleteOut {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(12px) scale(0.97);
+  }
+}
+
+.lead-delete-out {
+  pointer-events: none;
+  animation: leadDeleteOut 300ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lead-delete-out {
+    animation-duration: 1ms;
+  }
+}
+
 .animate-fade-in {
   animation: fadeIn 0.2s ease-out;
 }

@@ -131,7 +131,7 @@ const APPLIED_FILTER_STYLE = {
 	fontWeight: 600,
 };
 
-
+const LEAD_DELETE_ANIMATION_MS = 300;
 
 const DialQueue = () => {
 	const { user: currentUser } = useAuthStore();
@@ -143,6 +143,8 @@ const DialQueue = () => {
 	useCrmSocket();
 
 	const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+	const [deletingLeadIds, setDeletingLeadIds] = useState<string[]>([]);
+	const [removedLeadIds, setRemovedLeadIds] = useState<string[]>([]);
 	const [filterDatabase, setFilterDatabase] = useState("");
 	const [filterStatus, setFilterStatus] = useState("");
 	const [searchInput, setSearchInput] = useState("");
@@ -206,8 +208,15 @@ const DialQueue = () => {
 
 	const [showConvertModal, setShowConvertModal] = useState(false);
 	const [convertingLead, setConvertingLead] = useState(false);
-	const [convertForm, setConvertForm] = useState({
+	const [convertForm, setConvertForm] = useState<{
+		productId: string;
+		amount: string;
+		amountUnit: "lakhs" | "crores";
+		notes: string;
+	}>({
 		productId: "",
+		amount: "",
+		amountUnit: "lakhs",
 		notes: "",
 	});
 
@@ -243,6 +252,8 @@ const DialQueue = () => {
 	});
 
 	const [pincodeLoading, setPincodeLoading] = useState(false);
+	// Optional fields stay collapsed so Add Lead opens as a short form.
+	const [showExtraDetails, setShowExtraDetails] = useState(false);
 
 const handlePincodeChange = async (value: string) => {
 	const digitsOnly = value.replace(/\D/g, "").slice(0, 6);
@@ -385,6 +396,9 @@ const handlePincodeChange = async (value: string) => {
 		});
 
 	const leads = leadsData.leads;
+	const renderedLeads = leads.filter(
+		(lead: any) => !removedLeadIds.includes(lead._id),
+	);
 	const totalPages = leadsData.totalPages;
 
 	const { data: databases = [] } = useQuery({
@@ -628,7 +642,12 @@ const handlePincodeChange = async (value: string) => {
 		status: Lead["status"],
 	) => {
 		if (status === "closed_won" && selectedLead) {
-			setConvertForm({ productId: "", notes: "" });
+			setConvertForm({
+				productId: "",
+				amount: "",
+				amountUnit: "lakhs",
+				notes: "",
+			});
 			setShowConvertModal(true);
 			return;
 		}
@@ -648,11 +667,24 @@ const handlePincodeChange = async (value: string) => {
 
 	const handleConvertLead = async () => {
 		if (!selectedLead) return;
+		if (
+			convertForm.amount !== "" &&
+			(!Number.isFinite(Number(convertForm.amount)) ||
+				Number(convertForm.amount) < 0)
+		) {
+			toast.error("Enter a valid non-negative amount");
+			return;
+		}
 		setConvertingLead(true);
 		try {
 			const { data } = await api.post("/case-files", {
 				leadId: selectedLead._id,
 				productId: convertForm.productId || undefined,
+				amount:
+					convertForm.amount === ""
+						? undefined
+						: Number(convertForm.amount),
+				amountUnit: convertForm.amountUnit,
 				notes: convertForm.notes.trim() || undefined,
 			});
 			if (data.success) {
@@ -754,7 +786,18 @@ const handlePincodeChange = async (value: string) => {
 	};
 
 	const handleCreateLead = async () => {
-		if (!createForm.name.trim()) return;
+		if (!createForm.name.trim()) {
+			alert("Name is required.");
+			return;
+		}
+		if (!/^\d{10}$/.test(createForm.phone.replace(/\D/g, ""))) {
+			alert("Please enter a valid 10-digit phone number.");
+			return;
+		}
+		if (!createForm.companyName.trim()) {
+			alert("Company name is required.");
+			return;
+		}
 		if (createForm.sourceType !== "partner" && !createForm.databaseId) {
 			alert("Please select a project before creating a lead.");
 			return;
@@ -768,13 +811,6 @@ const handlePincodeChange = async (value: string) => {
 			!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(createForm.email)
 		) {
 			alert("Please enter a valid email address.");
-			return;
-		}
-		if (
-			createForm.phone &&
-			!/^\d{10}$/.test(createForm.phone.replace(/\D/g, ""))
-		) {
-			alert("Please enter a valid 10-digit phone number.");
 			return;
 		}
 		if (
@@ -793,6 +829,7 @@ const handlePincodeChange = async (value: string) => {
 			const { data } = await api.post("/leads", payload);
 			if (data.success) {
 				setShowCreateForm(false);
+				setShowExtraDetails(false);
 				setCreateForm({
 					name: "",
 					phone: "",
@@ -865,15 +902,50 @@ const handlePincodeChange = async (value: string) => {
 			`This will permanently delete "${selectedLead.name}". This action cannot be undone.`,
 		);
 		if (!second) return;
+
+		const leadSnapshot = selectedLead;
+		const leadId = leadSnapshot._id;
+		let animationTimer: ReturnType<typeof setTimeout> | null = null;
+
+		setDeletingLeadIds((prev) =>
+			prev.includes(leadId) ? prev : [...prev, leadId],
+		);
+		setSelectedLead(null);
+
 		try {
-			await api.delete(`/leads/${selectedLead._id}`);
-			setSelectedLead(null);
+			await Promise.all([
+				api.delete(`/leads/${leadId}`),
+				new Promise<void>((resolve) => {
+					animationTimer = setTimeout(() => {
+						setDeletingLeadIds((prev) =>
+							prev.filter((id) => id !== leadId),
+						);
+						setRemovedLeadIds((prev) =>
+							prev.includes(leadId)
+								? prev
+								: [...prev, leadId],
+						);
+						resolve();
+					}, LEAD_DELETE_ANIMATION_MS);
+				}),
+			]);
+
 			queryClient.invalidateQueries({ queryKey: ["leads"] });
+			queryClient.invalidateQueries({ queryKey: ["case-files"] });
+			queryClient.invalidateQueries({ queryKey: ["case-file-stats"] });
+			queryClient.invalidateQueries({ queryKey: ["partners"] });
+			queryClient.invalidateQueries({ queryKey: ["databases"] });
+			toast.success("Lead deleted");
 		} catch (err: unknown) {
+			if (animationTimer) clearTimeout(animationTimer);
+			setDeletingLeadIds((prev) => prev.filter((id) => id !== leadId));
+			setRemovedLeadIds((prev) => prev.filter((id) => id !== leadId));
+			setSelectedLead(leadSnapshot);
+
 			const apiErr = err as {
 				response?: { data?: { message?: string } };
 			};
-			alert(apiErr.response?.data?.message || "Failed to delete lead");
+			toast.error(apiErr.response?.data?.message || "Failed to delete lead");
 		}
 	};
 
@@ -987,7 +1059,10 @@ const handlePincodeChange = async (value: string) => {
 					</button>
 					<button
 						className="btn btn-primary"
-						onClick={() => setShowCreateForm(true)}
+						onClick={() => {
+							setShowExtraDetails(false);
+							setShowCreateForm(true);
+						}}
 					>
 						<Plus size={16} /> Add Lead
 					</button>
@@ -1380,7 +1455,7 @@ const handlePincodeChange = async (value: string) => {
 			</div>
 
 			<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-				{leads.length === 0 ? (
+				{renderedLeads.length === 0 ? (
 					<div
 						className="card"
 						style={{ padding: 48, textAlign: "center" }}
@@ -1417,20 +1492,29 @@ const handlePincodeChange = async (value: string) => {
 						</p>
 					</div>
 				) : (
-					leads.map((lead: any) => (
+					renderedLeads.map((lead: any) => (
 						<div
 							key={lead._id}
 							id={`lead-${lead._id}`}
-							className="card animate-fade-in flex flex-col sm:flex-row sm:items-center justify-between"
+							className={`card ${
+								deletingLeadIds.includes(lead._id)
+									? "lead-delete-out"
+									: "animate-fade-in"
+							} flex flex-col sm:flex-row sm:items-center justify-between`}
 							style={{
 								padding: 14,
-								cursor: "pointer",
+								cursor: deletingLeadIds.includes(lead._id)
+									? "default"
+									: "pointer",
 								border:
 									selectedLead?._id === lead._id
 										? "1px solid var(--color-primary)"
 										: undefined,
 							}}
-							onClick={() => setSelectedLead(lead)}
+							onClick={() => {
+								if (!deletingLeadIds.includes(lead._id))
+									setSelectedLead(lead);
+							}}
 						>
 							<div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
 								<div>
@@ -1538,9 +1622,17 @@ const handlePincodeChange = async (value: string) => {
 											height: 34,
 											padding: 0,
 										}}
+										disabled={deletingLeadIds.includes(
+											lead._id,
+										)}
 										onClick={(e) => {
 											e.stopPropagation();
-											setSelectedLead(lead);
+											if (
+												!deletingLeadIds.includes(
+													lead._id,
+												)
+											)
+												setSelectedLead(lead);
 										}}
 									>
 										<ChevronDown size={16} />
@@ -2303,68 +2395,63 @@ const handlePincodeChange = async (value: string) => {
 								</div>
 							</div>
 
-							{/* Email / Website */}
-							<div
-								style={{
-									display: "grid",
-									gridTemplateColumns: "1fr 1fr",
-									gap: 12,
-								}}
-							>
-								<div>
-									<label
-										style={{
-											display: "block",
-											fontSize: "0.75rem",
-											color: "var(--color-text-secondary)",
-											marginBottom: 4,
-										}}
-									>
-										Email
-									</label>
-									<input
-										className="input"
-										value={createForm.email}
-										onChange={(e) =>
-											setCreateForm((p) => ({
-												...p,
-												email: e.target.value,
-											}))
-										}
-									/>
-								</div>
-								<div>
-									<label
-										style={{
-											display: "block",
-											fontSize: "0.75rem",
-											color: "var(--color-text-secondary)",
-											marginBottom: 4,
-										}}
-									>
-										Website
-									</label>
-									<input
-										className="input"
-										value={createForm.website}
-										onChange={(e) =>
-											setCreateForm((p) => ({
-												...p,
-												website: e.target.value,
-											}))
-										}
-									/>
-								</div>
+							{/* Email / Website live in the optional details section. */}
+
+							{/* Company — required, so it stays visible */}
+							<div>
+								<label
+									style={{
+										display: "block",
+										fontSize: "0.75rem",
+										color: "var(--color-text-secondary)",
+										marginBottom: 4,
+									}}
+								>
+									Company <span className="text-danger">*</span>
+								</label>
+								<input
+									className="input"
+									value={createForm.companyName}
+									onChange={(e) =>
+										setCreateForm((p) => ({
+											...p,
+											companyName: e.target.value,
+										}))
+									}
+								/>
 							</div>
 
-							{/* Company / Industry */}
-							<div
-								style={{
-									display: "grid",
-									gridTemplateColumns: "1fr 1fr",
-									gap: 12,
-								}}
-							>
+							{/* Lead Source — required */}
+							<div>
+								<label
+									style={{
+										display: "block",
+										fontSize: "0.75rem",
+										color: "var(--color-text-secondary)",
+										marginBottom: 4,
+									}}
+								>
+									Lead Source <span className="text-danger">*</span>
+								</label>
+								<select
+									className="input"
+									value={createForm.sourceType}
+									onChange={(e) =>
+										setCreateForm((p) => ({
+											...p,
+											sourceType: e.target.value as "udyam" | "self" | "partner",
+											partnerId: e.target.value === "partner" ? p.partnerId : "",
+											databaseId: e.target.value === "partner" ? "" : p.databaseId,
+										}))
+									}
+								>
+									<option value="udyam">Udyam Capital</option>
+									<option value="self">Self ({currentUser?.name || "Me"})</option>
+									<option value="partner">Partner</option>
+								</select>
+							</div>
+
+							{createForm.sourceType === "partner" && (
 								<div>
 									<label
 										style={{
@@ -2374,19 +2461,189 @@ const handlePincodeChange = async (value: string) => {
 											marginBottom: 4,
 										}}
 									>
-										Company
+										Select Partner
 									</label>
-									<input
+									<select
 										className="input"
-										value={createForm.companyName}
+										value={createForm.partnerId}
 										onChange={(e) =>
 											setCreateForm((p) => ({
 												...p,
-												companyName: e.target.value,
+												partnerId: e.target.value,
 											}))
 										}
-									/>
+									>
+										<option value="">Select Partner</option>
+										{partners.map((pt: PartnerOption) => (
+											<option key={pt._id} value={pt._id}>
+												{pt.companyName || pt.name || pt.personName}
+												{pt.partnerType ? ` (${pt.partnerType})` : ""}
+											</option>
+										))}
+									</select>
+									{!createForm.partnerId && (
+										<span
+											style={{
+												fontSize: "0.7rem",
+												color: "var(--color-danger)",
+												marginTop: 3,
+												display: "block",
+											}}
+										>
+											Please select a partner
+										</span>
+									)}
 								</div>
+							)}
+
+							{createForm.sourceType !== "partner" && (
+							/* Project */
+							<div>
+								<div>
+									<label
+										style={{
+											display: "block",
+											fontSize: "0.75rem",
+											color: "var(--color-text-secondary)",
+											marginBottom: 4,
+										}}
+									>
+										Database <span className="text-danger">*</span>
+									</label>
+									<select
+										className="input"
+										value={createForm.databaseId}
+										onChange={(e) =>
+											setCreateForm((p) => ({
+												...p,
+												databaseId: e.target.value,
+											}))
+										}
+									>
+										<option value="">Select Project</option>
+										{databases.map((c: any) => (
+											<option key={c._id} value={c._id}>
+												{c.name}
+											</option>
+										))}
+									</select>
+								</div>
+							</div>
+							)}
+
+							{/* Section divider: required fields above, optional details below */}
+							<div
+								style={{
+									height: 1,
+									background: "var(--color-border)",
+									margin: "2px 0",
+								}}
+							/>
+
+							{/* Collapsible: everything below is optional */}
+							<button
+								type="button"
+								onClick={() => setShowExtraDetails((v) => !v)}
+								aria-expanded={showExtraDetails}
+								style={{
+									display: "flex",
+									alignItems: "center",
+									justifyContent: "space-between",
+									width: "100%",
+									padding: "10px 12px",
+									borderRadius: 10,
+									border: "1px solid var(--color-border)",
+									background: "var(--color-surface)",
+									color: "var(--color-text-secondary)",
+									cursor: "pointer",
+									fontSize: "0.8rem",
+									fontWeight: 600,
+								}}
+							>
+								<span>
+									Additional details{" "}
+									<span
+										style={{
+											fontWeight: 500,
+											color: "var(--color-text-tertiary)",
+										}}
+									>
+										(optional)
+									</span>
+								</span>
+								<ChevronDown
+									size={16}
+									style={{
+										transform: showExtraDetails
+											? "rotate(180deg)"
+											: "none",
+										transition: "transform 0.2s ease",
+									}}
+								/>
+							</button>
+
+							{showExtraDetails && (
+							<div
+								style={{
+									display: "flex",
+									flexDirection: "column",
+									gap: 14,
+								}}
+							>
+								{/* Email / Website */}
+								<div
+									style={{
+										display: "grid",
+										gridTemplateColumns: "1fr 1fr",
+										gap: 12,
+									}}
+								>
+									<div>
+										<label
+											style={{
+												display: "block",
+												fontSize: "0.75rem",
+												color: "var(--color-text-secondary)",
+												marginBottom: 4,
+											}}
+										>
+											Email
+										</label>
+										<input
+											className="input"
+											value={createForm.email}
+											onChange={(e) =>
+												setCreateForm((p) => ({
+													...p,
+													email: e.target.value,
+												}))
+											}
+										/>
+									</div>
+									<div>
+										<label
+											style={{
+												display: "block",
+												fontSize: "0.75rem",
+												color: "var(--color-text-secondary)",
+												marginBottom: 4,
+											}}
+										>
+											Website
+										</label>
+										<input
+											className="input"
+											value={createForm.website}
+											onChange={(e) =>
+												setCreateForm((p) => ({
+													...p,
+													website: e.target.value,
+												}))
+											}
+										/>
+									</div>
+								</div>
+
 								<div>
 									<label
 										style={{
@@ -2409,7 +2666,6 @@ const handlePincodeChange = async (value: string) => {
 										}
 									/>
 								</div>
-							</div>
 
 							{/* Address Line - full width own row */}
 							<div>
@@ -2619,143 +2875,29 @@ const handlePincodeChange = async (value: string) => {
 								</div>
 							</div>
 
-							{/* Designation / Project */}
-							<div
-								style={{
-									display: "grid",
-									gridTemplateColumns: "1fr 1fr",
-									gap: 12,
-								}}
-							>
-								<div>
-									<label
-										style={{
-											display: "block",
-											fontSize: "0.75rem",
-											color: "var(--color-text-secondary)",
-											marginBottom: 4,
-										}}
-									>
-										Designation
-									</label>
-									<input
-										className="input"
-										value={createForm.designation}
-										onChange={(e) =>
-											setCreateForm((p) => ({
-												...p,
-												designation: e.target.value,
-											}))
-										}
-									/>
-								</div>
-								<div>
-									<label
-										style={{
-											display: "block",
-											fontSize: "0.75rem",
-											color: "var(--color-text-secondary)",
-											marginBottom: 4,
-										}}
-									>
-										Lead Source (selected default)
-									</label>
-									<select
-										className="input"
-										value={createForm.sourceType}
-										onChange={(e) =>
-											setCreateForm((p) => ({
-												...p,
-												sourceType: e.target.value as "udyam" | "self" | "partner",
-												partnerId: e.target.value === "partner" ? p.partnerId : "",
-												databaseId: e.target.value === "partner" ? "" : p.databaseId,
-											}))
-										}
-									>
-										<option value="udyam">Udyam Capital</option>
-										<option value="self">Self ({currentUser?.name || "Me"})</option>
-										<option value="partner">Partner</option>
-									</select>
-								</div>
-							</div>
-
-							{createForm.sourceType === "partner" && (
-								<div>
-									<label
-										style={{
-											display: "block",
-											fontSize: "0.75rem",
-											color: "var(--color-text-secondary)",
-											marginBottom: 4,
-										}}
-									>
-										Select Partner
-									</label>
-									<select
-										className="input"
-										value={createForm.partnerId}
-										onChange={(e) =>
-											setCreateForm((p) => ({
-												...p,
-												partnerId: e.target.value,
-											}))
-										}
-									>
-										<option value="">Select Partner</option>
-										{partners.map((pt: PartnerOption) => (
-											<option key={pt._id} value={pt._id}>
-												{pt.companyName || pt.name || pt.personName}
-												{pt.partnerType ? ` (${pt.partnerType})` : ""}
-											</option>
-										))}
-									</select>
-									{!createForm.partnerId && (
-										<span
-											style={{
-												fontSize: "0.7rem",
-												color: "var(--color-danger)",
-												marginTop: 3,
-												display: "block",
-											}}
-										>
-											Please select a partner
-										</span>
-									)}
-								</div>
-							)}
-
-							{createForm.sourceType !== "partner" && (
-							/* Project */
+							{/* Designation */}
 							<div>
-								<div>
-									<label
-										style={{
-											display: "block",
-											fontSize: "0.75rem",
-											color: "var(--color-text-secondary)",
-											marginBottom: 4,
-										}}
-									>
-										Database <span className="text-danger">*</span>
-									</label>
-									<select
-										className="input"
-										value={createForm.databaseId}
-										onChange={(e) =>
-											setCreateForm((p) => ({
-												...p,
-												databaseId: e.target.value,
-											}))
-										}
-									>
-										<option value="">Select Project</option>
-										{databases.map((c: any) => (
-											<option key={c._id} value={c._id}>
-												{c.name}
-											</option>
-										))}
-									</select>
-								</div>
+								<label
+									style={{
+										display: "block",
+										fontSize: "0.75rem",
+										color: "var(--color-text-secondary)",
+										marginBottom: 4,
+									}}
+								>
+									Designation
+								</label>
+								<input
+									className="input"
+									value={createForm.designation}
+									onChange={(e) =>
+										setCreateForm((p) => ({
+											...p,
+											designation: e.target.value,
+										}))
+									}
+								/>
+							</div>
 							</div>
 							)}
 
@@ -2782,6 +2924,7 @@ const handlePincodeChange = async (value: string) => {
 									updatingLead ||
 									!createForm.phone.trim() ||
 									!/^\d{10}$/.test(createForm.phone.trim()) ||
+									!createForm.companyName.trim() ||
 									(createForm.sourceType !== "partner" && !createForm.databaseId) ||
 									(createForm.sourceType === "partner" && !createForm.partnerId)
 								}
@@ -2915,6 +3058,64 @@ const handlePincodeChange = async (value: string) => {
 								The required-document checklist is copied from this
 								product's Docs Structure — manage doc statuses later
 								on the Files page.
+							</p>
+						</div>
+
+						<div>
+							<label
+								style={{
+									display: "block",
+									fontSize: "0.8125rem",
+									fontWeight: 500,
+									marginBottom: 4,
+									color: "var(--color-text-secondary)",
+								}}
+							>
+								Amount (optional)
+							</label>
+							<div style={{ display: "flex", gap: 8 }}>
+								<input
+									className="input"
+									style={{ flex: 1, minWidth: 0 }}
+									type="number"
+									min="0"
+									step="any"
+									inputMode="decimal"
+									placeholder="e.g. 25"
+									value={convertForm.amount}
+									onChange={(e) =>
+										setConvertForm((p) => ({
+											...p,
+											amount: e.target.value,
+										}))
+									}
+								/>
+								<select
+									className="select"
+									style={{ width: 110, flexShrink: 0 }}
+									value={convertForm.amountUnit}
+									onChange={(e) =>
+										setConvertForm((p) => ({
+											...p,
+											amountUnit: e.target.value as
+												| "lakhs"
+												| "crores",
+										}))
+									}
+								>
+									<option value="lakhs">Lakhs</option>
+									<option value="crores">Crores</option>
+								</select>
+							</div>
+							<p
+								style={{
+									margin: "6px 0 0",
+									fontSize: "0.75rem",
+									color: "var(--color-text-tertiary)",
+								}}
+							>
+								Leave it blank if the amount is not known yet —
+								it can be entered later on the Files page.
 							</p>
 						</div>
 
