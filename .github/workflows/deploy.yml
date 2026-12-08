@@ -1,0 +1,375 @@
+name: Build, Release & Deploy to Production
+
+# -----------------------------------------------------------------------------
+# Version check (client, server, desktop package.json versions)
+#   - Versions are entered manually in package.json.
+#   - They are compared with client= / server= / desktop= lines in the body of
+#     the latest GitHub release created by this workflow.
+#   - First run, or any version changed  ->  NEW VERSION
+#   - No version changed                 ->  NORMAL COMMIT
+#
+# NEW VERSION (GitHub-hosted runners; nothing release-related runs on WS2019):
+#   - Windows installer: npm run dist:win   on windows-latest
+#   - Linux AppImage:    npm run dist:linux in WSL on a windows-latest runner
+#   - Create a GitHub release tagged v<desktop version>
+#
+# BOTH NORMAL COMMIT AND NEW VERSION (deploy to production WS2019):
+#   - Build frontend + backend (npm run build)
+#   - Replace frontend dist and backend dist folders
+#   - npm install in backend
+#   - icacls on frontend dist
+#   - Restart PM2: flowdesk-backend + flowdesk-prod-tunnel
+# -----------------------------------------------------------------------------
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: flowdesk-production
+  cancel-in-progress: false
+
+env:
+  # --- Production paths on WS2019 (deploy only) ---
+  FRONTEND_ROOT: D:\Softwares\FlowDesk\frontend
+  BACKEND_ROOT: D:\Softwares\FlowDesk\backend
+  # --- PM2 ---
+  PM2_HOME: C:\ProgramData\pm2\home
+  PM2_SERVICES: flowdesk-backend flowdesk-prod-tunnel
+  NPM_BIN: C:\Users\Administrator\AppData\Roaming\npm
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Check versions
+  # ---------------------------------------------------------------------------
+  prepare:
+    name: Check versions
+    runs-on: windows-latest
+    outputs:
+      new_version: ${{ steps.versions.outputs.new_version }}
+      client_version: ${{ steps.versions.outputs.client_version }}
+      server_version: ${{ steps.versions.outputs.server_version }}
+      desktop_version: ${{ steps.versions.outputs.desktop_version }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Compare package versions with the latest release
+        id: versions
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $client  = (Get-Content "client/package.json"  -Raw | ConvertFrom-Json).version
+          $server  = (Get-Content "server/package.json"  -Raw | ConvertFrom-Json).version
+          $desktop = (Get-Content "desktop/package.json" -Raw | ConvertFrom-Json).version
+
+          Write-Host "Current versions -> client: $client | server: $server | desktop: $desktop"
+
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept        = "application/vnd.github+json"
+            "User-Agent"  = "flowdesk-deploy"
+          }
+
+          $latest = $null
+          try {
+            $latest = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:REPO/releases/latest" -Headers $headers
+          } catch {
+            Write-Host "No previous release found (or API call failed). Treating as new version."
+            $latest = $null
+          }
+
+          $prevClient = ""
+          $prevServer = ""
+          $prevDesktop = ""
+          if ($latest -and $latest.body) {
+            foreach ($line in ($latest.body -split "`r?`n")) {
+              if ($line -match '^\s*client\s*=\s*(\S+)\s*$')  { $prevClient  = $Matches[1] }
+              if ($line -match '^\s*server\s*=\s*(\S+)\s*$')  { $prevServer  = $Matches[1] }
+              if ($line -match '^\s*desktop\s*=\s*(\S+)\s*$') { $prevDesktop = $Matches[1] }
+            }
+            Write-Host "Latest release $($latest.tag_name) -> client: $prevClient | server: $prevServer | desktop: $prevDesktop"
+          }
+
+          $isNew = (-not $latest) -or
+                   ($prevClient  -ne $client) -or
+                   ($prevServer  -ne $server) -or
+                   ($prevDesktop -ne $desktop)
+
+          Write-Host "New version: $isNew"
+
+          function Write-OutputValue([string]$name, [string]$value) {
+            [System.IO.File]::AppendAllText($env:GITHUB_OUTPUT, "$name=$value`n")
+          }
+
+          Write-OutputValue "new_version"     $isNew.ToString().ToLower()
+          Write-OutputValue "client_version"  $client
+          Write-OutputValue "server_version"  $server
+          Write-OutputValue "desktop_version" $desktop
+
+  # ---------------------------------------------------------------------------
+  # 2a. New version only: Windows release on GitHub Actions
+  # ---------------------------------------------------------------------------
+  release-win:
+    name: Build Windows desktop release
+    needs: prepare
+    if: needs.prepare.outputs.new_version == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build Windows installer (dist:win)
+        working-directory: desktop
+        # The GitHub release is created in a separate step.
+        run: npm run dist:win -- --publish never
+
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: flowdesk-win
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.blockmap
+            desktop/release/latest*.yml
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # 2b. New version only: Linux release on GitHub Actions, built inside WSL
+  # ---------------------------------------------------------------------------
+  release-linux-wsl:
+    name: Build Linux desktop release (WSL)
+    needs: prepare
+    if: needs.prepare.outputs.new_version == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup WSL (Ubuntu)
+        uses: Vampire/setup-wsl@v3
+        with:
+          distribution: Ubuntu-22.04
+          update: true
+
+      - name: Install WSL build tools and Node.js 20
+        shell: wsl-bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl ca-certificates build-essential python3
+          curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+          sudo apt-get install -y nodejs
+          node --version
+          npm --version
+
+      - name: Build Linux AppImage (dist:linux)
+        shell: wsl-bash
+        run: |
+          cd "$(wslpath "$GITHUB_WORKSPACE")/desktop"
+          npm ci
+          npm run dist:linux -- --publish never
+          # The GitHub release is created in a separate step.
+      - name: Upload Linux release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: flowdesk-linux
+          path: |
+            desktop/release/*.AppImage
+            desktop/release/*.blockmap
+            desktop/release/latest-linux.yml
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # 2c. New version only: collect artifacts and create the GitHub release
+  # ---------------------------------------------------------------------------
+  release:
+    name: Create GitHub release
+    needs: [prepare, release-win, release-linux-wsl]
+    if: needs.prepare.outputs.new_version == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: flowdesk-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: List release assets
+        shell: bash
+        run: |
+          find artifacts -maxdepth 1 -type f -printf '%f\n' | sort
+          test -n "$(find artifacts -maxdepth 1 -type f -print -quit)"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.prepare.outputs.desktop_version }}
+          name: FlowDesk v${{ needs.prepare.outputs.desktop_version }}
+          fail_on_unmatched_files: true
+          body: |
+            desktop=${{ needs.prepare.outputs.desktop_version }}
+            client=${{ needs.prepare.outputs.client_version }}
+            server=${{ needs.prepare.outputs.server_version }}
+
+            Desktop installers built from FlowDesk v${{ needs.prepare.outputs.desktop_version }}.
+          files: artifacts/*
+
+  # ---------------------------------------------------------------------------
+  # 3. Production web deploy on WS2019
+  #    - Normal commits run after prepare.
+  #    - New versions run only after the GitHub release has been created.
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy to WS2019
+    needs: [prepare, release]
+    if: >-
+      always() &&
+      needs.prepare.result == 'success' &&
+      (
+        needs.prepare.outputs.new_version != 'true' ||
+        needs.release.result == 'success'
+      )
+    runs-on: self-hosted
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Create frontend .env
+        working-directory: client
+        shell: powershell
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_SOCKET_URL: ${{ secrets.VITE_SOCKET_URL }}
+        run: |
+          # [System.IO.File]::WriteAllText writes UTF-8 *without* BOM.
+          $content = @"
+          VITE_API_URL=$env:VITE_API_URL
+          VITE_SOCKET_URL=$env:VITE_SOCKET_URL
+          "@
+          [System.IO.File]::WriteAllText((Join-Path $PWD ".env"), $content + "`n")
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build frontend
+        working-directory: client
+        run: |
+          npm ci --include=dev
+          npm run build
+
+      - name: Build backend
+        working-directory: server
+        run: |
+          npm ci --include=dev
+          npm run build
+
+      - name: Deploy frontend dist
+        shell: powershell
+        env:
+          FRONTEND_ROOT: ${{ env.FRONTEND_ROOT }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dest = Join-Path $env:FRONTEND_ROOT "dist"
+          $bak  = Join-Path $env:FRONTEND_ROOT "dist.bak"
+
+          if (Test-Path $bak) { Remove-Item $bak -Recurse -Force }
+          if (Test-Path $dest) { Rename-Item -Path $dest -NewName "dist.bak" }
+
+          New-Item -ItemType Directory -Path $dest -Force | Out-Null
+          Copy-Item -Path "$env:GITHUB_WORKSPACE\client\dist\*" -Destination $dest -Recurse -Force
+          Write-Host "Frontend deployed to $dest"
+
+      - name: Deploy backend dist
+        shell: powershell
+        env:
+          BACKEND_ROOT: ${{ env.BACKEND_ROOT }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dest = Join-Path $env:BACKEND_ROOT "dist"
+          $bak  = Join-Path $env:BACKEND_ROOT "dist.bak"
+
+          if (Test-Path $bak) { Remove-Item $bak -Recurse -Force }
+          if (Test-Path $dest) { Rename-Item -Path $dest -NewName "dist.bak" }
+
+          New-Item -ItemType Directory -Path $dest -Force | Out-Null
+          Copy-Item -Path "$env:GITHUB_WORKSPACE\server\dist\*" -Destination $dest -Recurse -Force
+          Copy-Item -Path "$env:GITHUB_WORKSPACE\server\package.json" -Destination (Join-Path $env:BACKEND_ROOT "package.json") -Force
+          if (Test-Path "$env:GITHUB_WORKSPACE\server\package-lock.json") {
+            Copy-Item -Path "$env:GITHUB_WORKSPACE\server\package-lock.json" -Destination (Join-Path $env:BACKEND_ROOT "package-lock.json") -Force
+          }
+          Write-Host "Backend deployed to $dest"
+
+      - name: Install backend dependencies
+        shell: powershell
+        env:
+          BACKEND_ROOT: ${{ env.BACKEND_ROOT }}
+          NPM_BIN: ${{ env.NPM_BIN }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:PATH += ";$env:NPM_BIN"
+          Push-Location $env:BACKEND_ROOT
+          try {
+            npm install
+            if ($LASTEXITCODE -ne 0) { throw "npm install failed (exit $LASTEXITCODE)." }
+          } finally {
+            Pop-Location
+          }
+
+      - name: Grant IIS permissions on frontend dist
+        shell: powershell
+        env:
+          FRONTEND_ROOT: ${{ env.FRONTEND_ROOT }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dist = Join-Path $env:FRONTEND_ROOT "dist"
+          icacls $dist /grant "IIS_IUSRS:(OI)(CI)F" /T
+          if ($LASTEXITCODE -ne 0) { throw "icacls IIS_IUSRS failed (exit $LASTEXITCODE)." }
+          icacls $dist /grant "IUSR:(OI)(CI)F" /T
+          if ($LASTEXITCODE -ne 0) { throw "icacls IUSR failed (exit $LASTEXITCODE)." }
+
+      - name: Restart PM2 services
+        shell: powershell
+        env:
+          PM2_HOME: ${{ env.PM2_HOME }}
+          PM2_SERVICES: ${{ env.PM2_SERVICES }}
+          NPM_BIN: ${{ env.NPM_BIN }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:PATH += ";$env:NPM_BIN"
+          $services = $env:PM2_SERVICES -split "\s+"
+          foreach ($svc in $services) {
+            pm2 restart $svc
+            if ($LASTEXITCODE -ne 0) { throw "pm2 restart $svc failed (exit $LASTEXITCODE)." }
+          }
+          pm2 save
+          if ($LASTEXITCODE -ne 0) { throw "pm2 save failed (exit $LASTEXITCODE)." }
+          pm2 list
+          if ($LASTEXITCODE -ne 0) { throw "pm2 list failed (exit $LASTEXITCODE)." }
