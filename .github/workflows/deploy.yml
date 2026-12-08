@@ -40,7 +40,7 @@ env:
   # --- PM2 ---
   PM2_HOME: C:\ProgramData\pm2\home
   PM2_SERVICES: flowdesk-backend flowdesk-prod-tunnel
-  NPM_BIN: C:\Users\Administrator\AppData\Roaming\npm
+  NPM_BIN: C:\ProgramData\npm\npm
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -306,7 +306,7 @@ jobs:
 
           New-Item -ItemType Directory -Path $dest -Force | Out-Null
           Copy-Item -Path "$env:GITHUB_WORKSPACE\client\dist\*" -Destination $dest -Recurse -Force
-          Write-Host "Frontend deployed to $dest"
+          Write-Host "Frontend deployed to $dest" 
 
       - name: Deploy backend dist
         shell: powershell
@@ -358,19 +358,13 @@ jobs:
 
       - name: Restart PM2 services
         shell: powershell
-        env:
-          PM2_HOME: ${{ env.PM2_HOME }}
-          PM2_SERVICES: ${{ env.PM2_SERVICES }}
-          NPM_BIN: ${{ env.NPM_BIN }}
         run: |
           $ErrorActionPreference = "Stop"
-          $env:PATH += ";$env:NPM_BIN"
-          $services = $env:PM2_SERVICES -split "\s+"
-          foreach ($svc in $services) {
-            pm2 restart $svc
+          $pm2 = Join-Path $env:NPM_BIN "node_modules\pm2\bin\pm2"
+          foreach ($svc in ($env:PM2_SERVICES -split "\s+")) {
+            & node $pm2 restart $svc
             if ($LASTEXITCODE -ne 0) { throw "pm2 restart $svc failed (exit $LASTEXITCODE)." }
           }
-          pm2 save
+          & node $pm2 save
           if ($LASTEXITCODE -ne 0) { throw "pm2 save failed (exit $LASTEXITCODE)." }
-          pm2 list
-          if ($LASTEXITCODE -ne 0) { throw "pm2 list failed (exit $LASTEXITCODE)." }
+          & node $pm2 list
