@@ -24,9 +24,10 @@ import {
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../../lib/api";
-import { mediaUrl } from "../../lib/urls";
+import { mediaUrl, uploadedFilename } from "../../lib/urls";
 import { useAuthStore } from "../../store/authStore";
 import FieldVisitCheckIn from "./FieldVisitCheckIn";
+import AuthenticatedImage from "../common/AuthenticatedImage";
 
 interface Location {
 	type: string;
@@ -810,14 +811,10 @@ const FieldVisitList: React.FC<Props> = ({
 									)}
 									{visit.checkInSelfie && (
 										<div className="mb-2 ml-5">
-											<img
-												src={mediaUrl(`/uploads/${visit.checkInSelfie}`, "https://flowdesk-backend-l5tt.onrender.com")}
+											<AuthenticatedImage
+												filename={uploadedFilename(visit.checkInSelfie)}
 												className="w-full max-h-40 rounded-lg object-cover border border-(--color-border) cursor-pointer hover:opacity-90 transition-opacity"
-												onClick={() =>
-													setPreviewImage(
-														mediaUrl(`/uploads/${visit.checkInSelfie}`, "https://flowdesk-backend-l5tt.onrender.com"),
-													)
-												}
+												onClick={() => setPreviewImage(visit.checkInSelfie!)}
 											/>
 										</div>
 									)}
@@ -1126,8 +1123,8 @@ const FieldVisitList: React.FC<Props> = ({
 					className="fixed inset-0 z-[4950] bg-black/80 flex flex-col gap-4 items-center justify-center p-4"
 					onClick={() => setPreviewImage(null)}
 				>
-					<img
-						src={previewImage}
+					<AuthenticatedImage
+						filename={uploadedFilename(previewImage)}
 						className="max-w-full max-h-full rounded-lg object-contain"
 					/>
 					<button

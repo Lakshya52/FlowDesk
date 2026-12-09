@@ -40,7 +40,6 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   const [excelError, setExcelError] = useState<string | null>(null);
 
   // Authenticated fetches for tenant-checked file URLs (/api/files/by-name/*).
-  // Public /uploads/* URLs ignore the extra header harmlessly.
   const authHeaders = (): HeadersInit => {
     const token = localStorage.getItem("flowdesk_token");
     return token ? { Authorization: `Bearer ${token}` } : {};
@@ -123,9 +122,7 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
     };
   }, [isOpen, fileUrl, fileType, fileName]);
 
-  // Fetch images/videos with the auth header and render them through a blob
-  // URL. Public /uploads/* URLs pass through the same fetch, so this works
-  // for both legacy and tenant-checked sources.
+  // Fetch protected images/videos with the auth header and render them through a blob URL.
   useEffect(() => {
     if (!isOpen || !fileUrl) return;
 
@@ -166,7 +163,6 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
         setMediaBlobUrl(url);
       })
       .catch((err) => {
-        // Fall back to the direct URL (works for public /uploads/* paths)
         console.error("Media fetch error:", err);
       });
 
@@ -254,6 +250,9 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   };
 
   const currentSheetData = excelData?.sheets[activeSheet] || [];
+  const mediaSource =
+    mediaBlobUrl ||
+    (fileUrl.includes("/files/by-name/") ? undefined : fileUrl);
 
   const handleDownload = async () => {
     const response = await fetch(fileUrl, { headers: authHeaders() });
@@ -427,7 +426,7 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
       >
         {isImage ? (
           <img
-            src={mediaBlobUrl || fileUrl}
+            src={mediaSource}
             alt={fileName}
             style={{
               maxWidth: "100%",
@@ -447,7 +446,7 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
           <video
             controls
             autoPlay
-            src={mediaBlobUrl || fileUrl}
+            src={mediaSource}
             style={{
               maxWidth: "100%",
               maxHeight: "100%",

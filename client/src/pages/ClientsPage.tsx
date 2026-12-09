@@ -3,7 +3,7 @@ import { useNavigate , useLocation  } from "react-router-dom";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from "../lib/api";
 import Modal from "../components/common/Modal";
-import { Plus, Building2, Building, Users, FolderKanban, ChevronRight, ChevronDown, Edit2, Trash2, X, Phone, Mail, Globe, Upload, Download, FileSpreadsheet, FileText } from "lucide-react";
+import { Plus, Building2, Building, Users, FolderKanban, ChevronRight, ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRight, Edit2, Trash2, X, Phone, Mail, Globe, Upload, Download, FileSpreadsheet, FileText, Search, ArrowLeft } from "lucide-react";
 
 interface Company {
     _id: string;
@@ -18,7 +18,29 @@ interface Company {
     status: "active" | "inactive";
     contacts?: Contact[];
     childCompanies?: Company[];
+    children?: Company[];
     email?: string;
+}
+
+interface CompanyTreeRow {
+    company: Company;
+    level: number;
+    hasChildren: boolean;
+}
+
+interface CompanyNodeProps {
+    node: Company;
+    level: number;
+    hasChildren: boolean;
+    isExpanded: boolean;
+    onSelect: (company: Company) => void;
+    onEdit: (company: Company) => void;
+    onDelete: (id: string) => void;
+    selectedId?: string;
+    selectedCompanyIds: Set<string>;
+    toggleSelection: (id: string) => void;
+    toggleExpand: (id: string) => void;
+    isSelectDataMode: boolean;
 }
 
 interface Contact {
@@ -72,7 +94,10 @@ const ClientsPage: React.FC = () => {
     const detailsRef = useRef<HTMLDivElement>(null);
 
     const [currentPage, setCurrentPage] = useState(1);
-    const ITEMS_PER_PAGE = 10;
+    const [pageSize, setPageSize] = useState(20);
+    const [isMobileViewport, setIsMobileViewport] = useState(
+        () => typeof window !== "undefined" && window.innerWidth < 1024,
+    );
 
     const [companyAssignments, setCompanyAssignments] = useState<any[]>([]);
     const [loadingAssignments, setLoadingAssignments] = useState(false);
@@ -93,6 +118,14 @@ const ClientsPage: React.FC = () => {
         };
     }, [location.pathname]);
     const [isSelectDataMode, setIsSelectDataMode] = useState(false);
+
+    useEffect(() => {
+        const mediaQuery = window.matchMedia("(max-width: 1023px)");
+        const updateViewport = () => setIsMobileViewport(mediaQuery.matches);
+        updateViewport();
+        mediaQuery.addEventListener("change", updateViewport);
+        return () => mediaQuery.removeEventListener("change", updateViewport);
+    }, []);
 
     // for debugging
     // console.log(selected);
@@ -150,7 +183,7 @@ const ClientsPage: React.FC = () => {
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchQuery]);
+    }, [searchQuery, pageSize]);
 
     const fetchCompanyDetails = async (companyId: string) => {
         try {
@@ -268,7 +301,7 @@ const ClientsPage: React.FC = () => {
     };
 
     const filteredTree = React.useMemo(() => {
-        const buildTreeLocal = (parentId: string | null = null): any[] => {
+        const buildTreeLocal = (parentId: string | null = null): Company[] => {
             return companies
                 .filter((c) => (c.parentCompanyId || null) === parentId)
                 .map((c) => ({ ...c, children: buildTreeLocal(c._id) }));
@@ -276,26 +309,55 @@ const ClientsPage: React.FC = () => {
         const rootCompanies = buildTreeLocal();
         if (!searchQuery) return rootCompanies;
 
-        const matchCompany = (c: any): boolean =>
-            c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (c.children && c.children.some(matchCompany));
+        const normalizedSearch = searchQuery.trim().toLowerCase();
+        if (!normalizedSearch) return rootCompanies;
+        const matchCompany = (c: Company): boolean =>
+            [c.name, c.industry, c.email, c.phone, c.address?.city, c.address?.country]
+                .some((value) => typeof value === "string" && value.toLowerCase().includes(normalizedSearch)) ||
+            !!c.children?.some(matchCompany);
 
-        const filterCompany = (c: any): any => {
+        const filterCompany = (c: Company): Company => {
             return {
                 ...c,
-                children: c.children?.map(filterCompany).filter((child: any) => matchCompany(child) || c.name.toLowerCase().includes(searchQuery.toLowerCase()))
+                children: c.children?.map(filterCompany).filter((child) => matchCompany(child) || c.name.toLowerCase().includes(normalizedSearch))
             };
         };
 
-        return rootCompanies.map(filterCompany).filter((c: any) => matchCompany(c) || c.children?.length > 0);
+        return rootCompanies.map(filterCompany).filter((c) => matchCompany(c) || !!c.children?.length);
     }, [companies, searchQuery]);
 
-    const totalPages = Math.ceil(filteredTree.length / ITEMS_PER_PAGE);
+    const visibleCompanyRows = React.useMemo(() => {
+        const rows: CompanyTreeRow[] = [];
+        const addVisible = (items: Company[], level: number) => {
+            items.forEach((company) => {
+                const children = company.children || [];
+                rows.push({ company, level, hasChildren: children.length > 0 });
+                if (children.length > 0 && (searchQuery.trim() || expandedCompanies.has(company._id))) {
+                    addVisible(children, level + 1);
+                }
+            });
+        };
+        addVisible(filteredTree, 0);
+        return rows;
+    }, [filteredTree, expandedCompanies, searchQuery]);
+
+    const totalPages = Math.ceil(visibleCompanyRows.length / pageSize);
     const displayPage = Math.min(currentPage, totalPages || 1);
     const paginatedTree = React.useMemo(() => {
         const activePage = Math.min(currentPage, totalPages || 1);
-        return filteredTree.slice((activePage - 1) * ITEMS_PER_PAGE, activePage * ITEMS_PER_PAGE);
-    }, [filteredTree, currentPage, totalPages]);
+        return visibleCompanyRows.slice((activePage - 1) * pageSize, activePage * pageSize);
+    }, [visibleCompanyRows, currentPage, totalPages, pageSize]);
+
+    const firstVisibleCompany = visibleCompanyRows.length === 0 ? 0 : (displayPage - 1) * pageSize + 1;
+    const lastVisibleCompany = Math.min(displayPage * pageSize, visibleCompanyRows.length);
+    const parentCompanyCount = companies.filter((company) => !company.parentCompanyId).length;
+    const contactCount = companies.reduce((count, company) => count + (company.contacts?.length || 0), 0);
+
+    useEffect(() => {
+        if (currentPage > Math.max(totalPages, 1)) {
+            setCurrentPage(Math.max(totalPages, 1));
+        }
+    }, [currentPage, totalPages]);
 
     // const tree = buildTree();
 
@@ -531,12 +593,15 @@ const ClientsPage: React.FC = () => {
     const navigate = useNavigate();
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", height: "100%", gap: 24, maxWidth: 1200, margin: '0 auto' }}>
+        <div style={{ display: "flex", flexDirection: "column", minHeight: "100%", gap: 18, maxWidth: 1440, margin: '0 auto' }}>
             {/* Header section with actions */}
             <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
                 <div>
-                    <h1 style={{ fontSize: "1.5rem", fontWeight: 700, letterSpacing: "-0.02em" }}>Companies & Clients</h1>
-                    <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", marginTop: 4 }}>Manage client relationships, contacts, and projects</p>
+                    <p style={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-primary)", marginBottom: 5 }}>
+                        CRM · Directory
+                    </p>
+                    <h1 style={{ fontSize: "1.65rem", fontWeight: 750, letterSpacing: "-0.03em", color: "var(--color-text)" }}>Companies & Clients</h1>
+                    <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", marginTop: 4 }}>A clear view of your organizations, contacts, and active relationships.</p>
                 </div>
                 <div className="flex flex-wrap gap-2.5 items-center">
                     <button className="btn btn-secondary btn-sm" onClick={() => setShowImport(true)} style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -659,156 +724,246 @@ const ClientsPage: React.FC = () => {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-6 lg:h-[calc(100vh-180px)]" style={{ minHeight: 600 }}>
-                {/* Left panel: Company List & Hierarchy */}
-                <div className="card" style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                    { label: "Companies", value: companies.length, icon: Building2 },
+                    { label: "Parent organizations", value: parentCompanyCount, icon: Building },
+                    { label: "Contacts", value: contactCount, icon: Users },
+                ].map(({ label, value, icon: Icon }) => (
+                    <div key={label} className="card" style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px" }}>
+                        <div style={{ width: 38, height: 38, borderRadius: 11, display: "grid", placeItems: "center", background: "var(--color-primary-light)", color: "var(--color-primary)", flexShrink: 0 }}>
+                            <Icon size={18} />
+                        </div>
+                        <div>
+                            <div style={{ fontSize: "1.2rem", lineHeight: 1.2, fontWeight: 700, color: "var(--color-text)" }}>
+                                {loading ? "—" : value}
+                            </div>
+                            <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: 3 }}>{label}</div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+
+            <div
+                className="grid grid-cols-1 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)] gap-4 lg:h-[calc(100dvh-290px)] lg:min-h-[560px]"
+                style={isMobileViewport && !selected ? { height: "100dvh", minHeight: 420 } : undefined}
+            >
+                {/* Company directory */}
+                <section
+                    className={`card ${isMobileViewport && selected ? "hidden lg:flex" : "flex"}`}
+                    aria-label="Company directory"
+                    style={{ flexDirection: "column", minHeight: 0, overflow: "hidden" }}
+                >
                     <div style={{ padding: 16, borderBottom: "1px solid var(--color-border)" }}>
-                        <div style={{ position: 'relative', marginBottom: 12 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 14 }}>
+                            <div>
+                                <h2 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--color-text)" }}>Company directory</h2>
+                                <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: 3 }}>
+                                    Search and select a company to view its profile.
+                                </p>
+                            </div>
+                            {isSelectDataMode && (
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary btn-xs"
+                                    onClick={selectAll}
+                                    style={{ whiteSpace: "nowrap" }}
+                                >
+                                    {selectedCompanyIds.size === companies.length && companies.length > 0 ? "Clear selection" : "Select all"}
+                                </button>
+                            )}
+                        </div>
+                        <div style={{ position: "relative" }}>
+                            <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--color-text-tertiary)", pointerEvents: "none" }} />
                             <input
-                                placeholder="Search companies..."
+                                aria-label="Search companies"
+                                placeholder="Name, industry, email, phone, or location"
                                 className="input w-full"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
+                                style={{ paddingLeft: 38, paddingRight: searchQuery ? 66 : 12 }}
                             />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery("")}
+                                    style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", border: 0, background: "transparent", color: "var(--color-primary)", fontSize: "0.75rem", cursor: "pointer" }}
+                                >
+                                    Clear
+                                </button>
+                            )}
                         </div>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            {isSelectDataMode ? (
-                                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                    <input
-                                        type="checkbox"
-                                        className="checkbox"
-                                        checked={selectedCompanyIds.size === companies.length && companies.length > 0}
-                                        onChange={selectAll}
-                                    />
-                                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
-                                        {selectedCompanyIds.size > 0 ? `${selectedCompanyIds.size} Selected` : 'Select All'}
-                                    </span>
-                                </div>
-                            ) : (
-                                <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
-                                    Companies List
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 12 }}>
+                            <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
+                                {searchQuery.trim() ? `${visibleCompanyRows.length} matching companies` : `${companies.length} companies`}
+                            </span>
+                            {isSelectDataMode && (
+                                <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-primary)" }}>
+                                    {selectedCompanyIds.size} selected
                                 </span>
                             )}
-                            {/* Pagination controls matching Dashboard Recent Activity */}
-                            {totalPages > 1 && (
-                                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                                    <button
-                                        className="btn btn-ghost btn-xs"
-                                        style={{ fontSize: "0.6875rem", padding: "2px 6px" }}
-                                        disabled={currentPage === 1}
-                                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                                    >
-                                        Prev
+                        </div>
+                    </div>
+
+                    <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 10 }}>
+                        {loading ? (
+                            <div className="flex flex-col items-center justify-center gap-3" style={{ padding: 40, color: "var(--color-text-secondary)" }}>
+                                <span className="border-t border-(--primary) h-5 w-5 rounded-full animate-spin" />
+                                Loading companies…
+                            </div>
+                        ) : visibleCompanyRows.length === 0 ? (
+                            <div style={{ textAlign: "center", padding: "44px 20px", color: "var(--color-text-secondary)" }}>
+                                <Building2 size={34} style={{ margin: "0 auto 12px", opacity: 0.45 }} />
+                                <h3 style={{ fontWeight: 700, color: "var(--color-text)", marginBottom: 5 }}>
+                                    {searchQuery.trim() ? "No companies match your search" : "Your directory is empty"}
+                                </h3>
+                                <p style={{ fontSize: "0.8rem", lineHeight: 1.5, marginBottom: searchQuery.trim() ? 0 : 14 }}>
+                                    {searchQuery.trim() ? "Try another name, industry, email, phone, or location." : "Add a company to start organizing clients and contacts."}
+                                </p>
+                                {!searchQuery.trim() && (
+                                    <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>
+                                        <Plus size={15} /> Add your first company
                                     </button>
-                                    <span style={{ fontSize: '0.6875rem', color: 'var(--color-text-tertiary)', alignSelf: 'center' }}>
-                                        Page {displayPage} of {totalPages}
-                                    </span>
+                                )}
+                            </div>
+                        ) : (
+                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                                {paginatedTree.map(({ company, level, hasChildren }) => (
+                                    <CompanyNode
+                                        key={company._id}
+                                        node={company}
+                                        level={level}
+                                        hasChildren={hasChildren}
+                                        isExpanded={searchQuery.trim().length > 0 || expandedCompanies.has(company._id)}
+                                        onSelect={(company: Company) => {
+                                            setSelected(company);
+                                            setActiveTab("details");
+                                        }}
+                                        onEdit={handleEditCompany}
+                                        onDelete={handleDeleteCompany}
+                                        selectedId={selected?._id}
+                                        selectedCompanyIds={selectedCompanyIds}
+                                        toggleSelection={toggleSelection}
+                                        toggleExpand={toggleExpand}
+                                        isSelectDataMode={isSelectDataMode}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {!loading && visibleCompanyRows.length > 0 && (
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "12px 14px", borderTop: "1px solid var(--color-border)" }}>
+                            <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
+                                Showing <strong style={{ color: "var(--color-text)" }}>{firstVisibleCompany}–{lastVisibleCompany}</strong> of {visibleCompanyRows.length}
+                            </span>
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                <label htmlFor="companies-page-size" className="sr-only">Companies per page</label>
+                                <select
+                                    id="companies-page-size"
+                                    className="select"
+                                    aria-label="Companies per page"
+                                    value={pageSize}
+                                    onChange={(e) => setPageSize(Number(e.target.value))}
+                                    style={{ width: 72, minHeight: 34, padding: "4px 8px", fontSize: "0.75rem" }}
+                                >
+                                    <option value={10}>10</option>
+                                    <option value={20}>20</option>
+                                    <option value={50}>50</option>
+                                </select>
+                                <button type="button" className="btn btn-secondary btn-xs" aria-label="First page" title="First page" disabled={displayPage <= 1} onClick={() => setCurrentPage(1)}>
+                                    <ChevronsLeft size={15} />
+                                </button>
+                                <button type="button" className="btn btn-secondary btn-xs" aria-label="Previous page" title="Previous page" disabled={displayPage <= 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}>
+                                    <ChevronLeft size={15} />
+                                </button>
+                                <span style={{ minWidth: 52, textAlign: "center", fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
+                                    {displayPage} / {Math.max(totalPages, 1)}
+                                </span>
+                                <button type="button" className="btn btn-secondary btn-xs" aria-label="Next page" title="Next page" disabled={displayPage >= totalPages} onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}>
+                                    <ChevronRight size={15} />
+                                </button>
+                                <button type="button" className="btn btn-secondary btn-xs" aria-label="Last page" title="Last page" disabled={displayPage >= totalPages} onClick={() => setCurrentPage(totalPages)}>
+                                    <ChevronsRight size={15} />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </section>
+
+                {/* Selected company profile */}
+                <section
+                    ref={detailsRef}
+                    className={`card ${isMobileViewport && !selected ? "hidden lg:flex" : "flex"}`}
+                    aria-label="Company profile"
+                    style={{ flexDirection: "column", minWidth: 0, minHeight: 0, overflowY: "auto", padding: 0, position: "relative" }}
+                >
+                    {selected ? (
+                        <>
+                            {isMobileViewport && (
+                                <div style={{ padding: "12px 16px 0" }}>
                                     <button
-                                        className="btn btn-ghost btn-xs"
-                                        style={{ fontSize: "0.6875rem", padding: "2px 6px" }}
-                                        disabled={currentPage >= totalPages}
-                                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                        type="button"
+                                        className="btn btn-ghost btn-sm"
+                                        onClick={() => setSelected(null)}
+                                        style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--color-text-secondary)" }}
                                     >
-                                        Next
+                                        <ArrowLeft size={16} /> Back to companies
                                     </button>
                                 </div>
                             )}
-                            {(totalPages <= 1 || !totalPages) && (
-                                <span className="badge" style={{ fontSize: '0.65rem' }}>{companies.length} total</span>
-                            )}
-                        </div>
-                    </div>
-
-                    <div style={{ flex: 1, overflowY: "auto", padding: 12 }}>
-                        {loading ? (
-                            <div style={{ padding: 40, textAlign: "center", opacity: 0.5 }} className="flex flex-col items-center justify-center gap-3" >
-                                <span className="border-t border-(--primary) h-5 w-5 rounded-full animate-spin" ></span>
-                                Loading companies...</div>
-                        ) : (
-                            (() => {
-                                if (filteredTree.length === 0) {
-                                    return (
-                                        <div style={{ opacity: 0.6, fontSize: "0.875rem", textAlign: 'center', padding: 40 }}>
-                                            {searchQuery ? "No matches found" : "No companies yet"}
-                                        </div>
-                                    );
-                                }
-
-                                return (
-                                    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                                        {paginatedTree.map((company) => (
-                                            <CompanyNode
-                                                key={company._id}
-                                                node={company}
-                                                onSelect={setSelected}
-                                                onEdit={handleEditCompany}
-                                                onDelete={handleDeleteCompany}
-                                                selectedId={selected?._id}
-                                                selectedCompanyIds={selectedCompanyIds}
-                                                toggleSelection={toggleSelection}
-                                                expandedCompanies={expandedCompanies}
-                                                toggleExpand={toggleExpand}
-                                                isSearchActive={searchQuery.length > 0}
-                                                isSelectDataMode={isSelectDataMode}
-                                            />
-                                        ))}
-                                    </div>
-                                );
-                            })()
-                        )}
-                    </div>
-                </div>
-
-                {/* Right section - details of the company */}
-                <div ref={detailsRef} className="card" style={{ overflowY: "auto", padding: 0, position: 'relative' }}>
-                    {!selected ? (
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", opacity: 0.4 }}>
-                            <Building2 size={64} style={{ marginBottom: 16 }} />
-                            <h3 style={{ fontWeight: 700 }}>Company Details</h3>
-                            <p style={{ fontSize: '0.875rem' }}>Select a company from the list to view full details</p>
-                        </div>
+                            <div style={{ padding: isMobileViewport ? 16 : 24 }}>
+                                <CompanyDetailView
+                                    company={selected}
+                                    activeTab={activeTab}
+                                    setActiveTab={setActiveTab}
+                                    onAddContact={() => {
+                                        setEditingContact(null);
+                                        setContactForm({
+                                            name: "",
+                                            email: "",
+                                            phone: "",
+                                            phoneCountryCode: "+91",
+                                            position: "",
+                                            department: "",
+                                            isPrimary: false,
+                                            notes: ""
+                                        });
+                                        setShowContactForm(true);
+                                    }}
+                                    onEditContact={(contact: Contact) => {
+                                        setEditingContact(contact);
+                                        setContactForm({
+                                            name: contact.name,
+                                            email: contact.email || "",
+                                            phone: contact.phone || "",
+                                            phoneCountryCode: contact.phoneCountryCode || "+91",
+                                            position: contact.position || "",
+                                            department: contact.department || "",
+                                            isPrimary: contact.isPrimary,
+                                            notes: contact.notes || ""
+                                        });
+                                        setShowContactForm(true);
+                                    }}
+                                    onDeleteContact={handleDeleteContact}
+                                    assignments={companyAssignments}
+                                    loadingAssignments={loadingAssignments}
+                                    onProjectClick={(pid: string) => navigate(`/assignments/${pid}`)}
+                                />
+                            </div>
+                        </>
                     ) : (
-                        <div style={{ padding: 32 }}>
-                            <CompanyDetailView
-                                company={selected}
-                                activeTab={activeTab}
-                                setActiveTab={setActiveTab}
-                                onAddContact={() => {
-                                    setEditingContact(null);
-                                    setContactForm({
-                                        name: "",
-                                        email: "",
-                                        phone: "",
-                                        phoneCountryCode: "+91",
-                                        position: "",
-                                        department: "",
-                                        isPrimary: false,
-                                        notes: ""
-                                    });
-                                    setShowContactForm(true);
-                                }}
-                                onEditContact={(contact: Contact) => {
-                                    setEditingContact(contact);
-                                    setContactForm({
-                                        name: contact.name,
-                                        email: contact.email || "",
-                                        phone: contact.phone || "",
-                                        phoneCountryCode: contact.phoneCountryCode || "+91",
-                                        position: contact.position || "",
-                                        department: contact.department || "",
-                                        isPrimary: contact.isPrimary,
-                                        notes: contact.notes || ""
-                                    });
-                                    setShowContactForm(true);
-                                }}
-                                onDeleteContact={handleDeleteContact}
-                                assignments={companyAssignments}
-                                loadingAssignments={loadingAssignments}
-                                onProjectClick={(pid: string) => navigate(`/assignments/${pid}`)}
-                            />
+                        <div style={{ display: "flex", flex: 1, flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 32 }}>
+                            <div style={{ width: 64, height: 64, display: "grid", placeItems: "center", borderRadius: 18, background: "var(--color-primary-light)", color: "var(--color-primary)", marginBottom: 16 }}>
+                                <Building2 size={30} />
+                            </div>
+                            <h3 style={{ fontWeight: 700, fontSize: "1rem", color: "var(--color-text)" }}>Choose a company</h3>
+                            <p style={{ fontSize: "0.85rem", lineHeight: 1.6, color: "var(--color-text-secondary)", maxWidth: 320, marginTop: 6 }}>
+                                Select an organization from the directory to review its details, contacts, and projects.
+                            </p>
                         </div>
                     )}
-                </div>
+                </section>
             </div>
 
             {showCreate && (
@@ -854,149 +1009,91 @@ const ClientsPage: React.FC = () => {
 
 export default ClientsPage;
 
-const CompanyNode = ({ node, onSelect, onEdit, onDelete, selectedId, selectedCompanyIds, toggleSelection, expandedCompanies, toggleExpand, isSearchActive, isSelectDataMode, level = 0 }: any) => {
-    const [isHovered, setIsHovered] = useState(false);
-    const hasChildren = node.children && node.children.length > 0;
-    const isExpanded = isSearchActive || expandedCompanies.has(node._id);
+const CompanyNode = ({ node, level, hasChildren, isExpanded, onSelect, onEdit, onDelete, selectedId, selectedCompanyIds, toggleSelection, toggleExpand, isSelectDataMode }: CompanyNodeProps) => {
     const isSelected = selectedId === node._id;
     const isChecked = selectedCompanyIds.has(node._id);
+    const childCount = node.children?.length || 0;
 
     return (
-        <div style={{ display: "flex", flexDirection: "column" }}>
+        <div
+            className={`company-node-row group ${isSelected ? "company-node-selected" : ""}`}
+            style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "6px 7px",
+                paddingLeft: level * 14 + 7,
+                borderRadius: 10,
+                border: `1px solid ${isSelected ? "var(--color-primary)" : "transparent"}`,
+                background: isSelected ? "var(--color-primary-light)" : "transparent",
+                transition: "background 0.15s ease, border-color 0.15s ease",
+            }}
+        >
+            {hasChildren ? (
+                <button
+                    type="button"
+                    aria-label={`${isExpanded ? "Collapse" : "Expand"} ${node.name} subsidiaries`}
+                    aria-expanded={isExpanded}
+                    onClick={() => toggleExpand(node._id)}
+                    className="btn btn-ghost btn-xs"
+                    style={{ width: 28, height: 28, padding: 0, flexShrink: 0, color: "var(--color-text-secondary)" }}
+                >
+                    {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                </button>
+            ) : (
+                <span style={{ width: 28, flexShrink: 0 }} />
+            )}
+
+            {isSelectDataMode && (
+                <input
+                    type="checkbox"
+                    aria-label={`Select ${node.name}`}
+                    checked={isChecked}
+                    onChange={() => toggleSelection(node._id)}
+                    style={{ margin: "0 3px", cursor: "pointer", flexShrink: 0 }}
+                />
+            )}
+
             <div
-                className="company-node-row"
-                style={{
-                    display: "flex",
-                    alignItems: "center",
-                    padding: "8px 10px",
-                    paddingLeft: level > 0 ? (level * 16) + 10 : 10,
-                    cursor: "pointer",
-                    borderRadius: 6,
-                    background: isSelected ? "var(--color-surface-hover)" : "transparent",
-                    marginBottom: 1,
-                    position: 'relative'
-                }}
-                onClick={() => {
-                    if (selectedId !== node._id) {
+                role="button"
+                tabIndex={0}
+                aria-current={isSelected ? "true" : undefined}
+                onClick={() => onSelect(node)}
+                onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
                         onSelect(node);
                     }
-                    // Only auto-expand if it's currently collapsed. 
-                    // This prevents accidental collapsing when clicking a row to view details.
-                    if (hasChildren && !isExpanded) {
-                        toggleExpand(node._id);
-                    }
                 }}
-                onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => setIsHovered(false)}
+                className="flex min-w-0 flex-1 items-center gap-2 cursor-pointer"
             >
-                {/* Branching lines for nested items */}
-                {level > 0 && (
-                    <div style={{
-                        position: "absolute",
-                        left: (level - 1) * 16 + 12,
-                        top: -10,
-                        bottom: "50%",
-                        width: 12,
-                        borderLeft: "1px solid var(--color-border)",
-                        borderBottom: "1px solid var(--color-border)",
-                        borderBottomLeftRadius: 4,
-                        pointerEvents: "none"
-                    }} />
-                )}
-
-                {hasChildren ? (
-                    <button
-                        className="expand-button"
-                        style={{
-                            background: "none",
-                            border: "none",
-                            cursor: "pointer",
-                            padding: 0,
-                            marginRight: 6,
-                            display: "flex",
-                            color: "var(--color-text-secondary)",
-                            zIndex: 10
-                        }}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            toggleExpand(node._id);
-                        }}
-                    >
-                        {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                    </button>
-                ) : (
-                    <span style={{ width: 20, display: "inline-block" }} />
-                )}
-
-                {isSelectDataMode && (
-                    <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={(e) => {
-                            e.stopPropagation();
-                            toggleSelection(node._id);
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                        style={{ marginRight: 10, cursor: 'pointer' }}
-                    />
-                )}
-
-                <Building2 size={16} style={{ marginRight: 8, opacity: 0.7 }} />
-
-                <span style={{
-                    flex: 1,
-                    fontSize: "0.85rem",
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                    fontWeight: isSelected ? 600 : 400
-                }}>
-                    {node.name}
-                </span>
-
-                {/* Actions */}
-                <div className="hover-actions" style={{
-                    display: isHovered ? 'flex' : 'none',
-                    gap: 4,
-                    position: 'absolute',
-                    right: 8,
-                    background: isSelected ? "var(--color-surface-hover)" : "white",
-                    padding: '2px',
-                    borderRadius: 4,
-                    boxShadow: 'var(--shadow-sm)',
-                    zIndex: 10
-                }}>
-                    <button className="btn btn-secondary btn-xs" style={{ padding: 4 }} onClick={(e) => { e.stopPropagation(); onEdit(node); }}>
-                        <Edit2 size={12} />
-                    </button>
-                    <button className="btn btn-secondary btn-xs" style={{ padding: 4, color: 'var(--color-error)' }} onClick={(e) => { e.stopPropagation(); onDelete(node._id); }}>
-                        <Trash2 size={12} />
-                    </button>
+                <div style={{ width: 32, height: 32, display: "grid", placeItems: "center", borderRadius: 9, background: "var(--color-surface-hover)", color: "var(--color-primary)", flexShrink: 0 }}>
+                    <Building2 size={16} />
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                        <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "0.82rem", fontWeight: isSelected ? 700 : 600, color: "var(--color-text)" }}>
+                            {node.name}
+                        </span>
+                        <span style={{ flexShrink: 0, fontSize: "0.62rem", color: "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                            {node.parentCompanyId ? "Subsidiary" : "Parent"}
+                        </span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2, minWidth: 0, fontSize: "0.7rem", color: "var(--color-text-tertiary)" }}>
+                        {node.industry && <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{node.industry}</span>}
+                        {hasChildren && <span style={{ flexShrink: 0 }}>{childCount} subsidiar{childCount === 1 ? "y" : "ies"}</span>}
+                    </div>
                 </div>
             </div>
 
-            {/* Recursively render children */}
-            {isExpanded && hasChildren && (
-                <div style={{ display: "flex", flexDirection: "column" }}>
-                    {node.children.map((child: any) => (
-                        <CompanyNode
-                            key={child._id}
-                            node={child}
-                            level={level + 1}
-                            onSelect={onSelect}
-                            onEdit={onEdit}
-                            onDelete={onDelete}
-                            selectedId={selectedId}
-                            selectedCompanyIds={selectedCompanyIds}
-                            toggleSelection={toggleSelection}
-                            expandedCompanies={expandedCompanies}
-                            toggleExpand={toggleExpand}
-                            isSearchActive={isSearchActive}
-                            isSelectDataMode={isSelectDataMode}
-                        />
-                    ))}
-                </div>
-            )}
+            <div className="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
+                <button type="button" className="btn btn-secondary btn-xs" aria-label={`Edit ${node.name}`} title="Edit company" style={{ width: 28, height: 28, padding: 0 }} onClick={() => onEdit(node)}>
+                    <Edit2 size={13} />
+                </button>
+                <button type="button" className="btn btn-secondary btn-xs" aria-label={`Delete ${node.name}`} title="Delete company" style={{ width: 28, height: 28, padding: 0, color: "var(--color-error)" }} onClick={() => onDelete(node._id)}>
+                    <Trash2 size={13} />
+                </button>
+            </div>
         </div>
     );
 };

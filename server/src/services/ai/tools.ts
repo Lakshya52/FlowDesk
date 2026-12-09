@@ -125,14 +125,15 @@ const resolveAssignee = async (value: string, user: any): Promise<mongoose.Types
     const name = asText(value);
     if (!name) return null;
     if (/^(me|myself|i|my account)$/i.test(name)) return user._id;
-    if (mongoose.isValidObjectId(name)) return new mongoose.Types.ObjectId(name);
     const person = await User.findOne({
         tenantId: getTenantId(user),
         isActive: true,
-        $or: [
-            { name: new RegExp(escapeRegex(name), 'i') },
-            { email: new RegExp(escapeRegex(name), 'i') },
-        ],
+        ...(mongoose.isValidObjectId(name)
+            ? { _id: new mongoose.Types.ObjectId(name) }
+            : { $or: [
+                { name: new RegExp(escapeRegex(name), 'i') },
+                { email: new RegExp(escapeRegex(name), 'i') },
+            ] }),
     }).select('_id');
     return person ? (person as any)._id : null;
 };
@@ -178,11 +179,26 @@ tools.push({
     ],
     run: async (fields, user) => {
         const title = asText(fields.title);
-        const assignee = await resolveAssignee(asText(fields.assignee), user) || user._id;
+        if (!title) throw new Error('A task title is required.');
+        const requestedAssignee = asText(fields.assignee) || 'me';
+        const canAssignOthers = ['admin', 'manager'].includes(user.role);
+        if (!canAssignOthers && !/^(me|myself|i|my account)$/i.test(requestedAssignee)) {
+            throw new Error('Members can only assign tasks to themselves.');
+        }
+        const assignee = await resolveAssignee(requestedAssignee, user);
+        if (!assignee) throw new Error(`I could not find an active workspace member named “${requestedAssignee}”.`);
         const boardName = asText(fields.board);
         const projectName = asText(fields.project);
-        if (!boardName && !projectName) {
+        if (Boolean(boardName) === Boolean(projectName)) {
             throw new Error('A task must belong to a project or a sprint board. Tell me which one to use.');
+        }
+        const priority = asText(fields.priority) || 'medium';
+        if (!['low', 'medium', 'high', 'urgent'].includes(priority)) {
+            throw new Error('Choose a valid task priority: low, medium, high, or urgent.');
+        }
+        const dueDate = toDate(fields.dueDate);
+        if (asText(fields.dueDate) && !dueDate && !/^(none|no due date|skip)$/i.test(asText(fields.dueDate))) {
+            throw new Error('Enter a valid due date or say “no due date”.');
         }
         const board = boardName ? await findTarget(Board, await boardScope(user), boardName) : null;
         const project = projectName ? await findTarget(Assignment, await projectScope(user), projectName) : null;
@@ -196,10 +212,10 @@ tools.push({
             assignedTo: assignee,
             createdBy: user._id,
             status: 'todo',
-            priority: asText(fields.priority) || 'medium',
+            priority,
             ...(board ? { board: board._id } : {}),
             ...(project ? { assignment: project._id } : {}),
-            ...(toDate(fields.dueDate) ? { dueDate: toDate(fields.dueDate) } : {}),
+            ...(dueDate ? { dueDate } : {}),
         }, user);
         await logActivity(user, EntityType.TASK, (created as any)._id, 'Task created by AI agent', { title });
         return {
@@ -211,7 +227,8 @@ tools.push({
             indexText: [
                 `Task: ${title}`,
                 asText(fields.description),
-                `Priority: ${asText(fields.priority)}`,
+                `Priority: ${priority}`,
+                dueDate ? `Due date: ${dueDate.toISOString().slice(0, 10)}` : '',
                 project ? `Project: ${recordTitle(project)}` : '',
                 board ? `Sprint board: ${recordTitle(board)}` : '',
             ].filter(Boolean).join('\n'),

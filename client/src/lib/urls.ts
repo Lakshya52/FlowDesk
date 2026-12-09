@@ -37,6 +37,21 @@ export const apiUrl = (
     fallback = "http://localhost:5000/api",
 ): string => joinUrl((env.VITE_API_URL as string | undefined) || fallback, path);
 
+/** Extract a stored filename from an upload URL or filename. */
+export const uploadedFilename = (pathOrFilename: string): string => {
+    const path = pathOrFilename.split(/[?#]/, 1)[0].replace(/\/resize$/, "");
+    const uploadsIndex = path.lastIndexOf("/uploads/");
+    return uploadsIndex >= 0
+        ? path.slice(uploadsIndex + "/uploads/".length)
+        : path.replace(/^\/+/, "");
+};
+
+/** Build the authenticated API URL for a stored upload. */
+export const authenticatedFileUrl = (pathOrFilename: string): string => {
+    const filename = uploadedFilename(pathOrFilename);
+    return apiUrl(`/files/by-name/${encodeURIComponent(filename)}`);
+};
+
 /**
  * Build a URL for server-hosted files (uploads, avatars, attachments).
  * `fallback` lets callers keep their existing default host.

@@ -156,7 +156,7 @@ export const sendGenericEmail = async (to: string[], subject: string, message: s
                 name: 'FlowDesk Team', 
                 email: process.env.BREVO_SENDER_EMAIL || 'support.aceone@gmail.com' 
             },
-            to: to.map(email => ({ email }))
+            messageVersions: to.map(email => ({ to: [{ email }] }))
         });
 
         console.log(`[EMAIL] ✅ Bulk email sent. ID: ${result.messageId}`);

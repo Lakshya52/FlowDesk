@@ -1,7 +1,7 @@
-import { useState, useLayoutEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Plus, X, Users, Target, Calendar, Loader2, Trash2, Pencil, Phone, Building, Search, Upload, Download, AlertCircle, CheckCircle, ChevronRight, Layers } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
 import { apiUrl, mediaUrl } from '../../lib/urls';
 import Modal from '../common/Modal';
@@ -69,6 +69,7 @@ const Databases = () => {
     const { user: currentUser } = useAuthStore();
     const queryClient = useQueryClient();
     const navigate = useNavigate();
+    const location = useLocation();
     useCrmSocket();
 
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -85,6 +86,13 @@ const Databases = () => {
     const [deletingDatabase, setDeletingDatabase] = useState<Database | null>(null);
     const [deleteLeads, setDeleteLeads] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        const databaseId = new URLSearchParams(location.search).get('databaseId');
+        if (!databaseId) return;
+        setSelectedDatabaseId(databaseId);
+        navigate('/crm/databases', { replace: true });
+    }, [location.search, navigate]);
 
     useLayoutEffect(() => {
         if (selectedDatabaseId) {
@@ -110,6 +118,12 @@ const Databases = () => {
     });
 
     const selectedDatabase = databases.find(c => c._id === selectedDatabaseId) || null;
+
+    useEffect(() => {
+        if (selectedDatabaseId && !isLoading && !selectedDatabase) {
+            setSelectedDatabaseId(null);
+        }
+    }, [databases, isLoading, selectedDatabase, selectedDatabaseId]);
 
     const totalLeadsInDatabases = databases.reduce(
         (sum, database) => sum + (database.leadCount ?? 0),

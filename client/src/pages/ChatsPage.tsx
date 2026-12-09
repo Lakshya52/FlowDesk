@@ -2,7 +2,11 @@
 import { useAuthStore } from "../store/authStore";
 import { useChatStore, MessageSnippet, UserSnippet } from "../store/chatStore";
 import api from "../lib/api";
-import { mediaUrl, SOCKET_BASE_URL } from "../lib/urls";
+import {
+  authenticatedFileUrl,
+  SOCKET_BASE_URL,
+  uploadedFilename,
+} from "../lib/urls";
 import {
     initE2EE,
     ensureConversationKeys,
@@ -15,6 +19,7 @@ import {
 } from "../lib/crypto";
 import { io, Socket } from "socket.io-client";
 import Avatar from "../components/common/Avatar";
+import AuthenticatedImage from "../components/common/AuthenticatedImage";
 import FilePreviewModal from "../components/common/FilePreviewModal";
 import Modal from "../components/common/Modal";
 import toast from "react-hot-toast";
@@ -732,7 +737,7 @@ export default function ChatsPage() {
           if (!att?._id || !att.encIv || !att.encKey) continue;
           const key = `${activeConversationId}:${att._id}`;
           if (decryptedAttUrlsRef.current[key]) continue;
-          const url = mediaUrl(
+          const url = authenticatedFileUrl(
             att.filePath || `/uploads/${att.fileName || att.filename}`,
           );
           tasks.push(
@@ -1169,12 +1174,12 @@ export default function ChatsPage() {
       const attachments = (forwardingMessage.attachments ?? []) as any[];
       for (const att of attachments) {
         try {
-          const url = mediaUrl(
+          const url = authenticatedFileUrl(
             att.filePath || `/uploads/${att.fileName || att.filename}`,
           );
-          const resp = await fetch(url, { credentials: "include" });
-          if (!resp.ok) continue;
-          const cipherBuf = await resp.arrayBuffer();
+          const { data: cipherBuf } = await api.get(url, {
+            responseType: "arraybuffer",
+          });
           const plainBuf = await decryptAttachmentToBuffer(
             sourceConvId,
             cipherBuf,
@@ -1585,7 +1590,12 @@ export default function ChatsPage() {
                           }}
                         >
                           <div style={{ position: "relative", flexShrink: 0 }}>
-                            <Avatar src={display.avatar} name={display.name} size={40} />
+                            <Avatar
+                              src={display.avatar}
+                              name={display.name}
+                              size={40}
+                              authenticated={c.type !== "direct"}
+                            />
                             {showOnline && (
                               <span
                                 style={{
@@ -1942,6 +1952,7 @@ export default function ChatsPage() {
                     src={getDirectDisplay(activeConv, user?._id).avatar}
                     name={getDirectDisplay(activeConv, user?._id).name}
                     size={38}
+                    authenticated={activeConv?.type !== "direct"}
                   />
                   <div>
                     <h3
@@ -2587,13 +2598,17 @@ export default function ChatsPage() {
                                             : undefined;
                                           // Encrypted files render from memory blobs only;
                                           // the raw server URL holds ciphertext, never show it.
+                                          const filename =
+                                            att.fileName ||
+                                            att.filename ||
+                                            uploadedFilename(att.filePath || "");
                                           const fileUrl =
                                             localUrl ||
                                             (isEncrypted
                                               ? decryptedUrl || ""
-                                              : mediaUrl(
+                                              : authenticatedFileUrl(
                                                   att.filePath ||
-                                                    `/uploads/${att.fileName || att.filename}`,
+                                                    `/uploads/${filename}`,
                                                 ));
                                           const ext =
                                             (
@@ -2670,17 +2685,31 @@ export default function ChatsPage() {
                                                   </div>
                                                 ) : (
                                                   <>
-                                                    <img
-                                                      src={fileUrl}
-                                                      alt={att.originalName}
-                                                      style={{
-                                                        objectFit: "cover",
-                                                        maxHeight: 150,
-                                                        width: "100%",
-                                                        borderRadius: 8,
-                                                        display: "block",
-                                                      }}
-                                                    />
+                                                    {isEncrypted || localUrl ? (
+                                                      <img
+                                                        src={fileUrl}
+                                                        alt={att.originalName}
+                                                        style={{
+                                                          objectFit: "cover",
+                                                          maxHeight: 150,
+                                                          width: "100%",
+                                                          borderRadius: 8,
+                                                          display: "block",
+                                                        }}
+                                                      />
+                                                    ) : (
+                                                      <AuthenticatedImage
+                                                        filename={filename}
+                                                        alt={att.originalName}
+                                                        style={{
+                                                          objectFit: "cover",
+                                                          maxHeight: 150,
+                                                          width: "100%",
+                                                          borderRadius: 8,
+                                                          display: "block",
+                                                        }}
+                                                      />
+                                                    )}
                                                     <div
                                                       onClick={(e) => {
                                                           e.stopPropagation();
@@ -2776,13 +2805,12 @@ export default function ChatsPage() {
                                               <div
                                                 onClick={async (e) => {
                                                     e.stopPropagation();
-                                                    // Trigger download (encrypted files go through an in-memory blob)
                                                     let href = fileUrl;
-                                                    if (isEncrypted && activeConversationId && !href) {
-                                                      try {
-                                                        const url2 = mediaUrl(
-                                                          att.filePath ||
-                                                            `/uploads/${att.fileName || att.filename}`,
+                                                    let temporaryUrl: string | undefined;
+                                                    try {
+                                                      if (isEncrypted && activeConversationId && !href) {
+                                                        const url2 = authenticatedFileUrl(
+                                                          att.filePath || `/uploads/${filename}`,
                                                         );
                                                         const objUrl = await getDecryptedAttachmentUrl(
                                                           activeConversationId,
@@ -2793,17 +2821,26 @@ export default function ChatsPage() {
                                                         );
                                                         if (!objUrl) { toast.error("Could not decrypt file"); return; }
                                                         href = objUrl;
-                                                      } catch {
-                                                        toast.error("Could not decrypt file");
-                                                        return;
+                                                      } else if (!isEncrypted && !localUrl) {
+                                                        const { data } = await api.get(fileUrl, { responseType: "blob" });
+                                                        temporaryUrl = URL.createObjectURL(data);
+                                                        href = temporaryUrl;
                                                       }
-                                                    }
                                                     const link = document.createElement('a');
                                                     link.href = href;
                                                     link.download = att.originalName;
                                                     document.body.appendChild(link);
                                                     link.click();
                                                     link.remove();
+                                                    } catch (error) {
+                                                      console.error("Could not download attachment:", error);
+                                                      toast.error("Could not download file");
+                                                    } finally {
+                                                      if (temporaryUrl) {
+                                                        const urlToRevoke = temporaryUrl;
+                                                        window.setTimeout(() => URL.revokeObjectURL(urlToRevoke), 1000);
+                                                      }
+                                                    }
                                                 }}
                                                 style={{
                                                   color: "inherit",

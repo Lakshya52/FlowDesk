@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import Company from '../models/Company';
 import Contact from '../models/Contact';
 import ExcelJS from 'exceljs';
@@ -726,25 +727,72 @@ export const exportCompaniesToPDF = async (req: Request, res: Response) => {
 export const sendBulkCompanyEmail = async (req: AuthRequest, res: Response) => {
     try {
         const tenantId = getTenantId(req.user);
-        const { companyIds, subject, message } = req.body;
+        const { recipients, companyIds, subject, message } = req.body;
+        const requestedRecipients: unknown[] = Array.isArray(recipients)
+            ? recipients
+            : Array.isArray(companyIds)
+                ? companyIds.map((id: unknown) => ({ type: 'company', id }))
+                : [];
 
-        if (!companyIds || !Array.isArray(companyIds) || companyIds.length === 0) {
-            return res.status(400).json({ success: false, message: 'No companies selected' });
+        if (requestedRecipients.length === 0) {
+            return res.status(400).json({ success: false, message: 'No email recipients selected' });
         }
 
-        if (!subject || !message) {
+        const isBulkEmailRecipient = (
+            recipient: unknown,
+        ): recipient is { type: 'company' | 'contact'; id: string } => {
+            if (typeof recipient !== 'object' || recipient === null) return false;
+            const candidate = recipient as { type?: unknown; id?: unknown };
+            return (candidate.type === 'company' || candidate.type === 'contact') &&
+                typeof candidate.id === 'string' &&
+                mongoose.Types.ObjectId.isValid(candidate.id);
+        };
+        const validRecipients = requestedRecipients.filter(isBulkEmailRecipient);
+        if (validRecipients.length !== requestedRecipients.length) {
+            return res.status(400).json({ success: false, message: 'Invalid email recipient selection' });
+        }
+
+        if (typeof subject !== 'string' || !subject.trim() || typeof message !== 'string' || !message.trim()) {
             return res.status(400).json({ success: false, message: 'Subject and message are required' });
         }
 
-        // Fetch company emails within tenant
-        const companies = await Company.find({ _id: { $in: companyIds }, tenantId }).select('email name');
-        const emails = companies.map(c => c.email).filter(Boolean) as string[];
+        const uniqueRecipients = Array.from(
+            new Map(
+                validRecipients.map((recipient) => [
+                    `${recipient.type}:${recipient.id}`,
+                    recipient,
+                ]),
+            ).values(),
+        );
+        const selectedCompanyIds = uniqueRecipients
+            .filter((recipient) => recipient.type === 'company')
+            .map((recipient) => recipient.id);
+        const selectedContactIds = uniqueRecipients
+            .filter((recipient) => recipient.type === 'contact')
+            .map((recipient) => recipient.id);
+
+        const [companies, contacts] = await Promise.all([
+            selectedCompanyIds.length
+                ? Company.find({ _id: { $in: selectedCompanyIds }, tenantId }).select('email')
+                : [],
+            selectedContactIds.length
+                ? Contact.find({ _id: { $in: selectedContactIds }, tenantId }).select('email')
+                : [],
+        ]);
+        const emails = Array.from(new Set(
+            [...companies, ...contacts]
+                .map((recipient) => recipient.email?.trim().toLowerCase())
+                .filter((email): email is string => !!email),
+        ));
 
         if (emails.length === 0) {
-            return res.status(400).json({ success: false, message: 'None of the selected companies have an email address' });
+            return res.status(400).json({ success: false, message: 'None of the selected recipients have an email address' });
+        }
+        if (emails.length > 2000) {
+            return res.status(400).json({ success: false, message: 'A single message can be sent to a maximum of 2,000 email addresses' });
         }
 
-        await sendGenericEmail(emails, subject, message);
+        await sendGenericEmail(emails, subject.trim(), message);
 
         await ActivityLog.create({
             action: 'Bulk email sent',
@@ -752,16 +800,18 @@ export const sendBulkCompanyEmail = async (req: AuthRequest, res: Response) => {
             entityType: EntityType.COMPANY,
             entityId: req.user!._id,
             metadata: {
-                targetCount: companyIds.length,
+                targetCount: uniqueRecipients.length,
                 successCount: emails.length,
+                companyCount: companies.length,
+                contactCount: contacts.length,
                 subject
             },
         });
 
         res.json({
             success: true,
-            message: `Email sent successfully to ${emails.length} companies`,
-            skipped: companyIds.length - emails.length
+            message: `Email sent successfully to ${emails.length} recipient${emails.length === 1 ? '' : 's'}`,
+            skipped: uniqueRecipients.length - emails.length
         });
     } catch (error: any) {
         res.status(500).json({ success: false, message: error.message });

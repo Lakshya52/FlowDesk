@@ -1,5 +1,6 @@
 import React from 'react';
-import { mediaUrl } from '../../lib/urls';
+import { mediaUrl, uploadedFilename } from '../../lib/urls';
+import AuthenticatedImage from './AuthenticatedImage';
 
 interface AvatarProps {
     src?: string;
@@ -7,9 +8,17 @@ interface AvatarProps {
     size?: number;
     style?: React.CSSProperties;
     className?: string;
+    authenticated?: boolean;
 }
 
-const Avatar: React.FC<AvatarProps> = ({ src, name, size = 32, style, className }) => {
+const Avatar: React.FC<AvatarProps> = ({
+    src,
+    name,
+    size = 32,
+    style,
+    className,
+    authenticated = false,
+}) => {
     const initials = name?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?';
 
     const baseStyle: React.CSSProperties = {
@@ -28,15 +37,26 @@ const Avatar: React.FC<AvatarProps> = ({ src, name, size = 32, style, className 
     };
 
     if (src) {
+        const isPrivateUpload = authenticated && src.includes('/uploads/');
         return (
             <div
                 className={className}
                 style={{
                     ...baseStyle,
-                    background: `url(${mediaUrl(src, 'https://flowdesk-backend-l5tt.onrender.com')}) center/cover`,
+                    ...(isPrivateUpload
+                        ? {}
+                        : { background: `url(${mediaUrl(src, 'https://flowdesk-backend-l5tt.onrender.com')}) center/cover` }),
                 }}
                 title={name}
-            />
+            >
+                {isPrivateUpload && (
+                    <AuthenticatedImage
+                        filename={uploadedFilename(src)}
+                        alt={name || "Avatar"}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                )}
+            </div>
         );
     }
 

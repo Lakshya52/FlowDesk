@@ -12,6 +12,7 @@ import {
 	X,
 	Check,
 	Plus,
+	LayoutDashboard,
 	Loader2,
 	GripVertical,
 	UserPlus,
@@ -70,6 +71,7 @@ const TasksPage: React.FC = () => {
 		null,
 	);
 	const boardWrapRef = useRef<HTMLDivElement>(null);
+	const boardSelectRef = useRef<HTMLSelectElement>(null);
 	// Original header nodes, keyed by column — translated on page scroll to
 	// freeze them (see effect below). Same nodes, so horizontal scrolling can
 	// never detach headers from their columns.
@@ -155,7 +157,7 @@ const TasksPage: React.FC = () => {
 		prevShowCreateModal.current = showCreateModal;
 	}, [showCreateModal, activeProjectId, activeBoardId]);
 
-	const { data: boardsData } = useQuery({
+	const { data: boardsData, isLoading: boardsLoading } = useQuery({
 		queryKey: ["boards"],
 		queryFn: async () => {
 			const { data } = await api.get("/boards");
@@ -368,7 +370,7 @@ const TasksPage: React.FC = () => {
 		return () => document.removeEventListener("mousedown", handler);
 	}, [assignOpen]);
 
-	const { data: assignmentsData } = useQuery({
+	const { data: assignmentsData, isLoading: assignmentsLoading } = useQuery({
 		queryKey: ["assignments"],
 		queryFn: async () => {
 			const { data } = await api.get("/assignments");
@@ -376,6 +378,7 @@ const TasksPage: React.FC = () => {
 		},
 	});
 	const assignments = assignmentsData || [];
+	const hasBoardOrProjectOptions = allBoards.length > 0 || assignments.length > 0;
 
 	const activeProject = activeProjectId
 		? assignments.find((a: any) => a._id === activeProjectId) || null
@@ -1926,6 +1929,7 @@ const TasksPage: React.FC = () => {
 					</label>
 					<select
 						id="task-board"
+						ref={boardSelectRef}
 						className="select"
 						value={
 							activeBoardId
@@ -2027,19 +2031,106 @@ const TasksPage: React.FC = () => {
 
 			{/* Nothing selected — there is no unscoped "all tasks" view, so
 			    prompt for a pick instead of rendering empty columns. */}
-			{!loading && !activeBoardId && !activeProjectId && (
+			{!loading &&
+				!activeBoardId &&
+				!activeProjectId &&
+				!boardsLoading &&
+				!assignmentsLoading && (
 				<div
 					className="card"
 					style={{
 						width: "100%",
 						padding: "40px 24px",
+						display: "flex",
+						flexDirection: "column",
+						alignItems: "center",
 						textAlign: "center",
-						fontSize: "0.8125rem",
-						color: "var(--color-text-secondary)",
 					}}
 				>
-					Select a sprint board or project from sprints / projects
-					above to view its tasks.
+					<div
+						style={{
+							width: 48,
+							height: 48,
+							display: "grid",
+							placeItems: "center",
+							borderRadius: 12,
+							background: "var(--color-primary-light, rgba(124, 92, 255, 0.12))",
+							color: "var(--color-primary)",
+							marginBottom: 16,
+						}}
+					>
+						<LayoutDashboard size={24} />
+					</div>
+					<h2
+						style={{
+							fontSize: "1.125rem",
+							fontWeight: 700,
+							color: "var(--color-text)",
+							marginBottom: 8,
+						}}
+					>
+						{hasBoardOrProjectOptions
+							? "Choose what you want to work on"
+							: "Get started with your first board or project"}
+					</h2>
+					<p
+						style={{
+							maxWidth: 480,
+							fontSize: "0.875rem",
+							lineHeight: 1.6,
+							color: "var(--color-text-secondary)",
+							marginBottom: 20,
+						}}
+					>
+						{hasBoardOrProjectOptions
+							? "Select a sprint board or project from the menu above to see its tasks in Kanban view."
+							: "Kanban view needs a sprint board or project. Create one first, then select it here to see and organize its tasks."}
+					</p>
+					{hasBoardOrProjectOptions ? (
+						<button
+							className="btn btn-primary"
+							onClick={() => boardSelectRef.current?.focus()}
+							style={{
+								display: "flex",
+								alignItems: "center",
+								gap: 8,
+							}}
+						>
+							Select a board or project
+						</button>
+					) : (
+						<div
+							style={{
+								display: "flex",
+								gap: 10,
+								flexWrap: "wrap",
+								justifyContent: "center",
+							}}
+						>
+							<button
+								className="btn btn-primary"
+								onClick={() => navigate("/boards")}
+								style={{
+									display: "flex",
+									alignItems: "center",
+									gap: 8,
+								}}
+							>
+								<Plus size={16} /> Create a sprint board
+							</button>
+							<button
+								className="btn"
+								onClick={() => navigate("/assignments")}
+								style={{
+									display: "flex",
+									alignItems: "center",
+									gap: 8,
+								}}
+							>
+								<Plus size={16} /> Create a project
+							</button>
+						</div>
+					)}
 				</div>
 			)}
 

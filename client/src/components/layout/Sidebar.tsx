@@ -119,16 +119,24 @@ type NavItem = NavLinkItem | NavBreakItem;
 const canShowAdminOnlyItem = (item: SubNavItem, role?: string): boolean =>
 	!item.adminOnly || role === "admin" || role === "manager";
 
+const isBranchPath = (path: string, to: string): boolean =>
+	path === to || path.startsWith(to + "/");
+
+const hasPathPermission = (path: string, allowedTabs: string[]): boolean =>
+	allowedTabs.some((allowedPath) => isBranchPath(path, allowedPath));
+
 const filterSubNavigationByPermission = (
 	items: SubNavItem[],
 	allowedTabs: string[],
 	role?: string,
+	inheritedPermission = false,
 ): SubNavItem[] => items.flatMap((item) => {
 	if (!canShowAdminOnlyItem(item, role)) return [];
+	const hasPermission = inheritedPermission || hasPathPermission(item.to, allowedTabs);
 	const subItems = item.subItems
-		? filterSubNavigationByPermission(item.subItems, allowedTabs, role)
+		? filterSubNavigationByPermission(item.subItems, allowedTabs, role, hasPermission)
 		: undefined;
-	return allowedTabs.includes(item.to) || Boolean(subItems?.length)
+	return hasPermission || Boolean(subItems?.length)
 		? [{ ...item, ...(item.subItems ? { subItems } : {}) }]
 		: [];
 });
@@ -139,16 +147,13 @@ const filterNavigationByPermission = (
 	role?: string,
 ): NavItem[] => items.flatMap<NavItem>((item): NavItem[] => {
 	if (item.break) return [item];
+	const hasPermission = hasPathPermission(item.to, allowedTabs);
 	const subItems = item.subItems
-		? filterSubNavigationByPermission(item.subItems, allowedTabs, role)
+		? filterSubNavigationByPermission(item.subItems, allowedTabs, role, hasPermission)
 		: undefined;
-	if (!allowedTabs.includes(item.to) && !subItems?.length) return [];
+	if (!hasPermission && !subItems?.length) return [];
 	return [{ ...item, ...(item.subItems ? { subItems } : {}) }];
 });
-
-/// True when `path` is inside the branch rooted at `to` (exact or child route).
-const isBranchPath = (path: string, to: string): boolean =>
-	path === to || path.startsWith(to + "/");
 
 // Stored permissions may still hold pre-rename tab paths — map them onto the
 // new routes so existing non-admin users keep access to renamed sections.
@@ -194,7 +199,6 @@ export const navItems: NavItem[] = [
 					{
 						to: "/crm/files/docs-structure",
 						label: "Docs Structure",
-						adminOnly: true,
 					},
 				],
 			},
@@ -223,8 +227,8 @@ export const navItems: NavItem[] = [
 		label: "Companies & Clients",
 		new: false,
 	},
-	{ to: "/chat", icon: MessageSquareIcon, label: "Chat" },
 	{ to: "/bulk-email", icon: MailsIcon, label: "Bulk Messaging", new: false },
+	{ to: "/chat", icon: MessageSquareIcon, label: "Direct Chat" },
 	{
 		to: "/reports",
 		icon: ChartColumnIncreasingIcon,

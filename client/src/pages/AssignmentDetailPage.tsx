@@ -7,8 +7,9 @@ import { io } from 'socket.io-client';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../lib/api';
-import { mediaUrl, SOCKET_BASE_URL } from '../lib/urls';
+import { authenticatedFileUrl, SOCKET_BASE_URL, uploadedFilename } from '../lib/urls';
 import Avatar from '../components/common/Avatar';
+import AuthenticatedImage from '../components/common/AuthenticatedImage';
 import { useAuthStore } from '../store/authStore';
 import { ArrowLeft, Plus, Minus, X, Paperclip, MessageSquare, Upload, 
 Download, Trash2, Send, Users,  FolderKanban, RefreshCw, Eye, Loader2, Reply, Edit2, Calendar, Briefcase, Clock, 
@@ -2070,7 +2071,8 @@ const AssignmentDetailPage = (): React.JSX.Element | null => {
                                             )}
                                             {/* Attachments in message */}
                                             {msg.attachments?.map((att: any) => {
-                                                const fileUrl = mediaUrl(att.filePath || `/uploads/${att.fileName || att.filename}`);
+                                                const filename = att.fileName || att.filename || uploadedFilename(att.filePath || '');
+                                                const fileUrl = authenticatedFileUrl(att.filePath || `/uploads/${filename}`);
                                                 const ext = (att.fileName || att.filename || att.originalName || '').split('.').pop()?.toLowerCase() || '';
                                                 const isImage = att.fileType?.startsWith('image/') || att.contentType?.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext);
 
@@ -2094,8 +2096,8 @@ const AssignmentDetailPage = (): React.JSX.Element | null => {
                                                     >
                                                         {isImage ? (
                                                             <div style={{ position: 'relative', display: 'inline-block' }}>
-                                                                <img
-                                                                    src={fileUrl}
+                                                                <AuthenticatedImage
+                                                                    filename={filename}
                                                                     alt={att.originalName}
                                                                     style={{
                                                                         maxHeight: 100,

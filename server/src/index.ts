@@ -19,6 +19,7 @@ import http from "http";
 import dns from "node:dns";
 
 import { authenticate } from "./middlewares/auth";
+import User from "./models/User";
 
 // Force DNS to resolve IPv4 first to avoid Atlas connection issues on Windows
 dns.setDefaultResultOrder("ipv4first");
@@ -153,45 +154,47 @@ app.use((req, _res, next) => {
   next();
 });
 
-// Serve files from GridFS (no auth — browsers need direct img src).
-// Avatars and other non-sensitive images only; sensitive documents must go
-// through the tenant-checked GET /api/files/by-name/:filename instead.
-// Filenames are unique per upload, so responses are immutable and cached.
+const PUBLIC_AVATAR_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+]);
+
+const findPublicAvatar = async (filename: string) => {
+  if (!mongoose.connection.db) {
+    throw new Error("Database connection not established");
+  }
+
+  const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
+    bucketName: "uploads",
+  });
+  const [file] = await bucket.find({ filename }).limit(1).toArray();
+  if (!file || !PUBLIC_AVATAR_TYPES.has(file.contentType || "")) return null;
+
+  const isUserAvatar = await User.exists({
+    avatar: { $in: [filename, `/uploads/${filename}`] },
+  });
+  return isUserAvatar ? { bucket, file } : null;
+};
+
+// Only user avatars are intentionally public. Other uploads must use the
+// authenticated, tenant-checked /api/files/by-name/:filename route.
 app.get("/uploads/:filename", async (req, res) => {
   try {
-    if (!mongoose.connection.db) {
-      return res
-        .status(500)
-        .json({ message: "Database connection not established" });
-    }
-    const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
-      bucketName: "uploads",
-    });
-
     const filename = req.params.filename as string;
-    const files = await bucket.find({ filename }).toArray();
-
-    if (!files || files.length === 0) {
+    const avatar = await findPublicAvatar(filename);
+    if (!avatar) {
       return res.status(404).json({ message: "File not found" });
     }
 
-    const file = files[0];
-    if (file.contentType) {
-      res.set("Content-Type", file.contentType);
-    } else {
-      const ext = filename.split(".").pop();
-      if (ext === "png") res.set("Content-Type", "image/png");
-      else if (ext === "jpg" || ext === "jpeg")
-        res.set("Content-Type", "image/jpeg");
-      else if (ext === "pdf") res.set("Content-Type", "application/pdf");
-    }
-
+    res.set("Content-Type", avatar.file.contentType);
     res.set("Content-Disposition", "inline");
     res.set("X-Frame-Options", "ALLOWALL");
     res.set("Cross-Origin-Resource-Policy", "cross-origin");
     res.set("Cache-Control", "public, max-age=31536000, immutable");
 
-    const downloadStream = bucket.openDownloadStreamByName(filename);
+    const downloadStream = avatar.bucket.openDownloadStream(avatar.file._id);
 
     downloadStream.on("error", () => {
       res.status(404).json({ message: "Error downloading file" });
@@ -203,28 +206,18 @@ app.get("/uploads/:filename", async (req, res) => {
   }
 });
 
-// Serve resized image from GridFS (no auth — browsers need direct img src)
+// Resized user avatars remain public for direct browser image rendering.
 app.get("/uploads/:filename/resize", async (req, res) => {
   try {
-    if (!mongoose.connection.db) {
-      return res.status(500).json({ message: "Database connection not established" });
-    }
-    const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
-      bucketName: "uploads",
-    });
-
     const filename = req.params.filename as string;
-    const files = await bucket.find({ filename }).toArray();
-    if (!files || files.length === 0) {
+    const avatar = await findPublicAvatar(filename);
+    if (!avatar) {
       return res.status(404).json({ message: "File not found" });
     }
 
-    const file = files[0];
-    const contentType = file.contentType || "image/jpeg";
-
-    if (!contentType.startsWith("image/") || contentType === "image/gif") {
-      const downloadStream = bucket.openDownloadStreamByName(filename);
-      if (file.contentType) res.set("Content-Type", file.contentType);
+    if (avatar.file.contentType === "image/gif") {
+      const downloadStream = avatar.bucket.openDownloadStream(avatar.file._id);
+      res.set("Content-Type", avatar.file.contentType);
       res.set("Cache-Control", "public, max-age=86400");
       downloadStream.pipe(res);
       return;
@@ -234,7 +227,7 @@ app.get("/uploads/:filename/resize", async (req, res) => {
     const q = Math.min(parseInt(req.query.q as string) || 60, 80);
 
     const chunks: Buffer[] = [];
-    const downloadStream = bucket.openDownloadStreamByName(filename);
+    const downloadStream = avatar.bucket.openDownloadStream(avatar.file._id);
     for await (const chunk of downloadStream) {
       chunks.push(chunk);
     }

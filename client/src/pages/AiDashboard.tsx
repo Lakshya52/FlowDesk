@@ -175,6 +175,15 @@ type AgentToolMeta = {
   fields: AgentFieldSpec[];
 };
 
+type AgentMatch = {
+  id: string;
+  title: string;
+  subtitle?: string;
+  status?: string;
+  updatedAt?: string;
+  kind?: "project" | "board" | "user";
+};
+
 type AgentProposal = {
   toolId: string;
   status: "collecting" | "preview" | "confirmed" | "cancelled" | "failed";
@@ -182,6 +191,19 @@ type AgentProposal = {
   missing?: string[];
   question?: string;
   actions?: { toolId: string; fields: Record<string, string | boolean> }[];
+  intent?: "read" | "create" | "update" | "delete";
+  entity?: string;
+  stage?: "match" | "detail" | "fields" | "read" | "confirm" | "collecting" | "parent_match"
+    | "project_title" | "project_details" | "project_dates" | "project_people" | "project_review"
+    | "task_mode" | "task_board_pick" | "task_project_pick" | "task_new_board_name"
+    | "task_new_board_confirm" | "task_new_project_title" | "task_new_project_confirm"
+    | "task_title" | "task_details" | "task_assignee";
+  mode?: "existing_board" | "existing_project" | "new_board" | "new_project";
+  nextTask?: boolean;
+  parentKind?: "board" | "project";
+  matches?: AgentMatch[];
+  selected?: AgentMatch;
+  summary?: string[];
 };
 
 type AgentSource = { source: string; title: string; refId: string; score: number };
@@ -222,7 +244,7 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 1024);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.innerWidth >= 1024);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -232,6 +254,8 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
   const finalTranscriptRef = useRef("");
 
   const [isThinking, setIsThinking] = useState(false);
+  const [isReplyPending, setIsReplyPending] = useState(false);
+  const isReplyPendingRef = useRef(false);
   const [, setIsCreating] = useState(false);
   const [aiStatus, setAiStatus] = useState<{
     available: boolean;
@@ -275,7 +299,7 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
     const onResize = () => {
       const mobile = window.innerWidth < 1024;
       setIsMobile(mobile);
-      if (!mobile) setIsSidebarOpen(true);
+      if (mobile) setIsSidebarOpen(false);
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -379,9 +403,14 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
   const typeAssistantReply = (
     fullText: string,
     chatId: string | null,
-    extra: Partial<Message> = {}
+    extra: Partial<Message> = {},
+    onComplete?: () => void
   ) => {
-    if (!fullText) return appendAssistant("", chatId, extra);
+    if (!fullText) {
+      appendAssistant("", chatId, extra);
+      onComplete?.();
+      return;
+    }
     const id = appendAssistant("", chatId, extra);
     let index = 0;
     typingTimers.current[id] = setInterval(() => {
@@ -403,14 +432,15 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
       if (index >= fullText.length) {
         clearInterval(typingTimers.current[id]);
         delete typingTimers.current[id];
+        onComplete?.();
       }
     }, 30);
     return id;
   };
 
-  const sendMessage = async (text = message) => {
+  const sendMessage = async (text = message, selection?: AgentMatch) => {
     const content = text.trim();
-    if (!content || isThinking) return;
+    if (!content || isReplyPendingRef.current || isReplyPending) return;
 
     const approveIntent = /^(approve|confirm|yes|ok|okay|sure|fine|do it|go ahead|looks good|create it|proceed)$/i.test(content);
     const cancelIntent = /^(cancel|nevermind|never mind|forget it|abort|stop)$/i.test(content);
@@ -419,6 +449,8 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
       const latestProposalMsg = [...prior].reverse().find((m) => m.agentProposal);
       const proposalMsg = latestProposalMsg?.agentProposal?.status === "preview" ? latestProposalMsg : undefined;
       if (proposalMsg?.id) {
+        isReplyPendingRef.current = true;
+        setIsReplyPending(true);
         setChats((prev) =>
           prev.map((c) =>
             c.id === activeChatId
@@ -427,16 +459,21 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
           )
         );
         setMessage("");
-        if (approveIntent) {
-          await confirmAgentProposal(proposalMsg.id, proposalMsg.agentProposal!, proposalMsg.agentProposal!.fields);
-        } else {
-          cancelAgentProposal(proposalMsg.id, proposalMsg.agentProposal!);
+        try {
+          if (approveIntent) {
+            await confirmAgentProposal(proposalMsg.id, proposalMsg.agentProposal!, proposalMsg.agentProposal!.fields);
+          } else {
+            cancelAgentProposal(proposalMsg.id, proposalMsg.agentProposal!);
+          }
+        } finally {
+          isReplyPendingRef.current = false;
+          setIsReplyPending(false);
         }
         return;
       }
       // Do not send a stale confirmation token through RAG or leave the user
       // waiting for an answer when there is no plan to confirm or cancel.
-      if (activeChatId) {
+      if (activeChatId && latestProposalMsg?.agentProposal?.status !== "collecting") {
         setChats((prev) =>
           prev.map((c) =>
             c.id === activeChatId
@@ -483,6 +520,8 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
     }
 
     setMessage("");
+    isReplyPendingRef.current = true;
+    setIsReplyPending(true);
     setIsThinking(true);
 
     const priorMessages = chats.find((c) => c.id === targetId)?.messages ?? [];
@@ -494,6 +533,7 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
         ? latestAgentProposal
         : undefined;
 
+    let isTypingReply = false;
     try {
       const { data } = await api.post("/ai/agent/chat", {
         messages: [...priorMessages, userMessage].map((m) => ({
@@ -501,6 +541,7 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
           content: m.content,
         })),
         proposal: activeProposal,
+        ...(selection ? { selection } : {}),
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
       }, { timeout: 240_000 });
 
@@ -521,12 +562,19 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
       // RAG answers type out like the reference chatbot; proposals appear
       // immediately so their approval card isn't delayed.
       if (data.proposal) appendAssistant(data.reply || "", targetId, extra);
-      else typeAssistantReply(data.reply || data.answer || "", targetId, extra);
+      else {
+        isTypingReply = true;
+        typeAssistantReply(data.reply || data.answer || "", targetId, extra, () => {
+          isReplyPendingRef.current = false;
+          setIsReplyPending(false);
+        });
+      }
       setKnowledge((prev) => ({
         ...prev,
         status: data.provider ? { ...(prev.status as KnowledgeStatus), provider: data.provider } : prev.status,
       }));
     } catch (error: any) {
+      isTypingReply = false;
       appendAssistant(
         error.response?.data?.message ||
           (error.response?.data?.detail
@@ -536,6 +584,10 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
       );
     } finally {
       setIsThinking(false);
+      if (!isTypingReply) {
+        isReplyPendingRef.current = false;
+        setIsReplyPending(false);
+      }
       textareaRef.current?.focus();
     }
   };
@@ -803,6 +855,11 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
     return groups.filter((g) => g.chats.length > 0);
   }, [filteredChats]);
 
+  const lastAssistantMessageIndex = messages.reduce(
+    (lastIndex, msg, index) => (msg.role === "assistant" ? index : lastIndex),
+    -1
+  );
+
   return (
   
 
@@ -830,17 +887,24 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
           <button
             type="button"
             onClick={() => setIsSidebarOpen(true)}
-            title="Show chat history"
-            className="absolute right-4 top-3 z-10 flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[11px] text-text-secondary shadow-sm transition hover:border-border-hover hover:text-text"
+            aria-label={`Open chat history${chats.length ? `, ${chats.length} chats` : ""}`}
+            aria-expanded={false}
+            title="Open chat history"
+            className="absolute right-4 top-3 z-10 flex min-h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-xs font-medium text-text-secondary shadow-sm transition hover:border-border-hover hover:bg-surface-hover hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <PanelRightOpen size={14} />
-            Chats{chats.length > 0 ? ` (${chats.length})` : ""}
+            <PanelRightOpen size={16} />
+            <span>Chat history</span>
+            {chats.length > 0 && (
+              <span className="rounded-full bg-surface-hover px-1.5 py-0.5 text-[10px] text-text-tertiary">
+                {chats.length}
+              </span>
+            )}
           </button>
         )}
 
         {/* Conversation area */}
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex min-h-full w-full max-w-[50dvw] flex-col  py-8 px-1">
+          <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col px-4 py-8 sm:px-6 lg:px-8">
             {messages.length === 0 ? (
               /* Welcome screen */
               <div className="my-auto flex flex-col items-start py-6 text-left">
@@ -944,14 +1008,6 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
                       msg.role === "user" ? "justify-end" : "justify-start"
                     }`}
                   >
-                    {msg.role === "assistant" && (
-                      <img
-                        src="/Orb.gif"
-                        alt=""
-                        className="mt-0.5 h-8 w-8 shrink-0 rounded-full object-cover -rotate-45"
-                      />
-                    )}
-
                     <div
                       className={`flex min-w-0 flex-col gap-1 ${
                         msg.role === "user"
@@ -983,6 +1039,41 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
                         </div>
                       )}
 
+                      {msg.agentProposal?.matches && msg.agentProposal.matches.length > 0 && (
+                        <div className="mt-2 w-full space-y-1.5">
+                          {msg.agentProposal.matches.map((match, matchIndex) => (
+                            <button
+                              key={`${match.id}-${matchIndex}`}
+                              type="button"
+                              disabled={isReplyPending}
+                              onClick={() => sendMessage(`Use ${match.title}`, match)}
+                              className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-2 text-left transition hover:border-border-hover hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            >
+                              <span className="min-w-0">
+                                <span className="block truncate text-xs font-semibold text-text">
+                                  {matchIndex + 1}. {match.title}
+                                </span>
+                                {(match.subtitle || match.status || match.updatedAt) && (
+                                  <span className="mt-0.5 block truncate text-[10px] text-text-tertiary">
+                                    {[match.subtitle, match.status, match.updatedAt ? `updated ${match.updatedAt}` : ""].filter(Boolean).join(" · ")}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="shrink-0 text-[10px] font-medium text-primary">Select →</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {msg.agentProposal?.summary && msg.agentProposal.summary.length > 0 && (
+                        <div className="mt-2 w-full rounded-xl border border-border bg-surface-hover/60 p-3 text-[11px] leading-5 text-text-secondary">
+                          <div className="mb-1 font-semibold text-primary">Record details</div>
+                          {msg.agentProposal.summary.map((line, lineIndex) => (
+                            <div key={`${lineIndex}-${line}`} className="pl-2 text-text">{line}</div>
+                          ))}
+                        </div>
+                      )}
+
                       {msg.agentProposal?.status === "preview" && (
                         <div className="mt-2 w-full rounded-xl border border-border bg-surface-hover/60 p-3 text-[11px] leading-5 text-text-secondary">
                           <div className="mb-1 font-semibold text-primary">{msg.agentProposal.actions?.length ? (msg.agentProposal.toolId === "create_leads_and_schedule_visit" ? "Combined CRM plan" : "Combined action plan") : "Plan preview"}</div>
@@ -1000,11 +1091,29 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
                             .map((field) => (
                               <div key={field.key}>
                                 <span className="font-medium text-text">{field.label}:</span>{" "}
-                                {String(msg.agentProposal!.fields[field.key])}
+                                {["target", "project", "board"].includes(field.key) && msg.agentProposal?.selected?.title
+                                  ? msg.agentProposal.selected.title
+                                  : String(msg.agentProposal!.fields[field.key])}
                               </div>
                             ))}
-                          <div className="mt-2 text-[10px] text-text-tertiary">
-                            Type "approve" to confirm or "cancel" to discard.
+                          <div className="mt-3 flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={isReplyPending}
+                              onClick={() => sendMessage("approve")}
+                              className="inline-flex items-center gap-1 rounded-lg bg-success px-3 py-1.5 text-[11px] font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <Check size={12} /> Approve
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isReplyPending}
+                              onClick={() => sendMessage("cancel")}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-[11px] font-medium text-text-secondary transition hover:border-border-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <X size={12} /> Cancel
+                            </button>
+                            <span className="text-[10px] text-text-tertiary">or type approve / cancel</span>
                           </div>
                         </div>
                       )}
@@ -1030,17 +1139,20 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
                         {msg.role === "user" ? "You" : "FlowDesk AI"} ·{" "}
                         {formatTime(msg.at)}
                       </span>
+                      {msg.role === "assistant" && index === lastAssistantMessageIndex && (
+                        <img
+                          src="/Orb.gif"
+                          alt=""
+                          aria-hidden="true"
+                          className="mt-1 h-12 w-12 shrink-0 rounded-full object-cover -rotate-45"
+                        />
+                      )}
                     </div>
                   </div>
                 ))}
 
                 {isThinking && (
-                  <div className="flex animate-fade-in gap-3">
-                    <img
-                      src="/Orb.gif"
-                      alt=""
-                      className="mt-0.5 h-8 w-8 shrink-0 rounded-full object-cover -rotate-45"
-                    />
+                  <div className="flex animate-fade-in justify-start">
                     <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-sm border border-border bg-surface px-4 py-4">
                       {[0, 150, 300].map((delay) => (
                         <span
@@ -1061,7 +1173,7 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
 
         {/* Message composer */}
         <div className="">
-          <div className="mx-auto w-full max-w-[50dvw]">
+          <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8">
             
 
                   
@@ -1139,7 +1251,7 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
                 <button
                   type="button"
                   onClick={() => sendMessage()}
-                  disabled={!message.trim() || isThinking || isListening}
+                  disabled={!message.trim() || isReplyPending || isListening}
                   title="Send message"
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-tertiary disabled:shadow-none"
                   >

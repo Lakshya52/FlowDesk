@@ -1,7 +1,7 @@
 import { Router, Response } from 'express';
 import { AuthRequest, authenticate } from '../middlewares/auth';
 import { getTenantId } from '../utils/tenant';
-import { planTurn, Proposal } from '../services/ai/agent';
+import { planTurn, Proposal, AgentMatch } from '../services/ai/agent';
 import { AGENT_TOOLS, canUseTool, findTool } from '../services/ai/tools';
 import { indexRecord } from '../services/ai/ingest';
 import { vectorStatus, deleteDocument, VectorSource } from '../services/ai/vectorStore';
@@ -31,6 +31,20 @@ router.post('/chat', async (req: AuthRequest, res: Response): Promise<void> => {
             res.status(400).json({ message: 'messages are required' });
             return;
         }
+        const rawSelection = req.body?.selection;
+        const selection: AgentMatch | undefined = rawSelection && typeof rawSelection.id === 'string' && typeof rawSelection.title === 'string'
+            ? {
+                id: rawSelection.id,
+                title: rawSelection.title,
+                subtitle: typeof rawSelection.subtitle === 'string' ? rawSelection.subtitle : undefined,
+                status: typeof rawSelection.status === 'string' ? rawSelection.status : undefined,
+                updatedAt: typeof rawSelection.updatedAt === 'string' ? rawSelection.updatedAt : undefined,
+                kind: ['project', 'board', 'user'].includes(rawSelection.kind) ? rawSelection.kind : undefined,
+            }
+            : undefined;
+        const readMatch = (raw: any): AgentMatch | undefined => raw && typeof raw.id === 'string' && typeof raw.title === 'string'
+            ? { id: raw.id, title: raw.title, subtitle: raw.subtitle, status: raw.status, updatedAt: raw.updatedAt, kind: raw.kind }
+            : undefined;
         const rawProposal = req.body?.context?.proposal || req.body?.proposal;
         const proposal: Proposal | undefined = rawProposal?.toolId && Array.isArray(rawProposal?.fields)
             ? undefined
@@ -41,6 +55,15 @@ router.post('/chat', async (req: AuthRequest, res: Response): Promise<void> => {
                     fields: rawProposal.fields && typeof rawProposal.fields === 'object' ? rawProposal.fields : {},
                     missing: Array.isArray(rawProposal.missing) ? rawProposal.missing : [],
                     ...(Array.isArray(rawProposal.actions) ? { actions: rawProposal.actions.filter((action: any) => action && typeof action.toolId === 'string' && action.fields && typeof action.fields === 'object').map((action: any) => ({ toolId: action.toolId, fields: action.fields })) } : {}),
+                    ...(['read', 'create', 'update', 'delete'].includes(rawProposal.intent) ? { intent: rawProposal.intent } : {}),
+                    ...(typeof rawProposal.entity === 'string' ? { entity: rawProposal.entity } : {}),
+                    ...(['match', 'fields', 'read', 'confirm', 'parent_match', 'project_title', 'project_details', 'project_dates', 'project_people', 'project_review', 'task_mode', 'task_board_pick', 'task_project_pick', 'task_new_board_name', 'task_new_board_confirm', 'task_new_project_title', 'task_new_project_confirm', 'task_title', 'task_details', 'task_assignee'].includes(rawProposal.stage) ? { stage: rawProposal.stage } : {}),
+                    ...(['existing_board', 'existing_project', 'new_board', 'new_project'].includes(rawProposal.mode) ? { mode: rawProposal.mode } : {}),
+                    ...(rawProposal.nextTask === true ? { nextTask: true } : {}),
+                    ...(['board', 'project'].includes(rawProposal.parentKind) ? { parentKind: rawProposal.parentKind } : {}),
+                    ...(Array.isArray(rawProposal.matches) ? { matches: rawProposal.matches.map(readMatch).filter(Boolean) as AgentMatch[] } : {}),
+                    ...(readMatch(rawProposal.selected) ? { selected: readMatch(rawProposal.selected) } : {}),
+                    ...(Array.isArray(rawProposal.summary) ? { summary: rawProposal.summary.filter((line: any) => typeof line === 'string') } : {}),
                 }
                 : undefined;
         const requestedTimeZone = typeof req.body?.timeZone === 'string' ? req.body.timeZone : 'UTC';
@@ -49,7 +72,7 @@ router.post('/chat', async (req: AuthRequest, res: Response): Promise<void> => {
             new Intl.DateTimeFormat('en-US', { timeZone: requestedTimeZone });
             timeZone = requestedTimeZone;
         } catch { /* Ignore invalid browser timezone values. */ }
-        const result = await planTurn(messages, proposal, req.user!, timeZone);
+        const result = await planTurn(messages, proposal, req.user!, timeZone, selection);
         // `answer` mirrors the reference project's response key; `reply` is
         // kept for the existing FlowDesk AI page.
         res.json({ ...result, answer: result.reply });
@@ -228,6 +251,10 @@ router.post('/execute', async (req: AuthRequest, res: Response): Promise<void> =
         }
         if (!canUseTool(tool, req.user!)) {
             res.status(403).json({ message: 'Your role cannot perform this action.' });
+            return;
+        }
+        if (toolId === 'create_task' && req.body?.status !== 'preview') {
+            res.status(400).json({ message: 'Review and approve the task preview before creating it.' });
             return;
         }
         const result = await tool.run(fields, req.user!);

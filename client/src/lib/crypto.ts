@@ -809,10 +809,10 @@ export async function getDecryptedAttachmentUrl(
     mime = "application/octet-stream"
 ): Promise<string | null> {
     if (!encIv || !encKey) return null;
-    const resp = await fetch(url, { credentials: "include" });
-    if (!resp.ok) throw new Error(`Fetch failed: ${resp.status}`);
-    const buf = await resp.arrayBuffer();
-    return decryptAttachmentToObjectUrl(conversationId, buf, encIv, encKey, mime);
+    const { data } = await api.get<ArrayBuffer>(url, {
+        responseType: "arraybuffer",
+    });
+    return decryptAttachmentToObjectUrl(conversationId, data, encIv, encKey, mime);
 }
 
 /* ------------------------------------------------------------------ */

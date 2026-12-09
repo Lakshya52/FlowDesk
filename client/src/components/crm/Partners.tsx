@@ -27,7 +27,7 @@ import {
 	useQueryClient,
 	keepPreviousData,
 } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import api from "../../lib/api";
 import {
 	API_BASE_URL,
@@ -222,6 +222,7 @@ const Partners = () => {
 	const { user: currentUser } = useAuthStore();
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
+	const location = useLocation();
 	useCrmSocket();
 
 	const [showCreateModal, setShowCreateModal] = useState(false);
@@ -281,6 +282,13 @@ const Partners = () => {
 	const PAGE_SIZE = 12;
 
 	useEffect(() => {
+		const partnerId = new URLSearchParams(location.search).get("partnerId");
+		if (!partnerId) return;
+		setSelectedPartnerId(partnerId);
+		navigate("/crm/partners", { replace: true });
+	}, [location.search, navigate]);
+
+	useEffect(() => {
 		// Debounced search: commit the trimmed query 350ms after typing stops.
 		// Keeps the input responsive while avoiding a request per keystroke.
 		const t = setTimeout(() => {
@@ -331,7 +339,10 @@ const Partners = () => {
 		if (page > totalPages && totalPages > 0) setPage(totalPages);
 	}, [page, totalPages]);
 
-	const { data: selectedPartner = null } = useQuery({
+	const {
+		data: selectedPartner = null,
+		isLoading: selectedPartnerLoading,
+	} = useQuery({
 		queryKey: ["partner", selectedPartnerId],
 		queryFn: async () => {
 			if (!selectedPartnerId) return null;
@@ -869,12 +880,23 @@ const Partners = () => {
 					flexDirection: "column",
 				}}
 			>
-				{!selectedPartner ? (
+				{selectedPartnerLoading ? (
 					<div className="flex justify-center p-15">
 						<Loader2
 							size={24}
 							className="animate-spin text-(--color-primary)"
 						/>
+					</div>
+				) : !selectedPartner ? (
+					<div className="p-8 text-center text-(--color-text-secondary)">
+						<p className="mb-4">This partner record is no longer available.</p>
+						<button
+							type="button"
+							onClick={() => setSelectedPartnerId(null)}
+							className="btn btn-primary"
+						>
+							Close
+						</button>
 					</div>
 				) : (
 					<>
