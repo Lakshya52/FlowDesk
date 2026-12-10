@@ -348,8 +348,6 @@ const ClientsPage: React.FC = () => {
         return visibleCompanyRows.slice((activePage - 1) * pageSize, activePage * pageSize);
     }, [visibleCompanyRows, currentPage, totalPages, pageSize]);
 
-    const firstVisibleCompany = visibleCompanyRows.length === 0 ? 0 : (displayPage - 1) * pageSize + 1;
-    const lastVisibleCompany = Math.min(displayPage * pageSize, visibleCompanyRows.length);
     const parentCompanyCount = companies.filter((company) => !company.parentCompanyId).length;
     const contactCount = companies.reduce((count, company) => count + (company.contacts?.length || 0), 0);
 
@@ -596,14 +594,14 @@ const ClientsPage: React.FC = () => {
         <div style={{ display: "flex", flexDirection: "column", minHeight: "100%", gap: 18, maxWidth: 1440, margin: '0 auto' }}>
             {/* Header section with actions */}
             <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
-                <div>
-                    <p style={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-primary)", marginBottom: 5 }}>
+                <div style={{ minWidth: 0 }}>
+                    <p style={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-primary)", marginBottom: 6 }}>
                         CRM · Directory
                     </p>
-                    <h1 style={{ fontSize: "1.65rem", fontWeight: 750, letterSpacing: "-0.03em", color: "var(--color-text)" }}>Companies & Clients</h1>
-                    <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", marginTop: 4 }}>A clear view of your organizations, contacts, and active relationships.</p>
+                    <h1 style={{ fontSize: "1.75rem", fontWeight: 750, letterSpacing: "-0.03em", color: "var(--color-text)", lineHeight: 1.2 }}>Companies & Clients</h1>
+                    <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", marginTop: 6, maxWidth: 560, lineHeight: 1.5 }}>A clear view of your organizations, contacts, subsidiaries, and active projects.</p>
                 </div>
-                <div className="flex flex-wrap gap-2.5 items-center">
+                <div className="flex flex-wrap gap-2.5 items-center md:justify-end">
                     <button className="btn btn-secondary btn-sm" onClick={() => setShowImport(true)} style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <Download size={16} />Import
                     </button>
@@ -724,24 +722,25 @@ const ClientsPage: React.FC = () => {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {[
-                    { label: "Companies", value: companies.length, icon: Building2 },
-                    { label: "Parent organizations", value: parentCompanyCount, icon: Building },
-                    { label: "Contacts", value: contactCount, icon: Users },
-                ].map(({ label, value, icon: Icon }) => (
-                    <div key={label} className="card" style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px" }}>
-                        <div style={{ width: 38, height: 38, borderRadius: 11, display: "grid", placeItems: "center", background: "var(--color-primary-light)", color: "var(--color-primary)", flexShrink: 0 }}>
-                            <Icon size={18} />
-                        </div>
-                        <div>
-                            <div style={{ fontSize: "1.2rem", lineHeight: 1.2, fontWeight: 700, color: "var(--color-text)" }}>
+            {/* Compact summary strip */}
+            <div className="card" style={{ padding: 0, overflow: "hidden" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+                    {[
+                        { label: "Companies", value: companies.length, detail: `${parentCompanyCount} parent organizations`, icon: Building2 },
+                        { label: "Contacts", value: contactCount, detail: "people across your directory", icon: Users },
+                        { label: "Subsidiaries", value: companies.length - parentCompanyCount, detail: "nested organizations", icon: Building },
+                    ].map(({ label, value, detail, icon: Icon }, statIndex) => (
+                        <div key={label} style={{ padding: "14px 18px", borderLeft: statIndex ? "1px solid var(--color-border)" : "none", minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 7, color: "var(--color-text-tertiary)", fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" }}>
+                                <Icon size={14} /> {label}
+                            </div>
+                            <div style={{ fontSize: "1.4rem", lineHeight: 1.2, fontWeight: 750, letterSpacing: "-0.02em", color: "var(--color-text)", marginTop: 7 }}>
                                 {loading ? "—" : value}
                             </div>
-                            <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: 3 }}>{label}</div>
+                            <div style={{ fontSize: "0.72rem", color: "var(--color-text-tertiary)", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{detail}</div>
                         </div>
-                    </div>
-                ))}
+                    ))}
+                </div>
             </div>
 
             <div
@@ -756,8 +755,8 @@ const ClientsPage: React.FC = () => {
                 >
                     <div style={{ padding: 16, borderBottom: "1px solid var(--color-border)" }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 14 }}>
-                            <div>
-                                <h2 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--color-text)" }}>Company directory</h2>
+                            <div style={{ minWidth: 0 }}>
+                                <h2 style={{ fontSize: "1rem", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--color-text)" }}>Company directory</h2>
                                 <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: 3 }}>
                                     Search and select a company to view its profile.
                                 </p>
@@ -787,18 +786,18 @@ const ClientsPage: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setSearchQuery("")}
-                                    style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", border: 0, background: "transparent", color: "var(--color-primary)", fontSize: "0.75rem", cursor: "pointer" }}
+                                    style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", border: 0, background: "transparent", color: "var(--color-primary)", fontSize: "0.75rem", fontWeight: 600, cursor: "pointer" }}
                                 >
                                     Clear
                                 </button>
                             )}
                         </div>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 12 }}>
-                            <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
+                            <span style={{ fontSize: "0.72rem", color: "var(--color-text-tertiary)" }}>
                                 {searchQuery.trim() ? `${visibleCompanyRows.length} matching companies` : `${companies.length} companies`}
                             </span>
                             {isSelectDataMode && (
-                                <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-primary)" }}>
+                                <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "var(--color-primary)" }}>
                                     {selectedCompanyIds.size} selected
                                 </span>
                             )}
@@ -855,7 +854,7 @@ const ClientsPage: React.FC = () => {
                     {!loading && visibleCompanyRows.length > 0 && (
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "12px 14px", borderTop: "1px solid var(--color-border)" }}>
                             <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                                Showing <strong style={{ color: "var(--color-text)" }}>{firstVisibleCompany}–{lastVisibleCompany}</strong> of {visibleCompanyRows.length}
+                                Showing page <strong style={{ color: "var(--color-text)" }}>{displayPage}</strong> of {Math.max(totalPages, 1)}
                             </span>
                             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                 <label htmlFor="companies-page-size" className="sr-only">Companies per page</label>
@@ -954,13 +953,16 @@ const ClientsPage: React.FC = () => {
                         </>
                     ) : (
                         <div style={{ display: "flex", flex: 1, flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 32 }}>
-                            <div style={{ width: 64, height: 64, display: "grid", placeItems: "center", borderRadius: 18, background: "var(--color-primary-light)", color: "var(--color-primary)", marginBottom: 16 }}>
-                                <Building2 size={30} />
+                            <div style={{ width: 72, height: 72, display: "grid", placeItems: "center", borderRadius: 22, background: "var(--color-primary-light)", color: "var(--color-primary)", marginBottom: 18 }}>
+                                <Building2 size={32} />
                             </div>
-                            <h3 style={{ fontWeight: 700, fontSize: "1rem", color: "var(--color-text)" }}>Choose a company</h3>
-                            <p style={{ fontSize: "0.85rem", lineHeight: 1.6, color: "var(--color-text-secondary)", maxWidth: 320, marginTop: 6 }}>
-                                Select an organization from the directory to review its details, contacts, and projects.
+                            <h3 style={{ fontWeight: 700, fontSize: "1.05rem", letterSpacing: "-0.01em", color: "var(--color-text)" }}>Choose a company</h3>
+                            <p style={{ fontSize: "0.85rem", lineHeight: 1.6, color: "var(--color-text-secondary)", maxWidth: 340, marginTop: 8 }}>
+                                Select an organization from the directory to review its details, contacts, address, and projects.
                             </p>
+                            <button type="button" className="btn btn-primary btn-sm" style={{ marginTop: 18 }} onClick={() => { setEditingCompany(null); resetCompanyForm(); setShowCreate(true); }}>
+                                <Plus size={15} /> Add Company
+                            </button>
                         </div>
                     )}
                 </section>
@@ -1020,12 +1022,13 @@ const CompanyNode = ({ node, level, hasChildren, isExpanded, onSelect, onEdit, o
             style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 5,
-                padding: "6px 7px",
-                paddingLeft: level * 14 + 7,
-                borderRadius: 10,
+                gap: 6,
+                padding: "7px 8px",
+                paddingLeft: level * 16 + 8,
+                borderRadius: 12,
                 border: `1px solid ${isSelected ? "var(--color-primary)" : "transparent"}`,
                 background: isSelected ? "var(--color-primary-light)" : "transparent",
+                boxShadow: isSelected ? "inset 3px 0 0 var(--color-primary)" : "none",
                 transition: "background 0.15s ease, border-color 0.15s ease",
             }}
         >
@@ -1067,19 +1070,19 @@ const CompanyNode = ({ node, level, hasChildren, isExpanded, onSelect, onEdit, o
                 }}
                 className="flex min-w-0 flex-1 items-center gap-2 cursor-pointer"
             >
-                <div style={{ width: 32, height: 32, display: "grid", placeItems: "center", borderRadius: 9, background: "var(--color-surface-hover)", color: "var(--color-primary)", flexShrink: 0 }}>
-                    <Building2 size={16} />
+                <div style={{ width: 34, height: 34, display: "grid", placeItems: "center", borderRadius: 10, background: isSelected ? "var(--color-primary)" : "var(--color-surface-hover)", color: isSelected ? "white" : "var(--color-primary)", flexShrink: 0, fontSize: "0.85rem", fontWeight: 700 }}>
+                    {(node.name || "?").trim().slice(0, 1).toUpperCase() || "?"}
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                        <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "0.82rem", fontWeight: isSelected ? 700 : 600, color: "var(--color-text)" }}>
+                        <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "0.85rem", fontWeight: isSelected ? 700 : 600, color: "var(--color-text)" }}>
                             {node.name}
                         </span>
-                        <span style={{ flexShrink: 0, fontSize: "0.62rem", color: "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                        <span style={{ flexShrink: 0, fontSize: "0.58rem", color: node.parentCompanyId ? "var(--color-primary)" : "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700, padding: "1px 5px", borderRadius: 4, background: node.parentCompanyId ? "var(--color-primary-light)" : "var(--color-surface-hover)" }}>
                             {node.parentCompanyId ? "Subsidiary" : "Parent"}
                         </span>
                     </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2, minWidth: 0, fontSize: "0.7rem", color: "var(--color-text-tertiary)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3, minWidth: 0, fontSize: "0.7rem", color: "var(--color-text-tertiary)" }}>
                         {node.industry && <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{node.industry}</span>}
                         {hasChildren && <span style={{ flexShrink: 0 }}>{childCount} subsidiar{childCount === 1 ? "y" : "ies"}</span>}
                     </div>
@@ -1100,58 +1103,54 @@ const CompanyNode = ({ node, level, hasChildren, isExpanded, onSelect, onEdit, o
 
 const CompanyDetailView = ({ company, activeTab, setActiveTab, onAddContact, onEditContact, onDeleteContact, assignments, loadingAssignments, onProjectClick }: any) => (
     <div>
-        <div style={{ marginBottom: 24, paddingBottom: 16, borderBottom: "1px solid var(--color-border)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                <div>
-                    <h2 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: 8, display: "flex", alignItems: "center", gap: 10 }}>
-                        <Building2 size={24} />
-                        {company.name}
-                    </h2>
-                    {company.industry && (
-                        <p style={{ opacity: 0.7, fontSize: "0.9rem" }}>
-                            {company.industry}
-                        </p>
-                    )}
+        <div style={{ marginBottom: 24, paddingBottom: 20, borderBottom: "1px solid var(--color-border)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 14, minWidth: 0 }}>
+                    <div style={{ width: 52, height: 52, display: "grid", placeItems: "center", borderRadius: 14, background: "var(--color-primary-light)", color: "var(--color-primary)", flexShrink: 0 }}>
+                        <Building2 size={26} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                        <h2 style={{ fontSize: "1.45rem", fontWeight: 750, letterSpacing: "-0.02em", marginBottom: 4, color: "var(--color-text)", lineHeight: 1.2, overflowWrap: "anywhere" }}>
+                            {company.name}
+                        </h2>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            {company.industry && <span style={{ fontSize: "0.85rem", color: "var(--color-text-secondary)" }}>{company.industry}</span>}
+                            {company.parentCompanyId && <span style={{ fontSize: "0.58rem", color: "var(--color-primary)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: "var(--color-primary-light)" }}>Subsidiary</span>}
+                        </div>
+                    </div>
                 </div>
                 <span className="badge" style={{
                     background: company.status === "active" ? "#22c55e22" : "#ef444422",
                     color: company.status === "active" ? "#22c55e" : "#ef4444",
-                    padding: "4px 12px",
+                    padding: "5px 12px",
                     borderRadius: 20,
-                    fontSize: "0.8rem",
-                    fontWeight: 500
+                    fontSize: "0.78rem",
+                    fontWeight: 600,
+                    textTransform: "capitalize",
                 }}>
                     {company.status}
                 </span>
             </div>
 
-            {(company.description || company.website || company.email || company.phone) && (
-                <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16 }}>
-                    {/* {company.description && (
-                        <div style={{ opacity: 0.8, fontSize: "0.9rem" }}>
-                            <span style={{ fontWeight: 500 }}>Description: </span>
-                            {company.description}
-                        </div>
-                    )} */}
+            {(company.website || company.email || company.phone) && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "10px 22px", fontSize: "0.875rem", color: "var(--color-text-secondary)" }}>
                     {company.website && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, opacity: 0.8, fontSize: "0.9rem" }}>
-                            <Globe size={16} />
-                            <a href={company.website} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+                            <Globe size={15} style={{ color: "var(--color-primary)", flexShrink: 0 }} />
+                            <a href={company.website} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                 {company.website.replace(/^https?:\/\//, "")}
                             </a>
                         </div>
                     )}
                     {company.email && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, opacity: 0.8, fontSize: "0.9rem" }}>
-                            <Mail size={16} />
-                            <a href={`mailto:${company.email}`} style={{ color: "inherit" }}>
-                                {company.email}
-                            </a>
+                        <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+                            <Mail size={15} style={{ color: "var(--color-primary)", flexShrink: 0 }} />
+                            <a href={`mailto:${company.email}`} style={{ color: "inherit" }}>{company.email}</a>
                         </div>
                     )}
                     {company.phone && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, opacity: 0.8, fontSize: "0.9rem" }}>
-                            <Phone size={16} />
+                        <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                            <Phone size={15} style={{ color: "var(--color-primary)", flexShrink: 0 }} />
                             {(company.phoneCountryCode || "") + " " + company.phone}
                         </div>
                     )}
@@ -1159,63 +1158,59 @@ const CompanyDetailView = ({ company, activeTab, setActiveTab, onAddContact, onE
             )}
         </div>
 
-        <div style={{ display: "flex", gap: 8, marginBottom: 20, borderBottom: "1px solid var(--color-border)", paddingBottom: "24px" }}>
-            <button
-                className={`btn btn-sm ${activeTab === "details" ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => setActiveTab("details")}
-                style={{ display: "flex", alignItems: "center", gap: 6 }}
-            >
-                <Building2 size={16} />Info
-            </button>
-            <button
-                className={`btn btn-sm ${activeTab === "contacts" ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => setActiveTab("contacts")}
-                style={{ display: "flex", alignItems: "center", gap: 6 }}
-            >
-                <Users size={16} />Contacts
-                {company.contacts?.length > 0 && (
-                    <span style={{ background: "var(--color-border)", padding: "2px 8px", borderRadius: 10, fontSize: "0.75rem" }}>
-                        {company.contacts.length}
-                    </span>
-                )}
-            </button>
-            <button
-                className={`btn btn-sm ${activeTab === "projects" ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => setActiveTab("projects")}
-                style={{ display: "flex", alignItems: "center", gap: 6 }}
-            >
-                <FolderKanban size={16} />Projects
-            </button>
+        <div style={{ display: "flex", gap: 2, marginBottom: 24, borderBottom: "1px solid var(--color-border)", overflowX: "auto" }} role="tablist">
+            {[
+                { key: "details", label: "Info", icon: Building2, count: 0 },
+                { key: "contacts", label: "Contacts", icon: Users, count: company.contacts?.length || 0 },
+                { key: "projects", label: "Projects", icon: FolderKanban, count: 0 },
+            ].map(({ key, label, icon: Icon, count }) => {
+                const active = activeTab === key;
+                return (
+                    <button
+                        key={key}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setActiveTab(key)}
+                        style={{
+                            display: "flex", alignItems: "center", gap: 7,
+                            padding: "10px 14px", border: "none", background: "transparent",
+                            borderBottom: `2px solid ${active ? "var(--color-primary)" : "transparent"}`,
+                            color: active ? "var(--color-primary)" : "var(--color-text-secondary)",
+                            fontSize: "0.85rem", fontWeight: active ? 650 : 500, cursor: "pointer",
+                            marginBottom: -1, whiteSpace: "nowrap",
+                        }}
+                    >
+                        <Icon size={15} />{label}
+                        {count > 0 && (
+                            <span style={{ background: active ? "var(--color-primary-light)" : "var(--color-surface-hover)", color: active ? "var(--color-primary)" : "var(--color-text-tertiary)", padding: "1px 8px", borderRadius: 10, fontSize: "0.72rem", fontWeight: 600 }}>
+                                {count}
+                            </span>
+                        )}
+                    </button>
+                );
+            })}
         </div>
 
         {activeTab === "details" && (
-            <div>
-                {company.description && (
-                    <div className="mb-3" style={{ opacity: 0.8, fontSize: "0.9rem", marginBottom: "0.75rem" }}>
-                        <span style={{ fontWeight: 500 }}>Description: </span>
-                        {company.description}
-                    </div>
+            <div style={{ display: "grid", gap: 20 }}>
+                <section>
+                    <h4 style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-text-tertiary)", marginBottom: 8 }}>About</h4>
+                    {company.description ? (
+                        <p style={{ fontSize: "0.9rem", lineHeight: 1.65, color: "var(--color-text-secondary)", whiteSpace: "pre-wrap" }}>{company.description}</p>
+                    ) : (
+                        <p style={{ fontSize: "0.85rem", color: "var(--color-text-tertiary)", fontStyle: "italic" }}>No description added yet.</p>
+                    )}
+                </section>
+
+                {company.address && (company.address.street || company.address.city || company.address.state || company.address.country || company.address.postalCode) && (
+                    <section>
+                        <h4 style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-text-tertiary)", marginBottom: 8 }}>Address</h4>
+                        <p style={{ fontSize: "0.88rem", lineHeight: 1.55, color: "var(--color-text-secondary)" }}>
+                            {[company.address.street, company.address.city, company.address.state, company.address.postalCode, company.address.country].filter(Boolean).join(", ")}
+                        </p>
+                    </section>
                 )}
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", marginBottom: "1.5rem", opacity: 0.8, fontSize: "0.85rem" }}>
-                    {company.email && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <Mail size={16} color="var(--color-primary)" />
-                            <span style={{ fontWeight: 500 }}>Email:</span> {company.email}
-                        </div>
-                    )}
-                    {company.phone && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <Phone size={16} color="var(--color-primary)" />
-                            <span style={{ fontWeight: 500 }}>Phone:</span> {(company.phoneCountryCode || "") + " " + company.phone}
-                        </div>
-                    )}
-                    {company.website && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <Building2 size={16} color="var(--color-primary)" />
-                            <span style={{ fontWeight: 500 }}>Website:</span> {company.website}
-                        </div>
-                    )}
-                </div>
                 {/* {company.childCompanies && company.childCompanies.length > 0 && (
                     <div style={{ marginBottom: 24 }}>
                         <h4 style={{ fontSize: "0.95rem", fontWeight: 600, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
@@ -1257,28 +1252,34 @@ const CompanyDetailView = ({ company, activeTab, setActiveTab, onAddContact, onE
                         </div>
                     </div>
                 )} */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 16 }}>
-                    <div className="card" style={{ padding: 16, textAlign: "center" }}>
-                        <div style={{ fontSize: "1.5rem", fontWeight: 700 }}>
-                            {company.contacts?.length || 0}
+                <section>
+                    <h4 style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-text-tertiary)", marginBottom: 8 }}>Organization</h4>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
+                        <div className="card" style={{ padding: 14, minWidth: 0 }}>
+                            <div style={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--color-text-tertiary)" }}>Contacts</div>
+                            <div style={{ fontSize: "1.15rem", fontWeight: 700, color: "var(--color-text)", marginTop: 4 }}>{company.contacts?.length || 0}</div>
+                            <div style={{ fontSize: "0.72rem", color: "var(--color-text-tertiary)", marginTop: 2 }}>people listed</div>
                         </div>
-                        <div style={{ fontSize: "0.85rem", opacity: 0.7 }}>Contacts</div>
-                    </div>
-                    <div className="card" style={{ padding: 16, textAlign: "center" }}>
-                        <div style={{ fontSize: "1.5rem", fontWeight: 700 }}>
-                            {company.childCompanies?.length || 0}
+                        <div className="card" style={{ padding: 14, minWidth: 0 }}>
+                            <div style={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--color-text-tertiary)" }}>Subsidiaries</div>
+                            <div style={{ fontSize: "1.15rem", fontWeight: 700, color: "var(--color-text)", marginTop: 4 }}>{company.childCompanies?.length || 0}</div>
+                            <div style={{ fontSize: "0.72rem", color: "var(--color-text-tertiary)", marginTop: 2 }}>nested organizations</div>
                         </div>
-                        <div style={{ fontSize: "0.85rem", opacity: 0.7 }}>Subsidiaries</div>
+                        <div className="card" style={{ padding: 14, minWidth: 0 }}>
+                            <div style={{ fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--color-text-tertiary)" }}>Primary contact</div>
+                            <div style={{ fontSize: "1.15rem", fontWeight: 700, color: "var(--color-text)", marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{((company.contacts || []).find((c: Contact) => c.isPrimary) as Contact | undefined)?.name || "—"}</div>
+                            <div style={{ fontSize: "0.72rem", color: "var(--color-text-tertiary)", marginTop: 2 }}>marked primary</div>
+                        </div>
                     </div>
-                </div>
+                </section>
             </div>
         )}
 
         {activeTab === "contacts" && (
             <div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                    <h4 style={{ fontSize: "0.95rem", fontWeight: 600 }}>Contact Persons</h4>
-                    <button className="btn btn-primary btn-sm" onClick={onAddContact} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <h4 style={{ fontSize: "0.95rem", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--color-text)" }}>Contact Persons</h4>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={onAddContact} style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <Plus size={16} />Add Contact
                     </button>
                 </div>
@@ -1287,49 +1288,50 @@ const CompanyDetailView = ({ company, activeTab, setActiveTab, onAddContact, onE
                     <div style={{ display: "grid", gap: 10 }}>
                         {[...(company.contacts || [])].sort((a, b) => (a.isPrimary === b.isPrimary ? 0 : a.isPrimary ? -1 : 1)).map((contact: Contact) => (
                             <div key={contact._id} className="card" style={{
-                                padding: 14,
+                                padding: 16,
                                 display: "flex",
                                 justifyContent: "space-between",
                                 alignItems: "flex-start",
-                                borderLeft: contact.isPrimary ? "3px solid var(--color-primary)" : "3px solid transparent"
+                                gap: 12,
+                                borderLeft: contact.isPrimary ? "3px solid var(--color-primary)" : "3px solid transparent",
                             }}>
-                                <div style={{ flex: 1 }}>
-                                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                                        <span style={{ fontWeight: 600 }}>{contact.name}</span>
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
+                                        <span style={{ fontWeight: 650, color: "var(--color-text)" }}>{contact.name}</span>
                                         {contact.isPrimary && (
-                                            <span style={{ fontSize: "0.7rem", background: "var(--color-primary)", color: "white", padding: "2px 6px", borderRadius: 4 }}>
+                                            <span style={{ fontSize: "0.68rem", background: "var(--color-primary)", color: "white", padding: "2px 7px", borderRadius: 4, fontWeight: 600 }}>
                                                 Primary
                                             </span>
                                         )}
                                     </div>
-                                    <div style={{ fontSize: "0.85rem", opacity: 0.8, display: "flex", flexWrap: "wrap", gap: 12 }}>
+                                    <div style={{ fontSize: "0.85rem", color: "var(--color-text-secondary)", display: "flex", flexWrap: "wrap", gap: 10 }}>
                                         {contact.position && <span>{contact.position}</span>}
-                                        {contact.position && contact.department && <span>|</span>}
+                                        {contact.position && contact.department && <span style={{ color: "var(--color-text-tertiary)" }}>·</span>}
                                         {contact.department && <span>{contact.department}</span>}
                                     </div>
-                                    <div style={{ fontSize: "0.85rem", opacity: 0.7, marginTop: 6, display: "flex", flexWrap: "wrap", gap: 12 }}>
+                                    <div style={{ fontSize: "0.83rem", color: "var(--color-text-secondary)", marginTop: 8, display: "flex", flexWrap: "wrap", gap: 14 }}>
                                         {contact.email && (
-                                            <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                            <a href={`mailto:${contact.email}`} style={{ display: "flex", alignItems: "center", gap: 5, color: "inherit" }}>
                                                 <Mail size={12} />{contact.email}
-                                            </span>
+                                            </a>
                                         )}
                                         {contact.phone && (
-                                            <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                            <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
                                                 <Phone size={12} />{(contact.phoneCountryCode || "") + " " + contact.phone}
                                             </span>
                                         )}
                                     </div>
                                     {contact.notes && (
-                                        <p style={{ fontSize: "0.8rem", opacity: 0.6, marginTop: 8, fontStyle: "italic" }}>
+                                        <p style={{ fontSize: "0.8rem", color: "var(--color-text-tertiary)", marginTop: 8, lineHeight: 1.5 }}>
                                             {contact.notes}
                                         </p>
                                     )}
                                 </div>
-                                <div style={{ display: "flex", gap: 6 }}>
-                                    <button className="btn btn-secondary btn-xs" onClick={() => onEditContact(contact)} style={{ padding: "4px 8px" }}>
+                                <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                                    <button type="button" className="btn btn-secondary btn-xs" aria-label={`Edit ${contact.name}`} title="Edit contact" onClick={() => onEditContact(contact)} style={{ padding: "4px 8px" }}>
                                         <Edit2 size={12} />
                                     </button>
-                                    <button className="btn btn-secondary btn-xs" onClick={() => onDeleteContact(contact._id)} style={{ padding: "4px 8px", color: "#ef4444" }}>
+                                    <button type="button" className="btn btn-secondary btn-xs" aria-label={`Delete ${contact.name}`} title="Delete contact" onClick={() => onDeleteContact(contact._id)} style={{ padding: "4px 8px", color: "#ef4444" }}>
                                         <Trash2 size={12} />
                                     </button>
                                 </div>
@@ -1337,10 +1339,13 @@ const CompanyDetailView = ({ company, activeTab, setActiveTab, onAddContact, onE
                         ))}
                     </div>
                 ) : (
-                    <div style={{ textAlign: "center", padding: 40, opacity: 0.6 }}>
-                        <Users size={48} style={{ marginBottom: 12, opacity: 0.3 }} />
-                        <p>No contacts yet</p>
-                        <button className="btn btn-primary btn-sm" onClick={onAddContact} style={{ marginTop: 12 }}>
+                    <div style={{ textAlign: "center", padding: "40px 20px", border: "1px dashed var(--color-border)", borderRadius: 14 }}>
+                        <Users size={42} style={{ margin: "0 auto 12px", opacity: 0.35 }} />
+                        <h4 style={{ fontWeight: 700, color: "var(--color-text)", marginBottom: 4 }}>No contacts yet</h4>
+                        <p style={{ fontSize: "0.82rem", color: "var(--color-text-secondary)", marginBottom: 14, maxWidth: 300, marginLeft: "auto", marginRight: "auto", lineHeight: 1.5 }}>
+                            Add contacts to keep key people, roles, and reachability in one place.
+                        </p>
+                        <button type="button" className="btn btn-primary btn-sm" onClick={onAddContact}>
                             Add your first contact
                         </button>
                     </div>
@@ -1352,18 +1357,26 @@ const CompanyDetailView = ({ company, activeTab, setActiveTab, onAddContact, onE
         {activeTab === "projects" && (
             <div>
                 {loadingAssignments ? (
-                    <div style={{ textAlign: 'center', padding: 40, opacity: 0.6 }}>Loading projects...</div>
+                    <div style={{ textAlign: 'center', padding: 40, color: "var(--color-text-secondary)" }}>Loading projects…</div>
                 ) : assignments.length > 0 ? (
                     <div style={{ display: 'grid', gap: 12 }}>
                         {assignments.map((a: any) => (
-                            <div key={a._id} className="card" style={{ padding: '16px 20px', cursor: 'pointer' }} onClick={() => onProjectClick(a._id)}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                    <div>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                                            <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>{a.title}</span>
-                                            {a.isRecurring && <span className="badge" style={{ background: 'var(--color-primary-light)', color: 'var(--color-primary)', fontSize: '0.65rem' }}>Recurring</span>}
+                            <div
+                                key={a._id}
+                                className="card"
+                                role="button"
+                                tabIndex={0}
+                                style={{ padding: '16px 20px', cursor: 'pointer' }}
+                                onClick={() => onProjectClick(a._id)}
+                                onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onProjectClick(a._id); } }}
+                            >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                                    <div style={{ minWidth: 0, flex: 1 }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: "wrap" }}>
+                                            <span style={{ fontSize: '0.9375rem', fontWeight: 650, color: "var(--color-text)" }}>{a.title}</span>
+                                            {a.isRecurring && <span className="badge" style={{ background: 'var(--color-primary-light)', color: 'var(--color-primary)', fontSize: '0.65rem', fontWeight: 600 }}>Recurring</span>}
                                             <span style={{
-                                                fontSize: '0.65rem', padding: '2px 8px', borderRadius: 4, fontWeight: 600, textTransform: 'uppercase',
+                                                fontSize: '0.62rem', padding: '2px 8px', borderRadius: 4, fontWeight: 700, textTransform: 'uppercase', letterSpacing: "0.03em",
                                                 background: a.priority === 'urgent' ? '#fee2e2' : a.priority === 'high' ? '#fff7ed' : '#f0f9ff',
                                                 color: a.priority === 'urgent' ? '#ef4444' : a.priority === 'high' ? '#f97316' : '#0ea5e9'
                                             }}>
@@ -1373,18 +1386,19 @@ const CompanyDetailView = ({ company, activeTab, setActiveTab, onAddContact, onE
                                         <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>
                                             {a.dueDate && new Date(a.dueDate).getFullYear() > 1970
                                                 ? `Due ${new Date(a.dueDate).toLocaleDateString()}`
-                                                : 'No due date'} · Status: <span style={{ textTransform: 'capitalize' }}>{a.status.replace('_', ' ')}</span>
+                                                : 'No due date'} · Status: <span style={{ textTransform: 'capitalize', color: "var(--color-text)" }}>{a.status.replace('_', ' ')}</span>
                                         </div>
                                     </div>
-                                    <ChevronRight size={18} style={{ opacity: 0.3 }} />
+                                    <ChevronRight size={18} style={{ opacity: 0.35, flexShrink: 0 }} />
                                 </div>
                             </div>
                         ))}
                     </div>
                 ) : (
-                    <div style={{ textAlign: 'center', padding: 40, opacity: 0.6 }}>
-                        <FolderKanban size={48} style={{ marginBottom: 12, opacity: 0.3 }} />
-                        <p>No projects found for this company</p>
+                    <div style={{ textAlign: 'center', padding: '40px 20px', border: "1px dashed var(--color-border)", borderRadius: 14 }}>
+                        <FolderKanban size={42} style={{ margin: '0 auto 12px', opacity: 0.3 }} />
+                        <h4 style={{ fontWeight: 700, color: "var(--color-text)", marginBottom: 4 }}>No projects yet</h4>
+                        <p style={{ fontSize: "0.82rem", color: "var(--color-text-secondary)" }}>No projects found for this company.</p>
                     </div>
                 )}
             </div>
@@ -1440,7 +1454,7 @@ const CreateCompanyModal = ({
                 style={{
                     padding: 0,
                     width: '100%',
-                    maxWidth: "650px",
+                    maxWidth: "min(650px, calc(100vw - 32px))",
                     maxHeight: "90vh",
                     display: 'flex',
                     flexDirection: 'column',
@@ -1459,7 +1473,7 @@ const CreateCompanyModal = ({
                     background: 'var(--color-surface)'
                 }}>
                     <div>
-                        <h3 style={{ fontSize: "1.25rem", fontWeight: 700, color: 'var(--color-text)' }}>
+                        <h3 style={{ fontSize: "1.25rem", fontWeight: 700, letterSpacing: "-0.02em", color: 'var(--color-text)' }}>
                             {isEditing ? 'Edit Company' : 'Create New Company'}
                         </h3>
                         <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
@@ -1467,9 +1481,11 @@ const CreateCompanyModal = ({
                         </p>
                     </div>
                     <button
+                        type="button"
                         className="btn btn-ghost btn-sm"
                         onClick={() => { setShowCreate(false); resetForm(); }}
                         style={{ borderRadius: '50%', width: '32px', height: '32px', padding: 0 }}
+                        aria-label="Close"
                     >
                         <X size={18} />
                     </button>
@@ -1554,7 +1570,7 @@ const CreateCompanyModal = ({
                     {/* Section: Basic Info */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <div style={{ width: '24px', height: '2px', background: 'var(--color-primary)' }}></div>
+                            <span style={{ width: 4, height: 14, borderRadius: 2, background: 'var(--color-primary)' }}></span>
                             <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-primary)', letterSpacing: '0.05em' }}>General Information</span>
                         </div>
 
@@ -1620,7 +1636,7 @@ const CreateCompanyModal = ({
                     {/* Section: Contact Details */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <div style={{ width: '24px', height: '2px', background: 'var(--color-primary)' }}></div>
+                            <span style={{ width: 4, height: 14, borderRadius: 2, background: 'var(--color-primary)' }}></span>
                             <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-primary)', letterSpacing: '0.05em' }}>Contact Details</span>
                         </div>
 
@@ -1725,7 +1741,7 @@ const CreateCompanyModal = ({
                     {/* Section: Address */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <div style={{ width: '24px', height: '2px', background: 'var(--color-primary)' }}></div>
+                            <span style={{ width: 4, height: 14, borderRadius: 2, background: 'var(--color-primary)' }}></span>
                             <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-primary)', letterSpacing: '0.05em' }}>Address Info</span>
                         </div>
 
@@ -1822,10 +1838,13 @@ const CreateCompanyModal = ({
 const ContactModal = ({ 
     setShowContactForm, editingContact, contactForm, setContactForm, handleSave }: any) => (
     <Modal isOpen={true} onClose={() => setShowContactForm(false)} zIndex={4950}>
-        <div className="card" style={{ padding: 24, width: 550 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                <h3 style={{ fontSize: "1.2rem", fontWeight: 600 }}>{editingContact ? "Edit Contact" : "Add Contact"}</h3>
-                <button className="btn btn-secondary btn-xs" onClick={() => setShowContactForm(false)}>
+        <div className="card" style={{ padding: 24, width: 'min(560px, calc(100vw - 32px))', maxHeight: '90vh', overflowY: 'auto', borderRadius: 16 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 18 }}>
+                <div>
+                    <h3 style={{ fontSize: "1.2rem", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--color-text)" }}>{editingContact ? "Edit Contact" : "Add Contact"}</h3>
+                    <p style={{ fontSize: "0.82rem", color: "var(--color-text-secondary)", marginTop: 4 }}>Contact person for this company.</p>
+                </div>
+                <button type="button" className="btn btn-secondary btn-xs" onClick={() => setShowContactForm(false)} aria-label="Close">
                     <X size={16} />
                 </button>
             </div>
@@ -1943,10 +1962,13 @@ const ImportModal = ({
 
     return (
         <Modal isOpen={true} onClose={() => { setShowImport(false); setImportResult(null); }} zIndex={4950}>
-            <div className="card" style={{ padding: 24, width: 500 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                    <h3 style={{ fontSize: "1.2rem", fontWeight: 600 }}>Import Companies</h3>
-                    <button className="btn btn-secondary btn-xs" onClick={() => { setShowImport(false); setImportResult(null); }}>
+            <div className="card" style={{ padding: 24, width: 'min(560px, calc(100vw - 32px))', maxHeight: '90vh', overflowY: 'auto', borderRadius: 16 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 18 }}>
+                    <div>
+                        <h3 style={{ fontSize: "1.2rem", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--color-text)" }}>Import Companies</h3>
+                        <p style={{ fontSize: "0.82rem", color: "var(--color-text-secondary)", marginTop: 4 }}>Bulk-add or update companies from an Excel file.</p>
+                    </div>
+                    <button type="button" className="btn btn-secondary btn-xs" onClick={() => { setShowImport(false); setImportResult(null); }} aria-label="Close">
                         <X size={16} />
                     </button>
                 </div>
@@ -1954,16 +1976,16 @@ const ImportModal = ({
                 {!importResult ? (
                     <>
                         <div
-                            style={{ border: "2px dashed var(--color-border)", borderRadius: 8, padding: 32, textAlign: "center", marginBottom: 16, cursor: 'pointer' }}
+                            style={{ border: "1.5px dashed var(--color-border)", borderRadius: 14, padding: "32px 24px", textAlign: "center", marginBottom: 16, cursor: 'pointer', background: "var(--color-surface-hover)" }}
                             onClick={handleDropzoneClick}
                         >
-                            <Upload size={48} style={{ margin: "0 auto 12px", opacity: 0.5 }} />
-                            <p style={{ fontWeight: 500, marginBottom: 4 }}>{importing ? 'Importing...' : 'Click to select Excel file'}</p>
-                            <p style={{ fontSize: "0.85rem", opacity: 0.7 }}>Supports .xlsx and .xls formats</p>
+                            <Upload size={44} style={{ margin: "0 auto 12px", color: "var(--color-primary)", opacity: 0.7 }} />
+                            <p style={{ fontWeight: 600, marginBottom: 4, color: "var(--color-text)" }}>{importing ? 'Importing…' : 'Click to select an Excel file'}</p>
+                            <p style={{ fontSize: "0.82rem", color: "var(--color-text-secondary)" }}>Supports .xlsx and .xls formats</p>
                             <button
                                 type="button"
                                 className="btn btn-link btn-xs"
-                                style={{ marginTop: 12, color: 'var(--color-primary)', textDecoration: 'underline' }}
+                                style={{ marginTop: 12, color: 'var(--color-primary)', textDecoration: 'underline', fontWeight: 600 }}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     handleDownloadSample();

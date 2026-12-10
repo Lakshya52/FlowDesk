@@ -1,9 +1,19 @@
-// import React from "react";
+import React, { useEffect } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 
 const Navbar = () => {
+
+	const [isUserLoggedIn, setIsUserLoggedIn] = React.useState(false);
+	useEffect(() => {
+		const token = localStorage.getItem("flowdesk_token");
+		if (token) {
+			setIsUserLoggedIn(true);
+		} else {
+			setIsUserLoggedIn(false);
+		}
+	}, []);
 
 	return (
 		<>
@@ -41,7 +51,7 @@ const Navbar = () => {
 							// { name: "Features", href: "/features" },
 							{ name: "Releases", href: "/release" },
 							{ name: "Documentation", href: "/documentation" },
-						// { name: "Support", href: "/support" },
+							// { name: "Support", href: "/support" },
 						].map((link) => (
 							<Link
 								key={link.name}
@@ -51,9 +61,7 @@ const Navbar = () => {
 									// rel: link.href.startsWith("https") ? "noopener noreferrer" : undefined,
 									rel: link.href.startsWith("https") ? "_blank" : undefined,
 								}}
-								className={`text-[#0a0038] focus:text-(--color-primary) focus:text-bold font-manrope hover:text-[#0a0038]/50 text-sm font-medium tracking-wide transition-colors duration-100  focus:outline-(--color-primary) focus:outline rounded-full px-2  focus:outline-offset-2 
-								
-								`}
+								className={`text-[#0a0038] focus:text-(--color-primary) focus:text-bold font-manrope hover:text-[#0a0038]/50 text-sm font-medium tracking-wide transition-colors duration-100  focus:outline-(--color-primary) focus:outline rounded-full px-2  focus:outline-offset-2 `}
 							>
 								{link.name}
 							</Link>
@@ -61,20 +69,26 @@ const Navbar = () => {
 					</div>
 
                     <div className="w-1/2 sm:w-1/3 flex items-center justify-end">
+						{/* if user is not logged in then show "Get Started" button to navigate to /login page  */}
+						{/* if user already logged in then show "Dashboard" button to navigate to /dashboard page */}
 						<Link
-							to="/login"
+							to={isUserLoggedIn ? "/dashboard" : "/login"}
 							className="bg-white text-[#0a0038] font-bold text-sm px-5 py-2.5 rounded-full cursor-pointer hover:bg-[#0a0038] hover:text-white font-manrope transition-colors duration-200 inline-flex items-center focus:outline focus:outline-offset-2 focus:outline-(--color-primary)"
-							>
-							<span className="sm:block hidden">Get Started</span>
+						>
+							
+							<span className="sm:block hidden">
+								{isUserLoggedIn ? "Dashboard" : "Get Started"}
+							</span>
 							<span className="sm:hidden block">
 								<ArrowUpRight />
 							</span>
 						</Link>
+							
 					</div>
 				</div>
-			</nav>
-		</>
-	);
+				</nav>
+				</>
+			);
 };
 
 export default Navbar;
