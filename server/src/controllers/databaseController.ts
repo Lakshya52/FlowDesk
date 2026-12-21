@@ -4,6 +4,8 @@ import Database from '../models/Database';
 import Lead from '../models/Lead';
 import ActivityLog, { EntityType } from '../models/ActivityLog';
 import { AuthRequest } from '../middlewares/auth';
+import { getTenantId } from '../utils/tenant';
+import { syncEntityDelete, syncEntityIndex } from '../services/ai/ingest';
 import XLSX from 'xlsx';
 import { emitDatabaseCreated, emitDatabaseUpdated, emitDatabaseDeleted } from '../services/crmSocketService';
 
@@ -81,7 +83,13 @@ export const getDatabases = async (req: AuthRequest, res: Response): Promise<voi
 
 export const getDatabase = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const database = await Database.findById(req.params.id).populate('people', 'name email avatar');
+        const tenantId = (req.user as any).tenantId?._id || (req.user as any).tenantId;
+        const filter: any = { _id: req.params.id, tenantId };
+        if (req.user!.role !== 'admin' && req.user!.role !== 'manager') {
+            filter.$or = [{ people: req.user!._id }, { createdBy: req.user!._id }];
+        }
+
+        const database = await Database.findOne(filter).populate('people', 'name email avatar');
 
         if (!database) {
             res.status(404).json({ success: false, message: 'Database not found' });
@@ -96,7 +104,8 @@ export const getDatabase = async (req: AuthRequest, res: Response): Promise<void
 
 export const updateDatabase = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const database = await Database.findById(req.params.id);
+        const tenantId = (req.user as any).tenantId?._id || (req.user as any).tenantId;
+        const database = await Database.findOne({ _id: req.params.id, tenantId });
 
         if (!database) {
             res.status(404).json({ success: false, message: 'Database not found' });
@@ -124,7 +133,6 @@ export const updateDatabase = async (req: AuthRequest, res: Response): Promise<v
 
         const populated = await Database.findById(database._id).populate('people', 'name email avatar');
 
-        const tenantId = (req.user as any).tenantId?._id || (req.user as any).tenantId;
         emitDatabaseUpdated(tenantId, populated);
 
         await ActivityLog.create({

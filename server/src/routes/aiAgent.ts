@@ -1,10 +1,10 @@
-import { Router, Response } from 'express';
+﻿import { Router, Response } from 'express';
 import { AuthRequest, authenticate } from '../middlewares/auth';
 import { getTenantId } from '../utils/tenant';
 import { planTurn, Proposal, AgentMatch } from '../services/ai/agent';
 import { AGENT_TOOLS, canUseTool, findTool } from '../services/ai/tools';
-import { indexRecord } from '../services/ai/ingest';
-import { vectorStatus, deleteDocument, VectorSource } from '../services/ai/vectorStore';
+import { deleteIndexedEntity, indexEntity } from '../services/ai/ingest';
+import { vectorStatus, VectorSource } from '../services/ai/vectorStore';
 import Lead from '../models/Lead';
 import FieldVisit from '../models/FieldVisit';
 import ActivityLog, { EntityType } from '../models/ActivityLog';
@@ -16,7 +16,29 @@ import Board from '../models/Board';
 const router = Router();
 router.use(authenticate);
 
-/** POST /api/ai/agent/chat — one conversational turn (RAG answer or proposal). */
+const sourceToEntity = (source?: string): any => {
+    const map: Record<string, string> = {
+        task: 'task', project: 'project', board: 'board', lead: 'lead', company: 'company',
+        contact: 'contact', partner: 'partner', database: 'database', field_visit: 'field_visit',
+        case_file: 'case_file', loan_product: 'loan_product', team: 'team', note: 'note',
+    };
+    return source ? map[source] : undefined;
+};
+
+const indexResultRecord = async (tenantId: string, result: any): Promise<void> => {
+    if (!result?.source || !result?.refId) return;
+    // Database/doc-status notes use prefixed refIds in vectors but raw IDs in DB.
+    if (result.source === 'note') {
+        const ref = String(result.refId);
+        if (ref.startsWith('database:')) await indexEntity(tenantId, 'database', ref.slice('database:'.length));
+        else if (ref.startsWith('docstatus:')) await indexEntity(tenantId, 'doc_status', ref.slice('docstatus:'.length));
+        return;
+    }
+    const entity = sourceToEntity(result.source);
+    if (entity && entity !== 'note' && entity !== 'file') await indexEntity(tenantId, entity, String(result.refId));
+};
+
+/** POST /api/ai/agent/chat - one conversational turn (RAG answer or proposal). */
 router.post('/chat', async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const incoming = Array.isArray(req.body?.messages) ? req.body.messages : [];
@@ -79,20 +101,26 @@ router.post('/chat', async (req: AuthRequest, res: Response): Promise<void> => {
     } catch (error: any) {
         const detail = String(error?.message || '');
         const timedOut = /abort|timeout|timed out/i.test(detail);
+        const ollama = /ollama|ECONNREFUSED|fetch failed|embedding/i.test(detail);
+        console.error('[ai/chat] error:', detail);
         res.status(503).json({
             message: timedOut
                 ? 'The AI took too long to respond. Please try again.'
-                : 'AI is unavailable. Make sure Ollama is running and both models are installed.',
+                : ollama
+                    ? 'AI is unavailable. Make sure Ollama is running and both models are installed.'
+                    : 'The AI request could not be completed. Please try again.',
             detail,
         });
     }
 });
 
-/** POST /api/ai/agent/execute — run an approved proposal against the SaaS. */
+/** POST /api/ai/agent/execute - run an approved proposal against the SaaS. */
 router.post('/execute', async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const toolId = String(req.body?.toolId || '');
         const fields = req.body?.fields && typeof req.body.fields === 'object' ? req.body.fields : {};
+        const tenantId = getTenantId(req.user!);
+
         if (toolId === 'create_leads_and_schedule_visit') {
             const actions = req.body?.actions;
             if (req.body?.status !== 'preview' || !Array.isArray(actions) || actions.length < 3 || actions.length > 21) {
@@ -121,7 +149,6 @@ router.post('/execute', async (req: AuthRequest, res: Response): Promise<void> =
                     return;
                 }
             }
-            const tenantId = getTenantId(req.user!);
             const leadNames = leads.map((action: any) => String(action.fields.name || '').trim());
             const keys = leadNames.map((name: string) => name.toLowerCase().replace(/\s+/g, ' '));
             if (keys.some((name: string) => !name) || new Set(keys).size !== keys.length) {
@@ -146,7 +173,7 @@ router.post('/execute', async (req: AuthRequest, res: Response): Promise<void> =
             }
             const existing = await Lead.find({ tenantId, name: { $in: leadNames.map((name: string) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) } }).select('name').lean();
             if (existing.length) {
-                res.status(409).json({ message: `Lead “${(existing[0] as any).name}” already exists. Nothing was created.` });
+                res.status(409).json({ message: `Lead "${(existing[0] as any).name}" already exists. Nothing was created.` });
                 return;
             }
             const created: { model: any; id: string; entityType?: EntityType }[] = [];
@@ -169,13 +196,14 @@ router.post('/execute', async (req: AuthRequest, res: Response): Promise<void> =
                 }));
                 throw error;
             }
-            results.filter((result) => result.source && result.refId && result.indexText).forEach((result) => {
-                indexRecord(tenantId, result.source as VectorSource, result.refId, result.title || '', result.indexText).catch(() => undefined);
-            });
+            for (const result of results) {
+                try { await indexResultRecord(tenantId, result); } catch (err: any) { console.error('[rag] index failed after batch action:', err?.message || err); }
+            }
             const visitName = String(visits[0].fields.lead);
-            res.json({ message: `Created ${leads.length} leads and scheduled a field visit for “${visitName}”.`, results });
+            res.json({ message: `Created ${leads.length} leads and scheduled a field visit for "${visitName}".`, results });
             return;
         }
+
         if (toolId === 'create_workspace_batch') {
             const actions = req.body?.actions;
             if (req.body?.status !== 'preview' || !Array.isArray(actions) || actions.length < 2 || actions.length > 50) {
@@ -232,10 +260,9 @@ router.post('/execute', async (req: AuthRequest, res: Response): Promise<void> =
                 }));
                 throw error;
             }
-            const tenantId = getTenantId(req.user!);
-            results.filter((result) => result.source && result.refId && result.indexText).forEach((result) => {
-                indexRecord(tenantId, result.source as VectorSource, result.refId, result.title || '', result.indexText).catch(() => undefined);
-            });
+            for (const result of results) {
+                try { await indexResultRecord(tenantId, result); } catch (err: any) { console.error('[rag] index failed after batch action:', err?.message || err); }
+            }
             const summary = [
                 tasks.length ? `${tasks.length} task${tasks.length === 1 ? '' : 's'}` : '',
                 projects.length ? `${projects.length} project${projects.length === 1 ? '' : 's'}` : '',
@@ -244,6 +271,7 @@ router.post('/execute', async (req: AuthRequest, res: Response): Promise<void> =
             res.json({ message: `Created ${summary}.`, results });
             return;
         }
+
         const tool = findTool(toolId);
         if (!tool) {
             res.status(400).json({ message: 'Unknown agent action.' });
@@ -260,11 +288,20 @@ router.post('/execute', async (req: AuthRequest, res: Response): Promise<void> =
         const result = await tool.run(fields, req.user!);
         if (tool.verb === 'delete' && result.source && result.refId) {
             // Deleting the DB record must also remove its chunks from the index.
-            await deleteDocument(getTenantId(req.user!), result.source as VectorSource, result.refId);
-        } else if (result.source && result.refId && result.indexText) {
-            // Keep the vector index fresh. A failed index must not undo a success.
-            indexRecord(getTenantId(req.user!), result.source as VectorSource, result.refId, result.title || '', result.indexText)
-                .catch(() => undefined);
+            const entity = sourceToEntity(result.source);
+            if (entity === 'project' || entity === 'board' || entity === 'task' || entity === 'lead' || entity === 'company' || entity === 'contact' || entity === 'partner' || entity === 'database' || entity === 'field_visit' || entity === 'case_file' || entity === 'loan_product' || entity === 'team') {
+                await deleteIndexedEntity(tenantId, entity, String(result.refId));
+            } else if (result.source === 'note') {
+                const ref = String(result.refId);
+                if (ref.startsWith('database:')) await deleteIndexedEntity(tenantId, 'database', ref.slice('database:'.length));
+                else if (ref.startsWith('docstatus:')) await deleteIndexedEntity(tenantId, 'doc_status', ref.slice('docstatus:'.length));
+            }
+        } else if (result.source && result.refId) {
+            try {
+                await indexResultRecord(tenantId, result);
+            } catch (err: any) {
+                console.error('[rag] index failed after action:', err?.message || err);
+            }
         }
         res.json(result);
     } catch (error: any) {
@@ -272,14 +309,14 @@ router.post('/execute', async (req: AuthRequest, res: Response): Promise<void> =
     }
 });
 
-/** GET /api/ai/agent/tools — capabilities available to the signed-in role. */
+/** GET /api/ai/agent/tools - capabilities available to the signed-in role. */
 router.get('/tools', (req: AuthRequest, res: Response): void => {
     res.json(AGENT_TOOLS
         .filter((tool) => canUseTool(tool, req.user!))
         .map(({ id, entity, verb, label, fields }) => ({ id, entity, verb, label, fields })));
 });
 
-/** GET /api/ai/agent/status — vector store health and indexed document count. */
+/** GET /api/ai/agent/status - vector store health and indexed document count. */
 router.get('/status', async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         res.json(await vectorStatus(getTenantId(req.user!)));

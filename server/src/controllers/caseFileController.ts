@@ -6,6 +6,7 @@ import LoanProduct from '../models/LoanProduct';
 import DocStatus from '../models/DocStatus';
 import ActivityLog, { EntityType } from '../models/ActivityLog';
 import { AuthRequest } from '../middlewares/auth';
+import { syncEntityDelete, syncEntityIndex } from '../services/ai/ingest';
 import {
     emitCaseFileCreated,
     emitCaseFileUpdated,

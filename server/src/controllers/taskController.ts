@@ -10,6 +10,7 @@ import { NotificationType } from '../models/Notification';
 import { getTenantUserIds, getTenantId } from '../utils/tenant';
 import { emitTaskCreated, emitTaskUpdated, emitTaskDeleted } from '../services/taskSocketService';
 import { deleteAttachmentsFor } from '../utils/attachmentCleanup';
+import { syncEntityDelete, syncEntityIndex } from '../services/ai/ingest';
 
 const COMPLETED_BOARD_MESSAGE = 'This board is completed and read-only. Reopen it to make changes.';
 
@@ -103,6 +104,7 @@ export const createTaskForUser = async (data: any, user: any) => {
     try {
         const tenantId = getTenantId(user);
         emitTaskCreated(tenantId, populated);
+        syncEntityIndex(tenantId, 'task', task._id.toString());
     } catch {}
 
     return populated;
@@ -392,6 +394,7 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
         try {
             const tenantId = getTenantId(req.user!);
             emitTaskUpdated(tenantId, task);
+            syncEntityIndex(tenantId, 'task', (task as any)._id.toString());
         } catch {}
 
         res.json({ task });
@@ -502,6 +505,8 @@ export const deleteTask = async (req: AuthRequest, res: Response): Promise<void>
             emitTaskDeleted(tenantId, task._id.toString());
         } catch {}
 
+        const tenantId = getTenantId(req.user!);
+        syncEntityDelete(tenantId, 'task', (req.params.id as string));
         res.json({ message: 'Task deleted successfully' });
     } catch (error: any) {
         res.status(500).json({ message: error.message });

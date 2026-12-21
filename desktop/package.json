@@ -1,6 +1,6 @@
 {
   "name": "flowdesk-desktop",
-  "version": "6.2.0",
+  "version": "6.3.0",
   "description": "FlowDesk Desktop",
   "main": "dist/main.js",
   "author": "FlowDesk",

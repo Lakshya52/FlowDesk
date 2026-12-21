@@ -8,6 +8,7 @@ import Partner from "../models/Partner";
 import Database from "../models/Database";
 import Tenant from "../models/Tenant";
 import { AuthRequest } from "../middlewares/auth";
+import { syncEntityDelete, syncEntityIndex } from "../services/ai/ingest";
 import { uploadToGridFS } from "../utils/gridfs";
 import {
     emitFieldVisitCheckedIn,
@@ -77,6 +78,7 @@ export const createFieldVisit = async (req: AuthRequest, res: Response): Promise
         });
 
         emitFieldVisitCreated(tenantId, visit);
+        syncEntityIndex(getTenantId((req as any).user), "field_visit", visit._id.toString());
         res.status(201).json({ success: true, visit });
     } catch (error: any) {
         res.status(500).json({ message: error.message });

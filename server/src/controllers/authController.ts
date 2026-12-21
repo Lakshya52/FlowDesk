@@ -357,7 +357,7 @@ export const getUsers = async (
 	try {
 		const userRole = req.user!.role;
 		const userId = req.user!._id;
-		const tenantId = req.user!.tenantId;
+		const tenantId = (req.user!.tenantId as any)?._id || req.user!.tenantId;
 		const { all } = req.query;
 
 		let query: any = { tenantId };
@@ -458,8 +458,14 @@ export const deleteUser = async (
 ): Promise<void> => {
 	try {
 		const { id } = req.params;
-		const user = await User.findByIdAndUpdate(
-			id,
+		if (id === req.user!._id.toString()) {
+			res.status(400).json({ message: "You cannot deactivate your own account" });
+			return;
+		}
+
+		const tenantId = (req.user!.tenantId as any)?._id || req.user!.tenantId;
+		const user = await User.findOneAndUpdate(
+			{ _id: id, tenantId },
 			{ isActive: false },
 			{ returnDocument: "after" },
 		);
@@ -479,8 +485,9 @@ export const activateUser = async (
 ): Promise<void> => {
 	try {
 		const { id } = req.params;
-		const user = await User.findByIdAndUpdate(
-			id,
+		const tenantId = (req.user!.tenantId as any)?._id || req.user!.tenantId;
+		const user = await User.findOneAndUpdate(
+			{ _id: id, tenantId },
 			{ isActive: true },
 			{ returnDocument: "after" },
 		);
@@ -508,7 +515,8 @@ export const permanentDeleteUser = async (
 			return;
 		}
 
-		const user = await User.findByIdAndDelete(id);
+		const tenantId = (req.user!.tenantId as any)?._id || req.user!.tenantId;
+		const user = await User.findOneAndDelete({ _id: id, tenantId });
 		if (!user) {
 			res.status(404).json({ message: "User not found" });
 			return;
@@ -537,7 +545,8 @@ export const uploadAvatar = async (
 			return;
 		}
 
-		const user = await User.findById(req.params.id);
+		const tenantId = (req.user!.tenantId as any)?._id || req.user!.tenantId;
+		const user = await User.findOne({ _id: req.params.id, tenantId });
 		if (!user) {
 			res.status(404).json({ message: "User not found" });
 			return;
@@ -578,7 +587,8 @@ export const removeAvatar = async (
 			return;
 		}
 
-		const user = await User.findById(req.params.id);
+		const tenantId = (req.user!.tenantId as any)?._id || req.user!.tenantId;
+		const user = await User.findOne({ _id: req.params.id, tenantId });
 		if (!user) {
 			res.status(404).json({ message: "User not found" });
 			return;
@@ -758,7 +768,8 @@ export const createUser = async (req: AuthRequest, res: Response): Promise<void>
             return;
         }
 
-        const existingUser = await User.findOne({ email, tenantId: req.user!.tenantId });
+        const tenantId = (req.user!.tenantId as any)?._id || req.user!.tenantId;
+        const existingUser = await User.findOne({ email, tenantId });
         if (existingUser) {
             res.status(400).json({ message: 'User with this email already exists' });
             return;
@@ -769,7 +780,7 @@ export const createUser = async (req: AuthRequest, res: Response): Promise<void>
             email,
             password,
             role: role || 'member',
-            tenantId: req.user!.tenantId,
+            tenantId,
             permissions: permissions || undefined, // falls back to schema default (all tabs)
         });
 

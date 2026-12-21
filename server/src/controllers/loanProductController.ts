@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import LoanProduct from '../models/LoanProduct';
 import CaseFile from '../models/CaseFile';
 import { AuthRequest } from '../middlewares/auth';
+import { syncEntityDelete, syncEntityIndex } from '../services/ai/ingest';
 import {
     emitLoanProductCreated,
     emitLoanProductUpdated,

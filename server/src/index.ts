@@ -17,9 +17,13 @@ if (!process.env.JWT_SECRET) {
 import { Server } from "socket.io";
 import http from "http";
 import dns from "node:dns";
+import jwt from "jsonwebtoken";
 
-import { authenticate } from "./middlewares/auth";
 import User from "./models/User";
+import Conversation from "./models/Conversation";
+import Message from "./models/Message";
+import Assignment from "./models/Assignment";
+import { resolveTokenIdentity } from "./utils/token";
 
 // Force DNS to resolve IPv4 first to avoid Atlas connection issues on Windows
 dns.setDefaultResultOrder("ipv4first");
@@ -71,19 +75,17 @@ const clientUrls = [
   "https://flowdesk.raksco.in",
 ].filter(Boolean) as string[];
 
+const isAllowedOrigin = (origin?: string): boolean => {
+  if (!origin) return true;
+  if (origin.startsWith("http://localhost:")) return true;
+  if (origin.startsWith("file://")) return true;
+  return clientUrls.includes(origin);
+};
+
 const io = new Server(server, {
   cors: {
     origin: (origin, callback) => {
-      if (
-        !origin ||
-        origin.startsWith("http://localhost:") ||
-        origin.startsWith("file://") ||
-        clientUrls.includes(origin)
-      ) {
-        callback(null, true);
-      } else {
-        callback(null, false);
-      }
+      callback(null, isAllowedOrigin(origin));
     },
     credentials: true,
   },
@@ -122,11 +124,7 @@ app.use(
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || clientUrls.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(null, false);
-      }
+      callback(null, isAllowedOrigin(origin));
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
@@ -289,18 +287,15 @@ io.use(async (socket, next) => {
     if (!token) {
       return next(new Error("Authentication required"));
     }
-    const jwt = await import("jsonwebtoken");
-    const decoded = jwt.default.verify(
+    const decoded = jwt.verify(
       token as string,
       process.env.JWT_SECRET!,
     ) as { sub?: string; userId?: string; tenantId?: string };
-    const { resolveTokenIdentity } = await import("./utils/token");
     const identity = resolveTokenIdentity(decoded);
     if (!identity) {
       return next(new Error("Invalid token"));
     }
     // Load role + active state so room guards and presence are trustworthy
-    const User = (await import("./models/User")).default;
     const user = await User.findById(identity.userId).select("role isActive").lean();
     if (!user || !(user as any).isActive) {
       return next(new Error("User not found or inactive"));
@@ -318,9 +313,8 @@ io.use(async (socket, next) => {
 async function isConversationParticipant(conversationId: string, userId: string): Promise<boolean> {
   if (!conversationId || !/^[0-9a-f]{24}$/i.test(String(conversationId))) return false;
   try {
-    const Conversation = (await import("./models/Conversation")).default;
     const conv = await Conversation.findById(conversationId).select("participants").lean();
-    return !!conv && (conv.participants as any[]).some((p) => p.toString() === String(userId));
+    return !!conv && (conv.participants as any[]).some((p: any) => p.toString() === String(userId));
   } catch {
     return false;
   }
@@ -330,12 +324,11 @@ async function isAssignmentMember(assignmentId: string, userId: string, role: st
   if (!assignmentId || !/^[0-9a-f]{24}$/i.test(String(assignmentId))) return false;
   if (role === "admin") return true;
   try {
-    const Assignment = (await import("./models/Assignment")).default;
     const a = await Assignment.findById(assignmentId).select("team createdBy").lean();
     if (!a) return false;
     return (
       (a.createdBy as any)?.toString() === String(userId) ||
-      ((a.team as any[]) || []).some((t) => t.toString() === String(userId))
+      ((a.team as any[]) || []).some((t: any) => t.toString() === String(userId))
     );
   } catch {
     return false;
@@ -347,28 +340,31 @@ async function isAssignmentMember(assignmentId: string, userId: string, role: st
 // currently viewing those conversations so their ticks flip to double-gray.
 async function markDeliveredForUser(userId: string) {
   try {
-    const Conversation = (await import("./models/Conversation")).default;
-    const Message = (await import("./models/Message")).default;
     const convs = await Conversation.find({ participants: userId })
       .select("_id")
       .lean();
+    if (convs.length === 0) return;
+
     const deliveredAt = new Date();
+    const convIds = convs.map((c: any) => c._id);
+
+    // Batch: mark undelivered messages across all user's conversations in one update.
+    await Message.updateMany(
+      {
+        conversation: { $in: convIds },
+        sender: { $ne: userId },
+        "deliveredTo.user": { $ne: userId },
+      },
+      { $push: { deliveredTo: { user: userId, deliveredAt } } },
+    );
+
+    // Notify conversation rooms; clients reconcile by deliveredTo payload/state.
     for (const c of convs) {
-      const res = await Message.updateMany(
-        {
-          conversation: c._id,
-          sender: { $ne: userId },
-          "deliveredTo.user": { $ne: userId },
-        },
-        { $push: { deliveredTo: { user: userId, deliveredAt } } },
-      );
-      if (res.modifiedCount > 0) {
-        io.to(`conversation_${c._id}`).emit("messages_delivered", {
-          conversationId: c._id.toString(),
-          deliveredToUserId: userId.toString(),
-          deliveredAt: deliveredAt.toISOString(),
-        });
-      }
+      io.to(`conversation_${c._id}`).emit("messages_delivered", {
+        conversationId: c._id.toString(),
+        deliveredToUserId: userId.toString(),
+        deliveredAt: deliveredAt.toISOString(),
+      });
     }
   } catch (err) {
     console.error("markDeliveredForUser error:", err);
@@ -420,18 +416,21 @@ io.on("connection", (socket) => {
   });
 
   socket.on("typing", ({ assignmentId, userName }) => {
+    if (typeof assignmentId !== "string" || !socket.rooms.has(`assignment_${assignmentId}`)) return;
     socket
       .to(`assignment_${assignmentId}`)
       .emit("user_typing", { userName, userId: socket.id });
   });
 
   socket.on("stop_typing", ({ assignmentId }) => {
+    if (typeof assignmentId !== "string" || !socket.rooms.has(`assignment_${assignmentId}`)) return;
     socket
       .to(`assignment_${assignmentId}`)
       .emit("user_stop_typing", { userId: socket.id });
   });
 
   socket.on("chat_typing", ({ conversationId, userName }) => {
+    if (typeof conversationId !== "string" || !socket.rooms.has(`conversation_${conversationId}`)) return;
     socket.to(`conversation_${conversationId}`).emit("user_chat_typing", {
       conversationId,
       userName,
@@ -440,6 +439,7 @@ io.on("connection", (socket) => {
   });
 
   socket.on("chat_stop_typing", ({ conversationId }) => {
+    if (typeof conversationId !== "string" || !socket.rooms.has(`conversation_${conversationId}`)) return;
     socket.to(`conversation_${conversationId}`).emit("user_chat_stop_typing", {
       conversationId,
       userId: socket.data.userId,
@@ -452,7 +452,7 @@ io.on("connection", (socket) => {
       // it actually belongs to
       if (!readerId || readerId !== socket.data.userId) return;
       if (!(await isConversationParticipant(conversationId, socket.data.userId!))) return;
-      const Message = (await import("./models/Message")).default;
+
       const readAt = new Date();
       await Message.updateMany(
         {
@@ -495,7 +495,7 @@ io.on("connection", (socket) => {
         // conversations it actually belongs to.
         if (!deliveredToUserId || deliveredToUserId !== socket.data.userId) return;
         if (!(await isConversationParticipant(conversationId, socket.data.userId!))) return;
-        const Message = (await import("./models/Message")).default;
+  
         const deliveredAt = new Date();
         await Message.updateMany(
           {
@@ -526,7 +526,7 @@ io.on("connection", (socket) => {
       if (typeof conversationId !== "string" || !/^[0-9a-f]{24}$/i.test(conversationId)) return;
       if (!(await isConversationParticipant(conversationId, socket.data.userId!))) return;
       try {
-        const Conversation = (await import("./models/Conversation")).default;
+
         const conv = await Conversation.findById(conversationId)
           .select("participants")
           .lean();
@@ -625,6 +625,8 @@ const startServer = async () => {
   }
 };
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
 
 export default app;

@@ -4,6 +4,8 @@ import Partner from '../models/Partner';
 import Lead from '../models/Lead';
 import ActivityLog, { EntityType } from '../models/ActivityLog';
 import { AuthRequest } from '../middlewares/auth';
+import { getTenantId } from '../utils/tenant';
+import { syncEntityDelete, syncEntityIndex } from '../services/ai/ingest';
 import XLSX from 'xlsx';
 import { uploadToGridFS, deleteFromGridFS } from '../utils/gridfs';
 import { emitPartnerCreated, emitPartnerUpdated, emitPartnerDeleted } from '../services/crmSocketService';

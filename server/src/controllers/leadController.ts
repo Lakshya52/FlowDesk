@@ -7,6 +7,7 @@ import LoanProduct from "../models/LoanProduct";
 import ActivityLog, { EntityType } from "../models/ActivityLog";
 import CaseFile from "../models/CaseFile";
 import { AuthRequest } from "../middlewares/auth";
+import { syncEntityDelete, syncEntityIndex } from "../services/ai/ingest";
 import XLSX from "xlsx";
 import { emitLeadCreated, emitLeadUpdated, emitLeadDeleted, emitCaseFileDeleted } from "../services/crmSocketService";
 import { ensureCaseFileForLead, syncCaseFileForLeadStatus } from "../services/caseFileService";
@@ -194,7 +195,7 @@ export const getLead = async (
 	res: Response,
 ): Promise<void> => {
 	try {
-		const lead = await Lead.findById(req.params.id)
+		const lead = await Lead.findOne({ _id: req.params.id, tenantId: (req.user as any).tenantId?._id || (req.user as any).tenantId })
 			.populate("databaseId", "name")
 			.populate("partnerId", "companyName personName partnerType")
 			.populate("productId", "name")
@@ -328,6 +329,7 @@ export const createLead = async (
 			}
 		}
 
+		if (populated?._id) syncEntityIndex(getTenantId((req as any).user), "lead", populated._id.toString());
 		res.status(201).json({ success: true, lead: populated });
 	} catch (error: any) {
 		res.status(400).json({ success: false, message: error.message });
@@ -482,7 +484,7 @@ export const updateLead = async (
 	res: Response,
 ): Promise<void> => {
 	try {
-		const lead = await Lead.findById(req.params.id);
+		const lead = await Lead.findOne({ _id: req.params.id, tenantId: (req.user as any).tenantId?._id || (req.user as any).tenantId });
 
 		if (!lead) {
 			res.status(404).json({ success: false, message: "Lead not found" });
@@ -653,7 +655,7 @@ export const addNote = async (
 			return;
 		}
 
-		const lead = await Lead.findById(req.params.id);
+		const lead = await Lead.findOne({ _id: req.params.id, tenantId: (req.user as any).tenantId?._id || (req.user as any).tenantId });
 
 		if (!lead) {
 			res.status(404).json({ success: false, message: "Lead not found" });
@@ -712,7 +714,7 @@ export const updateNote = async (
 			return;
 		}
 
-		const lead = await Lead.findById(req.params.id);
+		const lead = await Lead.findOne({ _id: req.params.id, tenantId: (req.user as any).tenantId?._id || (req.user as any).tenantId });
 
 		if (!lead) {
 			res.status(404).json({ success: false, message: "Lead not found" });
@@ -773,7 +775,7 @@ export const deleteNote = async (
 	res: Response,
 ): Promise<void> => {
 	try {
-		const lead = await Lead.findById(req.params.id);
+		const lead = await Lead.findOne({ _id: req.params.id, tenantId: (req.user as any).tenantId?._id || (req.user as any).tenantId });
 
 		if (!lead) {
 			res.status(404).json({ success: false, message: "Lead not found" });
@@ -831,7 +833,7 @@ export const recordCall = async (
 	res: Response,
 ): Promise<void> => {
 	try {
-		const lead = await Lead.findById(req.params.id);
+		const lead = await Lead.findOne({ _id: req.params.id, tenantId: (req.user as any).tenantId?._id || (req.user as any).tenantId });
 
 		if (!lead) {
 			res.status(404).json({ success: false, message: "Lead not found" });
@@ -899,7 +901,7 @@ export const deleteLead = async (
 	res: Response,
 ): Promise<void> => {
 	try {
-		const lead = await Lead.findByIdAndDelete(req.params.id);
+		const lead = await Lead.findOneAndDelete({ _id: req.params.id, tenantId: (req.user as any).tenantId?._id || (req.user as any).tenantId });
 
 		if (!lead) {
 			res.status(404).json({ success: false, message: "Lead not found" });
@@ -936,6 +938,7 @@ export const deleteLead = async (
 			},
 		});
 
+		syncEntityDelete(getTenantId((req as any).user), "lead", String(req.params.id));
 		res.json({ success: true, message: "Lead deleted successfully" });
 	} catch (error: any) {
 		res.status(500).json({ success: false, message: error.message });
@@ -1979,7 +1982,7 @@ export const updateMeetingStatus = async (
 			return;
 		}
 
-		const lead = await Lead.findById(req.params.id);
+		const lead = await Lead.findOne({ _id: req.params.id, tenantId: (req.user as any).tenantId?._id || (req.user as any).tenantId });
 		if (!lead) {
 			res.status(404).json({ success: false, message: "Lead not found" });
 			return;

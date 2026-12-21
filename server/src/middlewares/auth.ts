@@ -41,9 +41,10 @@ export const authenticate = async (
 			return;
 		}
 
-		// If tenantId was deleted from DB, fall back to the JWT value
-		if (!user.tenantId && identity.tenantId) {
-			(user as any).tenantId = { _id: identity.tenantId };
+		// Fail closed: a user without a tenant context is not a valid authenticated principal.
+		if (!user.tenantId) {
+			res.status(401).json({ message: "Invalid or expired token" });
+			return;
 		}
 
 		req.user = user;

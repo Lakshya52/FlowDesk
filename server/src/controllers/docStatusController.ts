@@ -2,6 +2,7 @@ import { Response } from 'express';
 import DocStatus, { DEFAULT_DOC_STATUSES } from '../models/DocStatus';
 import CaseFile from '../models/CaseFile';
 import { AuthRequest } from '../middlewares/auth';
+import { syncEntityDelete, syncEntityIndex } from '../services/ai/ingest';
 import { emitDocStatusChanged } from '../services/crmSocketService';
 
 const getTenantId = (user: any): string =>

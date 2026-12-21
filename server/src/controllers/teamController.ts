@@ -2,6 +2,7 @@ import { Response } from 'express';
 import Team from '../models/Team';
 import ActivityLog, { EntityType } from '../models/ActivityLog';
 import { AuthRequest } from '../middlewares/auth';
+import { syncEntityDelete, syncEntityIndex } from '../services/ai/ingest';
 import { getTenantId } from '../utils/tenant';
 
 export const createTeam = async (req: AuthRequest, res: Response): Promise<void> => {

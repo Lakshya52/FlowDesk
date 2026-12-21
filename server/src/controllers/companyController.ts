@@ -8,6 +8,7 @@ import multer from 'multer';
 import { sendGenericEmail } from '../services/emailService';
 import ActivityLog, { EntityType } from '../models/ActivityLog';
 import { AuthRequest } from '../middlewares/auth';
+import { syncEntityDelete, syncEntityIndex } from '../services/ai/ingest';
 import { getTenantId } from '../utils/tenant';
 
 const upload = multer({ storage: multer.memoryStorage() });
@@ -52,6 +53,7 @@ export const createCompany = async (req: AuthRequest, res: Response) => {
             metadata: { name: company.name },
         });
 
+        syncEntityIndex(getTenantId((req as any).user), 'company', company._id.toString());
         res.status(201).json({ success: true, company });
     } catch (error: any) {
         res.status(400).json({ success: false, message: error.message });
@@ -169,6 +171,7 @@ export const updateCompany = async (req: AuthRequest, res: Response) => {
             },
         });
 
+        syncEntityIndex(getTenantId((req as any).user), 'company', company._id.toString());
         res.json({ success: true, company });
     } catch (error: any) {
         res.status(400).json({ success: false, message: error.message });
@@ -191,12 +194,12 @@ export const deleteCompany = async (req: AuthRequest, res: Response) => {
         // Recursively delete child companies within the same tenant
         const childCompanies = await Company.find({ parentCompanyId: req.params.id, tenantId });
         for (const child of childCompanies) {
-            await Company.findByIdAndDelete(child._id);
+            await Company.findOneAndDelete({ _id: child._id, tenantId });
             await Contact.deleteMany({ companyId: child._id, tenantId });
             // Recursively delete deeper levels
             const deeperChildren = await Company.find({ parentCompanyId: child._id, tenantId });
             for (const grandchild of deeperChildren) {
-                await Company.findByIdAndDelete(grandchild._id);
+                await Company.findOneAndDelete({ _id: grandchild._id, tenantId });
                 await Contact.deleteMany({ companyId: grandchild._id, tenantId });
             }
         }
@@ -209,6 +212,7 @@ export const deleteCompany = async (req: AuthRequest, res: Response) => {
             metadata: { name: company.name },
         });
 
+        syncEntityDelete(getTenantId((req as any).user), 'company', String(req.params.id));
         res.json({ success: true, message: 'Company deleted successfully' });
     } catch (error: any) {
         res.status(500).json({ success: false, message: error.message });

@@ -3,6 +3,7 @@ import Board from '../models/Board';
 import Task from '../models/Task';
 import User from '../models/User';
 import { AuthRequest } from '../middlewares/auth';
+import { syncEntityDelete, syncEntityIndex } from '../services/ai/ingest';
 import { getTenantUserIds, getTenantId } from '../utils/tenant';
 import { createNotification } from '../services/notificationService';
 import { NotificationType } from '../models/Notification';
@@ -150,6 +151,7 @@ export const createBoard = async (req: AuthRequest, res: Response): Promise<void
         try {
             const tenantId = getTenantId(req.user!);
             emitBoardCreated(tenantId, populated);
+            syncEntityIndex(tenantId, 'board', board._id.toString());
         } catch {}
 
         res.status(201).json({ board: populated });
@@ -235,6 +237,7 @@ export const getBoard = async (req: AuthRequest, res: Response): Promise<void> =
             }
         }
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (board as any)?._id?.toString?.() || String(req.params.id));
         res.json({ board });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -273,6 +276,7 @@ export const updateBoard = async (req: AuthRequest, res: Response): Promise<void
             emitBoardUpdated(tenantId, populated);
         } catch {}
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (populated as any)?._id?.toString?.() || (board as any)?._id?.toString?.());
         res.json({ board: populated });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -301,6 +305,7 @@ export const deleteBoard = async (req: AuthRequest, res: Response): Promise<void
         try {
             const tenantId = getTenantId(req.user!);
             emitBoardDeleted(tenantId, board._id.toString());
+            syncEntityDelete(tenantId, 'board', board._id.toString());
         } catch {}
 
         res.json({ message: 'Board deleted successfully' });
@@ -341,6 +346,7 @@ export const updateColumns = async (req: AuthRequest, res: Response): Promise<vo
 
         await board.save();
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (board as any)?._id?.toString?.() || String(req.params.id));
         res.json({ board });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -393,6 +399,7 @@ export const addColumn = async (req: AuthRequest, res: Response): Promise<void> 
             emitBoardUpdated(tenantId, board);
         } catch {}
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (board as any)?._id?.toString?.() || String(req.params.id));
         res.json({ board });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -455,6 +462,7 @@ export const renameColumn = async (req: AuthRequest, res: Response): Promise<voi
             }
         } catch {}
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (board as any)?._id?.toString?.() || String(req.params.id));
         res.json({ board });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -505,6 +513,7 @@ export const deleteColumn = async (req: AuthRequest, res: Response): Promise<voi
             emitBoardUpdated(tenantId, board);
         } catch {}
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (board as any)?._id?.toString?.() || String(req.params.id));
         res.json({ board });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -549,6 +558,7 @@ export const reorderColumns = async (req: AuthRequest, res: Response): Promise<v
             emitBoardUpdated(tenantId, board);
         } catch {}
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (board as any)?._id?.toString?.() || String(req.params.id));
         res.json({ board });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -646,6 +656,7 @@ export const handleRequest = async (req: AuthRequest, res: Response): Promise<vo
             .populate('members', 'name email avatar')
             .populate('requests.user', 'name email avatar');
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (populated as any)?._id?.toString?.() || (board as any)?._id?.toString?.());
         res.json({ board: populated });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -683,6 +694,7 @@ export const removeMember = async (req: AuthRequest, res: Response): Promise<voi
             .populate('createdBy', 'name email avatar')
             .populate('members', 'name email avatar');
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (populated as any)?._id?.toString?.() || (board as any)?._id?.toString?.());
         res.json({ board: populated });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -730,6 +742,7 @@ export const addMember = async (req: AuthRequest, res: Response): Promise<void> 
             .populate('createdBy', 'name email avatar')
             .populate('members', 'name email avatar');
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (populated as any)?._id?.toString?.() || (board as any)?._id?.toString?.());
         res.json({ board: populated });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -801,6 +814,7 @@ export const inviteToBoard = async (req: AuthRequest, res: Response): Promise<vo
             .populate('invitations.user', 'name email avatar')
             .populate('invitations.invitedBy', 'name email avatar');
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (populated as any)?._id?.toString?.() || (board as any)?._id?.toString?.());
         res.json({ board: populated });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -865,6 +879,7 @@ export const handleInvitation = async (req: AuthRequest, res: Response): Promise
             .populate('invitations.user', 'name email avatar')
             .populate('invitations.invitedBy', 'name email avatar');
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (populated as any)?._id?.toString?.() || (board as any)?._id?.toString?.());
         res.json({ board: populated });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -953,6 +968,7 @@ export const completeBoard = async (req: AuthRequest, res: Response): Promise<vo
             emitBoardUpdated(tenantId, populated);
         } catch {}
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (populated as any)?._id?.toString?.() || (board as any)?._id?.toString?.());
         res.json({ board: populated });
     } catch (error: any) {
         res.status(500).json({ message: error.message });
@@ -992,6 +1008,7 @@ export const reopenBoard = async (req: AuthRequest, res: Response): Promise<void
             emitBoardUpdated(tenantId, populated);
         } catch {}
 
+        syncEntityIndex(getTenantId(req.user!), 'board', (populated as any)?._id?.toString?.() || (board as any)?._id?.toString?.());
         res.json({ board: populated });
     } catch (error: any) {
         res.status(500).json({ message: error.message });

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Indexing pipeline: workspace records + uploaded documents -> embeddings ->
  * MongoDB Atlas Vector Search (ai_vector_documents collection).
  */
@@ -187,6 +187,118 @@ type Indexable = {
     metadata: Record<string, unknown>;
 };
 
+const taskText = (task: any): Indexable => ({
+    source: 'task',
+    refId: id(task._id),
+    title: task.title || 'Untitled task',
+    text: [
+        label('Task', task.title),
+        label('Description', task.description),
+        label('Status', task.status),
+        label('Priority', task.priority),
+        label('Assignee', task.assignedTo?.name),
+        label('Due', isoDate(task.dueDate)),
+        label('Project', task.assignment?.title),
+        label('Sprint board', task.board?.title),
+    ].filter(Boolean).join('\n'),
+    metadata: { status: task.status, priority: task.priority },
+});
+
+const projectText = (project: any): Indexable => ({
+    source: 'project',
+    refId: id(project._id),
+    title: project.title || 'Untitled project',
+    text: [
+        label('Project', project.title),
+        label('Client', project.clientName),
+        label('Description', project.description),
+        label('Status', project.status),
+        label('Priority', project.priority),
+        label('Team', (project.team || []).map((member: any) => member?.name || '').filter(Boolean).join(', ')),
+        label('Due', isoDate(project.dueDate)),
+    ].filter(Boolean).join('\n'),
+    metadata: { status: project.status, priority: project.priority },
+});
+
+const boardText = (board: any): Indexable => ({
+    source: 'board',
+    refId: id(board._id),
+    title: board.title || 'Untitled board',
+    text: [
+        label('Sprint board', board.title),
+        label('Description', board.description),
+        label('Status', board.status),
+        label('Columns', (board.columns || []).map((column: any) => column.label).join(', ')),
+    ].filter(Boolean).join('\n'),
+    metadata: { status: board.status },
+});
+
+const leadText = (lead: any): Indexable => ({
+    source: 'lead', refId: id(lead._id), title: lead.name || 'Untitled lead',
+    text: [
+        label('Lead', lead.name), label('Designation', lead.designation), label('Company', lead.companyName),
+        label('Email', lead.email), label('Phone', lead.phone), label('City', lead.city),
+        label('Status', lead.status), label('Priority', lead.priority), label('Source', lead.source),
+        label('Product', lead.product), label('Next follow-up', isoDate(lead.nextFollowupAt)),
+        label('Notes', (lead.notes || []).map((note: any) => note.text).join('; ')),
+    ].filter(Boolean).join('\n'),
+    metadata: { status: lead.status },
+});
+
+const companyText = (company: any): Indexable => ({
+    source: 'company', refId: id(company._id), title: company.name || 'Untitled company',
+    text: [label('Company', company.name), label('Industry', company.industry), label('Description', company.description), label('Website', company.website), label('Email', company.email), label('Phone', company.phone), label('Status', company.status), label('City', company.address?.city)].filter(Boolean).join('\n'),
+    metadata: { status: company.status },
+});
+
+const contactText = (contact: any): Indexable => ({
+    source: 'contact', refId: id(contact._id), title: contact.name || 'Untitled contact',
+    text: [label('Contact', contact.name), label('Company', contact.companyId?.name), label('Email', contact.email), label('Phone', contact.phone), label('Position', contact.position), label('Department', contact.department), label('Primary contact', contact.isPrimary ? 'yes' : 'no'), label('Notes', contact.notes)].filter(Boolean).join('\n'),
+    metadata: {},
+});
+
+const partnerText = (partner: any): Indexable => ({
+    source: 'partner', refId: id(partner._id), title: partner.companyName || partner.personName || partner.name || 'Partner',
+    text: [label('Partner', partner.companyName || partner.name || partner.personName), label('Contact person', partner.personName), label('Type', partner.partnerType), label('Email', partner.email), label('Phone', partner.phone), label('Purpose', partner.purpose), label('Description', partner.description), label('Agreement signed', partner.agreementSigned ? 'yes' : 'no')].filter(Boolean).join('\n'),
+    metadata: {},
+});
+
+const databaseText = (database: any): Indexable => ({
+    source: 'note', refId: `database:${id(database._id)}`, title: database.name || 'Untitled database',
+    text: [label('CRM database', database.name), label('Purpose', database.purpose), label('Description', database.description)].filter(Boolean).join('\n'),
+    metadata: { entity: 'database' },
+});
+
+const fieldVisitText = (visit: any): Indexable => ({
+    source: 'field_visit', refId: id(visit._id), title: visit.clientName || 'Field visit',
+    text: [label('Field visit', visit.clientName || 'Visit'), label('Client type', visit.clientType), label('Scheduled', [isoDate(visit.scheduledDate), visit.scheduledTime].filter(Boolean).join(' ')), label('Status', visit.status), label('Outcome', visit.outcome), label('Meeting notes', visit.meetingNotes), label('Remarks', visit.remarks), label('Follow-up', isoDate(visit.followUpDate))].filter(Boolean).join('\n'),
+    metadata: { status: visit.status },
+});
+
+const caseFileText = (caseFile: any): Indexable => ({
+    source: 'case_file', refId: id(caseFile._id), title: caseFile.leadName || caseFile.companyName || 'Case file',
+    text: [label('Case file', caseFile.leadName || caseFile.companyName || 'Case file'), label('Lead', caseFile.leadName), label('Company', caseFile.companyName), label('Phone', caseFile.phone), label('Status', caseFile.status), label('Amount', caseFile.amount ? `${caseFile.amount} ${caseFile.amountUnit || ''}`.trim() : ''), label('Clarifications', (caseFile.clarifications || []).map((note: any) => note.text).join('; '))].filter(Boolean).join('\n'),
+    metadata: { status: caseFile.status },
+});
+
+const loanProductText = (product: any): Indexable => ({
+    source: 'loan_product', refId: id(product._id), title: product.name || 'Loan product',
+    text: [label('Loan product', product.name), label('Description', product.description), label('Active', product.isActive ? 'yes' : 'no'), label('Required documents', (product.docs || []).map((doc: any) => doc.name).join(', '))].filter(Boolean).join('\n'),
+    metadata: {},
+});
+
+const docStatusText = (status: any): Indexable => ({
+    source: 'note', refId: `docstatus:${id(status._id)}`, title: status.name || 'Document status',
+    text: [label('Document status', status.name), label('Resolved', status.isResolved ? 'yes' : 'no'), label('Active', status.isActive ? 'yes' : 'no')].filter(Boolean).join('\n'),
+    metadata: { entity: 'doc_status' },
+});
+
+const teamText = (team: any): Indexable => ({
+    source: 'team', refId: id(team._id), title: team.name || 'Team',
+    text: [label('Team', team.name), label('Description', team.description), label('Members', (team.members || []).length)].filter(Boolean).join('\n'),
+    metadata: {},
+});
+
 /** Collect all records the signed-in user is allowed to see, as plain text. */
 const collectWorkspace = async (user: any): Promise<Indexable[]> => {
     const { tenantId, projectFilter, boardFilter, taskFilter } = await workspaceFilters(user);
@@ -211,134 +323,21 @@ const collectWorkspace = async (user: any): Promise<Indexable[]> => {
         Team.find({ tenantId }).sort({ updatedAt: -1 }).lean(),
     ]);
 
-    const rows: Indexable[] = [];
-    const push = (source: VectorSource, refId: string, title: string, text: string, metadata: Record<string, unknown>) => {
-        rows.push({ source, refId, title, text: text.slice(0, MAX_TEXT_LENGTH), metadata });
-    };
-
-    tasks.forEach((task: any) => push('task', id(task._id), task.title, [
-        label('Task', task.title),
-        label('Description', task.description),
-        label('Status', task.status),
-        label('Priority', task.priority),
-        label('Assignee', task.assignedTo?.name),
-        label('Due', isoDate(task.dueDate)),
-        label('Project', task.assignment?.title),
-        label('Sprint board', task.board?.title),
-    ].filter(Boolean).join('\n'), { status: task.status, priority: task.priority }));
-
-    projects.forEach((project: any) => push('project', id(project._id), project.title, [
-        label('Project', project.title),
-        label('Client', project.clientName),
-        label('Description', project.description),
-        label('Status', project.status),
-        label('Priority', project.priority),
-        label('Team', (project.team || []).map((member: any) => member?.name || '').filter(Boolean).join(', ')),
-        label('Due', isoDate(project.dueDate)),
-    ].filter(Boolean).join('\n'), { status: project.status }));
-
-    boards.forEach((board: any) => push('board', id(board._id), board.title, [
-        label('Sprint board', board.title),
-        label('Description', board.description),
-        label('Status', board.status),
-        label('Columns', (board.columns || []).map((column: any) => column.label).join(', ')),
-    ].filter(Boolean).join('\n'), { status: board.status }));
-
-    leads.forEach((lead: any) => push('lead', id(lead._id), lead.name, [
-        label('Lead', lead.name),
-        label('Designation', lead.designation),
-        label('Company', lead.companyName),
-        label('Email', lead.email),
-        label('Phone', lead.phone),
-        label('City', lead.city),
-        label('Status', lead.status),
-        label('Priority', lead.priority),
-        label('Source', lead.source),
-        label('Product', lead.product),
-        label('Next follow-up', isoDate(lead.nextFollowupAt)),
-        label('Notes', (lead.notes || []).map((note: any) => note.text).join('; ')),
-    ].filter(Boolean).join('\n'), { status: lead.status }));
-
-    companies.forEach((company: any) => push('company', id(company._id), company.name, [
-        label('Company', company.name),
-        label('Industry', company.industry),
-        label('Description', company.description),
-        label('Website', company.website),
-        label('Email', company.email),
-        label('Phone', company.phone),
-        label('Status', company.status),
-        label('City', company.address?.city),
-    ].filter(Boolean).join('\n'), { status: company.status }));
-
-    partners.forEach((partner: any) => push('partner', id(partner._id), partner.companyName || partner.personName || partner.name || 'Partner', [
-        label('Partner', partner.companyName || partner.name || partner.personName),
-        label('Contact person', partner.personName),
-        label('Type', partner.partnerType),
-        label('Email', partner.email),
-        label('Phone', partner.phone),
-        label('Purpose', partner.purpose),
-        label('Description', partner.description),
-        label('Agreement signed', partner.agreementSigned ? 'yes' : 'no'),
-    ].filter(Boolean).join('\n'), {}));
-
-    databases.forEach((database: any) => push('note', `database:${id(database._id)}`, database.name, [
-        label('CRM database', database.name),
-        label('Purpose', database.purpose),
-        label('Description', database.description),
-    ].filter(Boolean).join('\n'), {}));
-
-    contacts.forEach((contact: any) => push('contact', id(contact._id), contact.name, [
-        label('Contact', contact.name),
-        label('Company', contact.companyId?.name),
-        label('Email', contact.email),
-        label('Phone', contact.phone),
-        label('Position', contact.position),
-        label('Department', contact.department),
-        label('Primary contact', contact.isPrimary ? 'yes' : 'no'),
-        label('Notes', contact.notes),
-    ].filter(Boolean).join('\n'), {}));
-
-    fieldVisits.forEach((visit: any) => push('field_visit', id(visit._id), visit.clientName || 'Field visit', [
-        label('Field visit', visit.clientName || 'Visit'),
-        label('Client type', visit.clientType),
-        label('Scheduled', [isoDate(visit.scheduledDate), visit.scheduledTime].filter(Boolean).join(' ')),
-        label('Status', visit.status),
-        label('Outcome', visit.outcome),
-        label('Meeting notes', visit.meetingNotes),
-        label('Remarks', visit.remarks),
-        label('Follow-up', isoDate(visit.followUpDate)),
-    ].filter(Boolean).join('\n'), { status: visit.status }));
-
-    caseFiles.forEach((caseFile: any) => push('case_file', id(caseFile._id), caseFile.leadName || caseFile.companyName || 'Case file', [
-        label('Case file', caseFile.leadName || caseFile.companyName || 'Case file'),
-        label('Lead', caseFile.leadName),
-        label('Company', caseFile.companyName),
-        label('Phone', caseFile.phone),
-        label('Status', caseFile.status),
-        label('Amount', caseFile.amount ? `${caseFile.amount} ${caseFile.amountUnit || ''}`.trim() : ''),
-        label('Clarifications', (caseFile.clarifications || []).map((note: any) => note.text).join('; ')),
-    ].filter(Boolean).join('\n'), { status: caseFile.status }));
-
-    loanProducts.forEach((product: any) => push('loan_product', id(product._id), product.name, [
-        label('Loan product', product.name),
-        label('Description', product.description),
-        label('Active', product.isActive ? 'yes' : 'no'),
-        label('Required documents', (product.docs || []).map((doc: any) => doc.name).join(', ')),
-    ].filter(Boolean).join('\n'), {}));
-
-    docStatuses.forEach((status: any) => push('note', `docstatus:${id(status._id)}`, status.name, [
-        label('Document status', status.name),
-        label('Resolved', status.isResolved ? 'yes' : 'no'),
-        label('Active', status.isActive ? 'yes' : 'no'),
-    ].filter(Boolean).join('\n'), {}));
-
-    teams.forEach((team: any) => push('team', id(team._id), team.name, [
-        label('Team', team.name),
-        label('Description', team.description),
-        label('Members', (team.members || []).length),
-    ].filter(Boolean).join('\n'), {}));
-
-    return rows;
+    return [
+        ...tasks.map(taskText),
+        ...projects.map(projectText),
+        ...boards.map(boardText),
+        ...leads.map(leadText),
+        ...companies.map(companyText),
+        ...contacts.map(contactText),
+        ...partners.map(partnerText),
+        ...databases.map(databaseText),
+        ...fieldVisits.map(fieldVisitText),
+        ...caseFiles.map(caseFileText),
+        ...loanProducts.map(loanProductText),
+        ...docStatuses.map(docStatusText),
+        ...teams.map(teamText),
+    ];
 };
 
 const embedRows = async (rows: Indexable[], tenantId: string): Promise<VectorInput[]> => {
@@ -366,7 +365,7 @@ const embedRows = async (rows: Indexable[], tenantId: string): Promise<VectorInp
  * - new or changed records are embedded and replaced
  * - unchanged records keep their existing vectors (no wasted embedding)
  * - deleted records have their vectors removed
- * Uploaded files are left alone — they are managed separately.
+ * Uploaded files are left alone - they are managed separately.
  */
 export const reindexWorkspace = async (user: any): Promise<{
     records: number;
@@ -488,6 +487,110 @@ export const indexRecord = async (
             embedding: vectors[index],
         })),
     );
+};
+
+type IndexEntity = 'task' | 'project' | 'board' | 'lead' | 'company' | 'contact' | 'partner' | 'database' | 'field_visit' | 'case_file' | 'loan_product' | 'doc_status' | 'team';
+
+const loadIndexable = async (entity: IndexEntity, refId: string, tenantId: string): Promise<Indexable | null> => {
+    switch (entity) {
+        case 'task': {
+            const task = await Task.findById(refId).populate('assignment', 'title').populate('board', 'title').populate('assignedTo', 'name').lean();
+            return task ? taskText(task) : null;
+        }
+        case 'project': {
+            const project = await Assignment.findById(refId).populate('team', 'name').lean();
+            return project ? projectText(project) : null;
+        }
+        case 'board': {
+            const board = await Board.findById(refId).lean();
+            return board ? boardText(board) : null;
+        }
+        case 'lead': {
+            const lead = await Lead.findOne({ _id: refId, tenantId }).lean();
+            return lead ? leadText(lead) : null;
+        }
+        case 'company': {
+            const company = await Company.findOne({ _id: refId, tenantId }).lean();
+            return company ? companyText(company) : null;
+        }
+        case 'contact': {
+            const contact = await Contact.findOne({ _id: refId, tenantId }).populate('companyId', 'name').lean();
+            return contact ? contactText(contact) : null;
+        }
+        case 'partner': {
+            const partner = await Partner.findOne({ _id: refId, tenantId }).lean();
+            return partner ? partnerText(partner) : null;
+        }
+        case 'database': {
+            const database = await Database.findOne({ _id: refId, tenantId }).lean();
+            return database ? databaseText(database) : null;
+        }
+        case 'field_visit': {
+            const visit = await FieldVisit.findOne({ _id: refId, tenantId }).lean();
+            return visit ? fieldVisitText(visit) : null;
+        }
+        case 'case_file': {
+            const caseFile = await CaseFile.findOne({ _id: refId, tenantId }).lean();
+            return caseFile ? caseFileText(caseFile) : null;
+        }
+        case 'loan_product': {
+            const product = await LoanProduct.findOne({ _id: refId, tenantId }).lean();
+            return product ? loanProductText(product) : null;
+        }
+        case 'doc_status': {
+            const status = await DocStatus.findOne({ _id: refId, tenantId }).lean();
+            return status ? docStatusText(status) : null;
+        }
+        case 'team': {
+            const team = await Team.findOne({ _id: refId, tenantId }).lean();
+            return team ? teamText(team) : null;
+        }
+    }
+};
+
+/** Load the full record and index its canonical text. Safe to call after CRUD. */
+export const indexEntity = async (tenantId: string, entity: IndexEntity, refId: string): Promise<void> => {
+    const row = await loadIndexable(entity, refId, tenantId);
+    if (!row) {
+        await deleteDocument(tenantId, rowSource(entity), rowRefId(entity, refId));
+        return;
+    }
+    await indexRecord(tenantId, row.source, row.refId, row.title, row.text, row.metadata);
+};
+
+const rowSource = (entity: IndexEntity): VectorSource => {
+    if (entity === 'database' || entity === 'doc_status') return 'note';
+    return entity;
+};
+const rowRefId = (entity: IndexEntity, refId: string): string => {
+    if (entity === 'database') return `database:${refId}`;
+    if (entity === 'doc_status') return `docstatus:${refId}`;
+    return refId;
+};
+
+/** Remove a record's vectors. For project/board deletes, also refresh affected task vectors. */
+export const deleteIndexedEntity = async (tenantId: string, entity: IndexEntity, refId: string): Promise<void> => {
+    await deleteDocument(tenantId, rowSource(entity), rowRefId(entity, refId));
+    if (entity === 'project' || entity === 'board') {
+        const filter = entity === 'project' ? { assignment: refId } : { board: refId };
+        const tasks = await Task.find(filter).select('_id').lean();
+        await Promise.all(tasks.map((task: any) => indexEntity(tenantId, 'task', task._id.toString()).catch(() => undefined)));
+    }
+};
+
+/** Fire-and-forget indexing with logging (for normal CRUD paths). */
+export const syncEntityIndex = (tenantId: string | undefined, entity: IndexEntity, refId: string): void => {
+    if (!tenantId || !refId) return;
+    void indexEntity(tenantId, entity, refId).catch((error) => {
+        console.error(`[rag] Failed to index ${entity}:${refId}`, error?.message || error);
+    });
+};
+
+export const syncEntityDelete = (tenantId: string | undefined, entity: IndexEntity, refId: string): void => {
+    if (!tenantId || !refId) return;
+    void deleteIndexedEntity(tenantId, entity, refId).catch((error) => {
+        console.error(`[rag] Failed to delete index for ${entity}:${refId}`, error?.message || error);
+    });
 };
 
 /** Extract readable text from an uploaded document buffer. */

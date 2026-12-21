@@ -77,11 +77,6 @@ export const useAuthStore = create<AuthState>((set) => ({
                 localStorage.setItem('flowdesk_tenant', JSON.stringify(data.tenant));
             }
             set({ user: data.user, token: data.token, isLoading: false });
-            
-            // const { data } = await api.post('/auth/verify-registration-otp', { email, otp });
-            // localStorage.setItem('flowdesk_token', data.token);
-            // localStorage.setItem('flowdesk_user', JSON.stringify(data.user));
-            // set({ user: data.user, token: data.token, isLoading: false });
         } catch (error: any) {
             set({ isLoading: false });
             throw new Error(error.response?.data?.message || 'Verification failed');

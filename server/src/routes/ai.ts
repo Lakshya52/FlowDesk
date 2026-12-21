@@ -1,5 +1,5 @@
-import { Router, Response } from 'express';
-import { AuthRequest, authenticate } from '../middlewares/auth';
+﻿import { Router, Response } from 'express';
+import { AuthRequest, authenticate, authorize } from '../middlewares/auth';
 import { getTenantId } from '../utils/tenant';
 import { answerQuestion } from '../services/ai/agent';
 import {
@@ -11,21 +11,16 @@ import {
 } from '../services/ai/ollama';
 import { vectorStatus } from '../services/ai/vectorStore';
 
-/**
- * /api/ai — the only AI route now.
- * Status/model setup plus the stateless reference-style RAG /ask endpoint.
- * All conversational actions live in /api/ai/agent instead.
- */
 const router = Router();
 router.use(authenticate);
 
-/** GET /api/ai/status — Ollama availability, installed models, vector index stats. */
-router.get('/status', async (_req: AuthRequest, res: Response): Promise<void> => {
+/** GET /api/ai/status - Ollama availability, installed models, vector index stats. */
+router.get('/status', async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const [available, modelsInstalled, store] = await Promise.all([
             isOllamaAvailable(),
             requiredModelsInstalled(),
-            vectorStatus(getTenantId(_req.user!)),
+            vectorStatus(getTenantId(req.user!)),
         ]);
         res.json({
             available,
@@ -41,8 +36,8 @@ router.get('/status', async (_req: AuthRequest, res: Response): Promise<void> =>
     }
 });
 
-/** POST /api/ai/pull — download the configured chat and embedding models. */
-router.post('/pull', async (_req: AuthRequest, res: Response): Promise<void> => {
+/** POST /api/ai/pull - download the configured chat and embedding models (admin only). */
+router.post('/pull', authorize('admin'), async (_req: AuthRequest, res: Response): Promise<void> => {
     try {
         _req.setTimeout(600_000);
         res.setTimeout(600_000);
@@ -56,7 +51,7 @@ router.post('/pull', async (_req: AuthRequest, res: Response): Promise<void> => 
     }
 });
 
-/** POST /api/ai/ask — stateless RAG: { query } -> { answer, sources, provider }. */
+/** POST /api/ai/ask - stateless RAG question answering (same core as agent chat). */
 router.post('/ask', async (req: AuthRequest, res: Response): Promise<void> => {
     const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
     if (!query) {

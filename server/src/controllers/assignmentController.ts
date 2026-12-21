@@ -10,6 +10,7 @@ import { NotificationType } from "../models/Notification";
 import { processRecurringAssignments, rescheduleRecurringJob } from "../services/recurringTaskService";
 import { getTenantUserIds, getTenantId } from "../utils/tenant";
 import { deleteAttachmentsFor } from "../utils/attachmentCleanup";
+import { syncEntityDelete, syncEntityIndex } from "../services/ai/ingest";
 import XLSX from "xlsx";
 
 const RECURRING_PATTERNS = ["daily", "weekly", "monthly", "yearly"];
@@ -174,6 +175,7 @@ export const createAssignment = async (
       rescheduleRecurringJob();
     }
 
+    syncEntityIndex(getTenantId(req.user!), 'project', assignment._id.toString());
     res.status(201).json({ assignment: populated });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -452,6 +454,7 @@ export const updateAssignment = async (
         changes,
       },
     });
+    syncEntityIndex(getTenantId(req.user!), 'project', updated!._id.toString());
 
     // Notify team members if status changed
     if (changes.status) {
@@ -553,6 +556,7 @@ export const deleteAssignment = async (
     console.log('✅ [DELETE] Step 9: Activity log created');
 
     console.log('✅ [DELETE] Step 10: Sending success response');
+    syncEntityDelete(getTenantId(req.user!), 'project', String(req.params.id));
     res.json({ message: "Assignment deleted successfully" });
   } catch (error: any) {
     console.error('❌ [DELETE] Error:', error);

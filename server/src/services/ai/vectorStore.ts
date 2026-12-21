@@ -1,11 +1,10 @@
-/**
+﻿/**
  * MongoDB Atlas Vector Search store (with a local cosine fallback).
  *
  * Production: create a vector index named AI_VECTOR_INDEX on the
  * `ai_vector_documents.embedding` field with cosine similarity and
  * AI_EMBED_DIMENSIONS dimensions (768 for nomic-embed-text), plus filter fields
- * for tenantId and source. The setup script
- * scripts/create-vector-index.cjs can create it through the Atlas Admin API.
+ * for tenantId and source.
  *
  * Development: a plain local MongoDB does not support $vectorSearch. When the
  * aggregation is rejected we fall back to scoring the stored embeddings in
@@ -19,6 +18,8 @@ import { cosineSimilarity, EMBED_DIMENSIONS } from './ollama';
 export const VECTOR_INDEX = process.env.AI_VECTOR_INDEX || 'flowdesk_vector_index';
 export const VECTOR_COLLECTION = 'ai_vector_documents';
 const VECTOR_FALLBACK_LIMIT = 1_000;
+export const MIN_RAG_SCORE = 0.6;
+const ROLE_SCOPED_SOURCES = new Set(['project', 'task', 'board']);
 
 export type VectorSource =
     | 'task' | 'project' | 'board'
@@ -63,7 +64,7 @@ const isAtlasError = (error: unknown): boolean => {
     return (
         message.includes('$vectorsearch') ||
         message.includes('vector search') ||
-        message.includes('vectorSearchIndex') ||
+        message.includes('vectorsearchindex') ||
         message.includes('no such index') ||
         message.includes('index not found') ||
         message.includes('unrecognized pipeline stage')
@@ -217,42 +218,110 @@ export const search = async (
     limit = 6,
     source?: VectorSource,
 ): Promise<{ documents: ScoredDocument[]; provider: 'atlas' | 'local' }> => {
+    let raw: RawVectorDocument[] = [];
+    let provider: 'atlas' | 'local' = 'local';
     if (atlasAvailable !== false) {
         try {
-            const results = await atlasSearch(queryEmbedding, tenantId, limit, source);
+            raw = await atlasSearch(queryEmbedding, tenantId, limit, source);
             atlasAvailable = true;
-            return {
-                documents: results.map((document) => ({
-                    title: document.title || 'Untitled',
-                    text: document.text || '',
-                    source: document.source || 'note',
-                    refId: document.refId || '',
-                    metadata: document.metadata || {},
-                    score: document.score ?? 0,
-                })),
-                provider: 'atlas',
-            };
+            provider = 'atlas';
         } catch (error) {
             if (!isAtlasError(error)) throw error;
             atlasAvailable = false;
+            raw = await localSearch(queryEmbedding, tenantId, limit, source);
+            provider = 'local';
         }
+    } else {
+        raw = await localSearch(queryEmbedding, tenantId, limit, source);
     }
 
-    const documents = await localSearch(queryEmbedding, tenantId, limit, source);
     return {
-        documents: documents
-            .filter((document) => (document.score || 0) > 0.12)
+        documents: raw
+            .filter((document) => (document.score || 0) >= (provider === 'atlas' ? MIN_RAG_SCORE : 0.12))
             .map((document) => ({
-                ...document,
                 title: document.title || 'Untitled',
                 text: document.text || '',
                 source: document.source || 'note',
                 refId: document.refId || '',
                 metadata: document.metadata || {},
                 score: document.score || 0,
-            })) as ScoredDocument[],
-        provider: 'local',
+            })),
+        provider,
     };
+};
+
+const normalizeIds = (values: any[]): Set<string> => new Set(values.map((value) => value?.toString()).filter(Boolean));
+
+/** Role-safe search: filters project/task/board results by actual record visibility. */
+export const searchForUser = async (
+    queryEmbedding: number[],
+    user: any,
+    limit = 6,
+    source?: VectorSource,
+): Promise<{ documents: ScoredDocument[]; provider: 'atlas' | 'local' }> => {
+    const { getTenantId, getTenantUserIds } = await import('../../utils/tenant');
+    const tenantId = getTenantId(user);
+    // Over-fetch so role filtering can still return enough results.
+    const rawLimit = source && ROLE_SCOPED_SOURCES.has(source) ? Math.max(limit * 5, 20) : Math.max(limit * 2, 12);
+    const base = await search(queryEmbedding, tenantId, rawLimit, source);
+    const candidates = base.documents;
+    const scoped = candidates.filter((doc) => ROLE_SCOPED_SOURCES.has(doc.source));
+    if (scoped.length === 0) {
+        return { documents: candidates.filter((doc) => doc.score >= MIN_RAG_SCORE).slice(0, limit), provider: base.provider };
+    }
+
+    const { default: Assignment } = await import('../../models/Assignment');
+    const { default: Board } = await import('../../models/Board');
+    const { default: Task } = await import('../../models/Task');
+    const { default: Team } = await import('../../models/Team');
+
+    const tenantUsers = await getTenantUserIds(user);
+    const userId = user._id.toString();
+    const isAdmin = user.role === 'admin';
+    const managedTeams = user.role === 'manager' ? await Team.find({ manager: user._id }).distinct('_id') : [];
+
+    const projectIds = scoped.filter((d) => d.source === 'project').map((d) => d.refId);
+    const boardIds = scoped.filter((d) => d.source === 'board').map((d) => d.refId);
+    const taskIds = scoped.filter((d) => d.source === 'task').map((d) => d.refId);
+
+    const tenantProjectFilter = { createdBy: { $in: tenantUsers } };
+    const projectFilter: any = isAdmin
+        ? { _id: { $in: projectIds }, ...tenantProjectFilter }
+        : {
+            _id: { $in: projectIds },
+            $and: [
+                tenantProjectFilter,
+                user.role === 'member'
+                    ? { $or: [{ team: userId }, { createdBy: userId }] }
+                    : { $or: [{ createdBy: userId }, { teams: { $in: managedTeams } }, { team: userId }] },
+            ],
+        };
+    const boardFilter: any = isAdmin
+        ? { _id: { $in: boardIds }, createdBy: { $in: tenantUsers } }
+        : { _id: { $in: boardIds }, $or: [{ createdBy: userId }, { members: userId }] };
+    const taskFilter: any = isAdmin
+        ? { _id: { $in: taskIds }, $or: [{ createdBy: { $in: tenantUsers } }, { assignedTo: { $in: tenantUsers } }] }
+        : user.role === 'member'
+            ? { _id: { $in: taskIds }, $or: [{ createdBy: userId }, { assignedTo: userId }] }
+            : { _id: { $in: taskIds }, $or: [{ createdBy: userId }, { assignedTo: userId }, { createdBy: { $in: tenantUsers } }, { assignedTo: { $in: tenantUsers } }] };
+
+    const [allowedProjects, allowedBoards, allowedTasks] = await Promise.all([
+        projectIds.length ? Assignment.find(projectFilter).select('_id').lean() : [],
+        boardIds.length ? Board.find(boardFilter).select('_id').lean() : [],
+        taskIds.length ? Task.find(taskFilter).select('_id').lean() : [],
+    ]);
+    const allowed = {
+        project: normalizeIds(allowedProjects.map((r: any) => r._id)),
+        board: normalizeIds(allowedBoards.map((r: any) => r._id)),
+        task: normalizeIds(allowedTasks.map((r: any) => r._id)),
+    } as Record<string, Set<string>>;
+
+    const filtered = candidates.filter((doc) => {
+        if (doc.score < MIN_RAG_SCORE) return false;
+        if (!ROLE_SCOPED_SOURCES.has(doc.source)) return true;
+        return allowed[doc.source]?.has(doc.refId) || false;
+    });
+    return { documents: filtered.slice(0, limit), provider: base.provider };
 };
 
 /** Distinct record ids for a source (chunks share one refId). */

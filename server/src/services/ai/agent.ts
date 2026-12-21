@@ -16,8 +16,8 @@ import Partner from '../../models/Partner';
 import Database from '../../models/Database';
 import FieldVisit from '../../models/FieldVisit';
 import User from '../../models/User';
-import { chat, embed, getEmbeddings } from './ollama';
-import { search, ScoredDocument, VectorSource } from './vectorStore';
+import { chat, embed } from './ollama';
+import { searchForUser, ScoredDocument, VectorSource } from './vectorStore';
 import { listProjectTaskCounts, listWorkspaceRecords, WorkspaceListEntity } from './ingest';
 import { AgentFields, AgentTool, canUseTool, findTool, toolSummary } from './tools';
 
@@ -284,11 +284,12 @@ const extractFromText = (text: string, fields: AgentFields, tool?: AgentTool, ti
 
     setFirst('title', title, true);
     setFirst('name', title, true);
-    setFirst('personName', title, true);
-    setFirst('partner', title, true);
-    setFirst('target', title, true);
-    const companyMention = text.match(/\b(?:at|for|company)\s+([\w][\w .&-]{1,60}?)(?=[,.;!?]|$)/i)?.[1];
-    if (companyMention && companyMention !== title) setFirst('companyName', companyMention, true);
+    // Only prefill entity-specific name fields for matching tool contexts.
+    if (supports('personName') && !supports('name') && !supports('title')) setFirst('personName', title, true);
+    if (tool?.entity === 'partner') setFirst('partner', title, true);
+    if (tool && (tool.verb === 'update' || tool.verb === 'delete')) setFirst('target', title, true);
+    const companyMention = text.match(/\b(?:company\s*(?:name)?\s*(?:is|=|:)|company)\s+([\w][\w .&-]{1,60}?)(?=\s+(?:and|with|mobile|phone|email|partner)\b|[,.;!?]|$)/i)?.[1];
+    if (companyMention && companyMention !== title) setFirst('companyName', companyMention.replace(/^(?:is|=|:)\s+/i, '').trim(), true);
     const partnerMention = text.match(/\b(?:with|for|at)\s+(?:channel\s+)?partner\s+([\w][\w .&-]{1,60}?)(?=\s+(?:tomorrow|today|yesterday|on|at|next\s+week)\b|[,.;!?]|$)/i)?.[1];
     if (partnerMention) setFirst('partner', partnerMention, true);
     // "the task should belong to asdf testing board" / "in project Foo"
@@ -580,13 +581,68 @@ const questionFor = (tool: AgentTool, key: string): string => {
     return labels[key] || `What is the ${field.label.toLowerCase()}?`;
 };
 
+type LlmIntent = {
+    kind?: 'greeting' | 'answer' | 'create' | 'update' | 'delete' | 'read' | 'cancel' | 'approve';
+    entity?: string;
+    fields?: Record<string, string>;
+    confidence?: number;
+};
+
+const ALLOWED_INTENT_ENTITIES = new Set(['task', 'project', 'board', 'lead', 'company', 'partner', 'database', 'field_visit', 'team']);
+
+const classifyWithLlm = async (text: string, user: any): Promise<{ tool: AgentTool | null; kind: LlmIntent['kind']; fields: AgentFields; entity?: string }> => {
+    const allowed = toolSummary().filter((t) => canUseTool(findTool(t.id)!, user)).map((t) => `${t.id} (${t.verb} ${t.entity})`).join(', ');
+    const prompt = [
+        'Classify the user message for a workspace assistant.',
+        'Return JSON only with keys: kind, entity, fields, confidence.',
+        'kind must be one of: greeting, answer, create, update, delete, read, cancel, approve.',
+        'entity must be one of: task, project, board, lead, company, partner, database, field_visit, team, none.',
+        'Use the message intent, not just keywords. "channel partner" means partner (not company).',
+        'Extract only clearly stated fields (name/title/personName/companyName/phone/email/partner/lead/project/board/dueDate/fieldVisitDate/fieldVisitTime/status/priority/description/target).',
+        `Allowed tools: ${allowed}`,
+        `Message: ${text}`,
+    ].join('\n');
+    try {
+        const raw = await chat('Return only valid JSON. No markdown.', [{ role: 'user', content: prompt }], { jsonMode: true, temperature: 0, numPredict: 220, timeoutMs: 20_000 });
+        const parsed = JSON.parse(raw) as LlmIntent;
+        const kind = parsed?.kind;
+        const entity = typeof parsed?.entity === 'string' && ALLOWED_INTENT_ENTITIES.has(parsed.entity) ? parsed.entity : undefined;
+        const fields: AgentFields = {};
+        if (parsed?.fields && typeof parsed.fields === 'object') {
+            for (const [k, v] of Object.entries(parsed.fields)) {
+                if (typeof v === 'string' && v.trim()) fields[k] = v.trim();
+            }
+        }
+        const confidence = typeof parsed?.confidence === 'number' ? parsed.confidence : 0;
+        if (kind === 'greeting' || kind === 'answer' || kind === 'cancel' || kind === 'approve') {
+            return { tool: null, kind, fields, entity };
+        }
+        if ((kind === 'create' || kind === 'update' || kind === 'delete' || kind === 'read') && entity) {
+            const toolId = kind === 'read' ? `update_${entity}` : `${kind}_${entity}`; // read maps to entity match flow
+            const tool = kind === 'read' ? null : (findTool(toolId) && canUseTool(findTool(toolId)!, user) ? findTool(toolId)! : null);
+            if (kind === 'read') return { tool: null, kind, fields, entity };
+            if (tool && confidence >= 0.45) return { tool, kind, fields, entity };
+        }
+        return { tool: null, kind, fields, entity };
+    } catch {
+        return { tool: null, kind: undefined, fields: {}, entity: undefined };
+    }
+};
+
 const classifyTool = (text: string, user: any): AgentTool | null => {
-    const entities = Object.keys(ENTITY_KEYWORDS).filter((entity) => ENTITY_KEYWORDS[entity].test(text));
+    const entities = Object.keys(ENTITY_KEYWORDS)
+        .filter((entity) => ENTITY_KEYWORDS[entity].test(text))
+        .sort((a, b) => (text.search(ENTITY_KEYWORDS[a]) - text.search(ENTITY_KEYWORDS[b])));
     if (entities.length === 0) return null;
     // "field visit with partner X" is a visit, not a partner operation.
     if (entities.includes('field_visit')) {
         entities.splice(entities.indexOf('field_visit'), 1);
         entities.unshift('field_visit');
+    }
+    // "channel partner ... company is X" is a partner action, not a company action.
+    if (entities.includes('partner') && entities.includes('company')) {
+        entities.splice(entities.indexOf('company'), 1);
+        entities.push('company');
     }
 
     let verb: 'create' | 'update' | 'delete' | null = null;
@@ -621,10 +677,13 @@ const INDEX_ENTITIES: { test: RegExp; source: VectorSource; entity: WorkspaceLis
 ];
 const MIN_RAG_SCORE = 0.6;
 
+const buildRagContext = (documents: ScoredDocument[]): string =>
+    documents.map((document) => `[${document.source}: ${document.title}]\n${document.text}`).join('\n\n');
+
 const answerWithRAG = async (messages: ChatTurn[], user: any): Promise<AgentResult> => {
-    const rawQuery = [...messages].reverse().find((turn) => turn.role === 'user')?.content || '';
+    const recent = messages.slice(-8);
+    const rawQuery = [...recent].reverse().find((turn) => turn.role === 'user')?.content || '';
     const query = safeRetrievalQuery(rawQuery);
-    const tenantId = getTenantId(user);
     const countQuestion = /\b(?:how many|counts?|number of|total)\b/i.test(query);
     const listQuestion = /\b(?:list|show|names?\s+of|name\s+of|(?:projects?|assignments?|tasks?|sprint\s+boards?|boards?|leads?|companies|partners?|databases?|field\s+visits?|contacts?|teams?|case\s+files?|loan\s+products?|document\s+statuses?)\s+(?:names?|titles?)|what\s+are\s+(?:the\s+)?(?:names?\s+of|projects?|tasks?|boards?)|which\s+(?:projects?|tasks?|boards?))\b/i.test(query);
     const explicitEntity = INDEX_ENTITIES
@@ -636,7 +695,7 @@ const answerWithRAG = async (messages: ChatTurn[], user: any): Promise<AgentResu
         if (taskCounts.length === 0) return { reply: 'There are no projects in your workspace.', sources: [] };
         const sources = taskCounts.map(({ title, refId }) => ({ source: 'project', title, refId, score: 1 }));
         return {
-            reply: `Task counts by project:\n${taskCounts.map((record) => `• ${record.title}: ${record.count}`).join('\n')}`,
+            reply: `Task counts by project:\n${taskCounts.map((record) => `- ${record.title}: ${record.count}`).join('\n')}`,
             sources,
         };
     }
@@ -650,25 +709,22 @@ const answerWithRAG = async (messages: ChatTurn[], user: any): Promise<AgentResu
             score: 1,
         }));
         if (records.length === 0) {
-            return {
-                reply: `There are no ${noun}s in your workspace.`,
-                sources: [],
-            };
+            return { reply: `There are no ${noun}s in your workspace.`, sources: [] };
         }
         if (/\b(?:other|remaining|rest)\b/i.test(query) && records.length === 1) {
             return {
-                reply: `There are no other ${noun}s. The only ${noun} in your workspace is “${records[0].title}.”`,
+                reply: `There are no other ${noun}s. The only ${noun} in your workspace is "${records[0].title}".`,
                 sources: sourceItems,
             };
         }
         if (countQuestion) {
             const count = records.length;
             const countText = count === 1 ? `There is 1 ${noun}` : `There are ${count} ${noun}s`;
-            const suffix = count === 1 ? `: “${records[0].title}.”` : ' in your workspace.';
-            const names = listQuestion ? `\n${records.map((record) => `• ${record.title}`).join('\n')}` : '';
+            const suffix = count === 1 ? `: "${records[0].title}".` : ' in your workspace.';
+            const names = listQuestion ? `\n${records.map((record) => `- ${record.title}`).join('\n')}` : '';
             return { reply: `${countText}${suffix}${names}`, sources: sourceItems };
         }
-        const shownNames = records.slice(0, 100).map((record) => `• ${record.title}`);
+        const shownNames = records.slice(0, 100).map((record) => `- ${record.title}`);
         const omitted = records.length > 100 ? `\nAnd ${records.length - 100} more.` : '';
         return {
             reply: `${noun[0].toUpperCase()}${noun.slice(1)}s (${records.length}):\n${shownNames.join('\n')}${omitted}`,
@@ -678,59 +734,56 @@ const answerWithRAG = async (messages: ChatTurn[], user: any): Promise<AgentResu
 
     const [queryEmbedding] = await embed([query.slice(0, 2_000)]);
     const broad = /\b(?:how many|count|number|list|all|show|what are|which|give me)\b/i.test(query);
-    const limit = broad ? 20 : 6;
+    const limit = broad ? 12 : 6;
     const entitySources = (text: string) =>
         [...new Set(INDEX_ENTITIES.filter((entity) => entity.test.test(text)).map((entity) => entity.source))];
     let sources = entitySources(query);
-    // "list those 2" / "show them" — inherit the entity from the previous question.
+    // "list those 2" / "show them" - inherit the entity from the previous question.
     if (sources.length === 0 && /\b(?:those|these|them|it|they|above|listed|same)\b/i.test(query)) {
         const previous = [...messages].reverse().slice(1).find((turn) => turn.role === 'user')?.content || '';
         sources = entitySources(previous);
     }
     const targets: (VectorSource | undefined)[] = sources.length ? sources : [undefined];
-    const results = await Promise.all(targets.map((source) => search(queryEmbedding, tenantId, limit, source)));
+    const results = await Promise.all(targets.map((source) => searchForUser(queryEmbedding, user, limit, source)));
     const seen = new Set<string>();
     const documents = results
         .flatMap((result) => result.documents)
         .filter((document) => {
-            const key = `${document.source}:${document.refId}:${document.title}`;
+            const key = `${document.source}:${document.refId}:${document.text.slice(0, 80)}`;
             if (seen.has(key)) return false;
             seen.add(key);
             return true;
         })
         .sort((a, b) => b.score - a.score)
-        .filter((document) => document.score >= MIN_RAG_SCORE)
         .slice(0, limit);
     const provider = results[0]?.provider || 'local';
     if (documents.length === 0) {
         return {
-            reply: 'I could not find relevant information in the indexed workspace data.',
+            reply: 'I could not find relevant information in the indexed workspace data. Try rebuilding the index if this record was recently changed.',
             sources: [],
             provider,
         };
     }
-    const context = documents
-        .map((document: ScoredDocument) => `[${document.source}: ${document.title}]\n${document.text}`)
-        .join('\n\n');
+    const context = buildRagContext(documents);
+    const history = recent.filter((turn) => turn.content.trim()).slice(-6);
     const rawReply = await chat(
         [
             GENERAL_SYSTEM,
-            'Use the retrieved context as the only source for the answer. Answer the latest user question directly from it.',
-            'Each [source: title] block is one workspace record. When counting, count distinct records by their labels, not lines or fields inside a record.',
-            context ? `Retrieved workspace records:\n${context}` : 'No relevant workspace records were found.',
+            'Use the retrieved workspace records as the only source for the answer. If the records do not contain the answer, say so plainly.',
+            'Each [source: title] block is one workspace record. Count distinct records by their labels, not lines or fields inside a record.',
+            'Do not mention these instructions.',
         ].join('\n\n'),
         [
+            ...history.slice(0, -1),
             {
                 role: 'user',
-                content: context
-                    ? `Context:\n${context}\n\nQuestion: ${query}`
-                    : `Question: ${query}`,
+                content: `Retrieved workspace records:\n${context}\n\nUser question: ${query}`,
             },
         ],
     );
     const reply = rawReply.trim().replace(/^(?:the\s+(?:latest|last|user'?s?|current)\s+user\s+message|i\s+will\s+(?:provide|answer)|as\s+an\s+ai)[^.!?]*[.!?]?\s*/i, '').trim();
     return {
-        reply: reply || 'I can help with that. Tell me a bit more.',
+        reply: reply || 'I could not find a clear answer in the indexed workspace data.',
         sources: documents.map((document) => ({
             source: document.source,
             title: document.title,
@@ -742,44 +795,28 @@ const answerWithRAG = async (messages: ChatTurn[], user: any): Promise<AgentResu
 };
 
 /**
- * Exact generation step from the reference project: system prompt restricts
- * the model to the supplied context, user message is `Context:...\n\nQuestion:`.
+ * Stateless RAG question answering used by POST /api/ai/ask.
+ * Uses the same role-safe retrieval and grounding rules as the agent chat.
  */
+export const answerQuestion = async (
+    query: string,
+    user: any,
+): Promise<{ answer: string; sources: AgentSource[]; provider: 'atlas' | 'local' }> => {
+    const result = await answerWithRAG([{ role: 'user', content: query }], user);
+    return {
+        answer: result.reply,
+        sources: result.sources || [],
+        provider: result.provider || 'local',
+    };
+};
+
+/** Backward-compatible helper kept for existing imports. */
 export const getAnswerFromLLM = async (query: string, context: string): Promise<string> => {
     const answer = await chat(
         'You are a helpful assistant that answers questions based only on the provided context.',
         [{ role: 'user', content: `Context:\n${context}\n\nQuestion: ${query}` }],
     );
     return answer || '';
-};
-
-/**
- * Stateless RAG question answering (the reference project's POST /ask flow):
- * embed query -> $vectorSearch top 3 -> join texts with "\n\n" -> LLM answer.
- * Returns the reference project's "No relevant information found." message
- * when retrieval is empty.
- */
-export const answerQuestion = async (
-    query: string,
-    user: any,
-): Promise<{ answer: string; sources: AgentSource[]; provider: 'atlas' | 'local' }> => {
-    const queryEmbedding = await getEmbeddings(query.slice(0, 2_000));
-    const { documents, provider } = await search(queryEmbedding, getTenantId(user), 3);
-    if (documents.length === 0) {
-        return { answer: 'No relevant information found.', sources: [], provider };
-    }
-    const context = documents.map((document) => document.text).join('\n\n');
-    const answer = await getAnswerFromLLM(query, context);
-    return {
-        answer,
-        sources: documents.map((document) => ({
-            source: document.source,
-            title: document.title,
-            refId: document.refId,
-            score: Math.round(document.score * 100) / 100,
-        })),
-        provider,
-    };
 };
 
 /** Handle one conversational turn. Never mutates records — only proposes. */
@@ -1910,7 +1947,10 @@ export const planTurn = async (
         return { reply: 'Sorry about that — tell me what went wrong and what you would like me to change.' };
     }
     // Small talk / acknowledgements are not questions for the knowledge base.
-    if (/^(nice|great|good|thanks|thank you|thankyou|got it|cool|awesome|perfect|helpful|well done|nice one|thanks a lot)[!. ]*$/i.test(lastUser.trim())) {
+    if (/^(hi|hello|hey|hii+|yo|good (?:morning|afternoon|evening|day)|namaste|sup|what'?s up|hola)[!. ,]*$/i.test(lastUser.trim())) {
+        return { reply: 'Hi! I can help you find workspace information or create, update, and delete records. What would you like to do?' };
+    }
+    if (/^(nice|great|good|thanks|thank you|thankyou|got it|cool|awesome|perfect|helpful|well done|nice one|thanks a lot|ok thanks|okay thanks)[!. ]*$/i.test(lastUser.trim())) {
         return { reply: 'Happy to help! Tell me what you would like to do next.' };
     }
     if (BULK_DELETE_INTENT.test(lastUser) && Object.values(ENTITY_KEYWORDS).some((pattern) => pattern.test(lastUser))) {
@@ -1926,7 +1966,14 @@ export const planTurn = async (
         const workspaceBatch = parseWorkspaceBatchRequest(lastUser);
         if (workspaceBatch) return startWorkspaceBatchProposal(workspaceBatch);
     }
-    let classified = classifyTool(lastUser, user);
+    const llmIntent = !incoming ? await classifyWithLlm(lastUser, user) : { tool: null, kind: undefined as LlmIntent['kind'], fields: {} as AgentFields, entity: undefined as string | undefined };
+    if (!incoming && llmIntent.kind === 'greeting') {
+        return { reply: 'Hi! I can help you find workspace information or create, update, and delete records. What would you like to do?' };
+    }
+    if (!incoming && llmIntent.kind === 'cancel') {
+        return { reply: 'No problem - I did not change anything.' };
+    }
+    let classified = llmIntent.tool || classifyTool(lastUser, user);
     if ((UPDATE_VERB.test(lastUser) || DELETE_VERB.test(lastUser)) && MULTIPLE_TARGET_MUTATION.test(lastUser)) {
         return {
             reply: 'I can update or delete only one project, task, or sprint board at a time. Tell me which single record to change.',
@@ -1936,12 +1983,12 @@ export const planTurn = async (
     // Read / update / delete always start with a clickable list of real records.
     // Never guess which record the user meant.
     if (!incoming) {
-        const entity = entityFromText(lastUser);
+        const entity = llmIntent.entity || entityFromText(lastUser);
         if (entity) {
-            const isCreate = CREATE_VERB.test(lastUser);
-            const isDelete = DELETE_VERB.test(lastUser);
-            const isUpdate = UPDATE_VERB.test(lastUser);
-            const isRead = !isCreate && !isUpdate && !isDelete && READ_VERB.test(lastUser);
+            const isCreate = llmIntent.kind === 'create' || CREATE_VERB.test(lastUser);
+            const isDelete = llmIntent.kind === 'delete' || DELETE_VERB.test(lastUser);
+            const isUpdate = llmIntent.kind === 'update' || UPDATE_VERB.test(lastUser);
+            const isRead = llmIntent.kind === 'read' || (!isCreate && !isUpdate && !isDelete && READ_VERB.test(lastUser));
             if (isRead || ((isUpdate || isDelete) && !isCreate)) {
                 return startMatchProposal(entity, isRead ? 'read' : isDelete ? 'delete' : 'update', user, lastUser);
             }
@@ -2101,8 +2148,10 @@ export const planTurn = async (
     if (incoming?.toolId && findTool(incoming.toolId)) {
         const tool = findTool(incoming.toolId)!;
         const trimmed = lastUser.trim();
-        const approval = APPROVE_INTENT.test(trimmed)
-            || (incoming.status === 'preview' && /^(ok|okay|sure|fine|yes)$/i.test(trimmed));
+        const missingNow = missingRequired(tool, incoming.fields);
+        const approval = (APPROVE_INTENT.test(trimmed)
+            || (incoming.status === 'preview' && /^(ok|okay|sure|fine|yes)$/i.test(trimmed)))
+            && missingNow.length === 0;
 
         // The user asked for something different — never keep reusing the old plan.
         if (classified && classified.id !== incoming.toolId) {
@@ -2173,7 +2222,7 @@ export const planTurn = async (
     }
 
     if (classified) {
-        const started = await startProposal(classified, user, lastUser, timeZone);
+        const started = await startProposal(classified, user, lastUser, timeZone, llmIntent.fields || {});
         if (started.proposal?.status === 'collecting' && !started.skipPhrase) {
             started.reply = await phraseStagedReply({
                 stage: started.proposal.stage || started.proposal.entity || classified.entity,

@@ -1,5 +1,5 @@
-import { Router, Response } from 'express';
-import { AuthRequest, authenticate } from '../middlewares/auth';
+﻿import { Router, Response } from 'express';
+import { AuthRequest, authenticate, authorize } from '../middlewares/auth';
 import { uploadDoc } from '../middlewares/upload';
 import Attachment from '../models/Attachment';
 import { getTenantId } from '../utils/tenant';
@@ -12,8 +12,8 @@ router.use(authenticate);
 
 const VECTOR_SOURCES: VectorSource[] = ['task', 'project', 'board', 'lead', 'company', 'contact', 'partner', 'database', 'field_visit', 'case_file', 'loan_product', 'team', 'file', 'note'];
 
-/** POST /api/ai/ingest/reindex — embed all accessible workspace records. */
-router.post('/reindex', async (req: AuthRequest, res: Response): Promise<void> => {
+/** POST /api/ai/ingest/reindex - embed all accessible workspace records. */
+router.post('/reindex', authorize('admin', 'manager'), async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const result = await reindexWorkspace(req.user!);
         res.json({
@@ -21,12 +21,13 @@ router.post('/reindex', async (req: AuthRequest, res: Response): Promise<void> =
             ...result,
         });
     } catch (error: any) {
+        console.error('[rag] reindex failed:', error?.message || error);
         res.status(503).json({ message: error.message || 'Could not build the vector index.' });
     }
 });
 
-/** POST /api/ai/ingest/document — upload, store, and index a document. */
-router.post('/document', uploadDoc.single('file'), async (req: AuthRequest, res: Response): Promise<void> => {
+/** POST /api/ai/ingest/document - upload, store, and index a document. */
+router.post('/document', authorize('admin', 'manager'), uploadDoc.single('file'), async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         if (!req.file) {
             res.status(400).json({ message: 'Choose a document to upload.' });
@@ -51,7 +52,7 @@ router.post('/document', uploadDoc.single('file'), async (req: AuthRequest, res:
                 req.file.mimetype,
             );
             res.status(201).json({
-                message: `“${req.file.originalname}” indexed (${result.chunks} chunks).`,
+                message: `"${req.file.originalname}" indexed (${result.chunks} chunks).`,
                 attachmentId: attachment._id,
                 ...result,
             });
@@ -68,17 +69,17 @@ router.post('/document', uploadDoc.single('file'), async (req: AuthRequest, res:
     }
 });
 
-/** POST /api/ai/ingest/document/:id — index an existing Files attachment. */
-router.post('/document/:id', async (req: AuthRequest, res: Response): Promise<void> => {
+/** POST /api/ai/ingest/document/:id - index an existing Files attachment. */
+router.post('/document/:id', authorize('admin', 'manager'), async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const result = await indexExistingAttachment(req.user!, String(req.params.id));
-        res.json({ message: `Indexed “${result.title}” (${result.chunks} chunks).`, ...result });
+        res.json({ message: `Indexed "${result.title}" (${result.chunks} chunks).`, ...result });
     } catch (error: any) {
         res.status(400).json({ message: error.message });
     }
 });
 
-/** GET /api/ai/ingest/documents — indexed file list + store stats. */
+/** GET /api/ai/ingest/documents - indexed file list + store stats. */
 router.get('/documents', async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const tenantId = getTenantId(req.user!);
@@ -89,8 +90,8 @@ router.get('/documents', async (req: AuthRequest, res: Response): Promise<void> 
     }
 });
 
-/** DELETE /api/ai/ingest/document/:source/:refId — remove indexed chunks. */
-router.delete('/document/:source/:refId', async (req: AuthRequest, res: Response): Promise<void> => {
+/** DELETE /api/ai/ingest/document/:source/:refId - remove indexed chunks. */
+router.delete('/document/:source/:refId', authorize('admin', 'manager'), async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const source = req.params.source as VectorSource;
         if (!VECTOR_SOURCES.includes(source)) {
@@ -105,7 +106,7 @@ router.delete('/document/:source/:refId', async (req: AuthRequest, res: Response
     }
 });
 
-/** GET /api/ai/ingest/status — vector index health. */
+/** GET /api/ai/ingest/status - vector index health. */
 router.get('/status', async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         res.json(await vectorStatus(getTenantId(req.user!)));

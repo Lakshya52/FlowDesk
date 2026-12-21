@@ -19,9 +19,7 @@ export const errorHandler = (err: AppError, _req: Request, res: Response, _next:
     const statusCode = err.statusCode || 500;
     const message = err.isOperational ? err.message : 'Internal server error';
 
-    if (process.env.NODE_ENV !== 'production') {
-        console.error('Error:', err);
-    }
+    console.error(`[error] ${statusCode} ${_req.method} ${_req.originalUrl}:`, err);
 
     res.status(statusCode).json({
         status: 'error',
