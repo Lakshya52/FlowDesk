@@ -64,26 +64,26 @@ const OUTCOME_MAP: Record<string, { label: string; color: string; bg: string }> 
 };
 
 const Trend = ({ v }: { v: number | null }) => {
-  if (v === null) return <span className="text-(--color-text-tertiary) text-xs">{'\u2014'}</span>;
-  if (v === 0) return <span className="text-(--color-text-tertiary) text-xs">0%</span>;
+  if (v === null) return <span className="text-text-tertiary text-xs">{'\u2014'}</span>;
+  if (v === 0) return <span className="text-text-tertiary text-xs">0%</span>;
   const up = v > 0;
   return (
-    <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${up ? 'text-(--color-success)' : 'text-(--color-danger)'}`}>
+    <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${up ? 'text-success' : 'text-danger'}`}>
       {up ? <TrendingUp size={10} /> : <TrendingDown size={10} />}{up ? '+' : ''}{v}%
     </span>
   );
 };
 
 const StatItem = ({ label, value, trend, sub }: { label: string; value: string | number; trend?: number | null; sub?: string }) => (
-  <div className="border-r border-(--color-border) px-3 sm:px-5 first:pl-0 last:pr-0 last:border-r-0 min-w-0">
-    <div className="text-[10px] font-semibold uppercase tracking-wider text-(--color-text-tertiary) mb-0.5 truncate">
+  <div className="border-r border-border px-3 sm:px-5 first:pl-0 last:pr-0 last:border-r-0 min-w-0">
+    <div className="text-[10px] font-semibold uppercase tracking-wider text-text-tertiary mb-0.5 truncate">
       {label}
     </div>
     <div className="flex items-baseline gap-2">
-      <span className="text-xl sm:text-2xl font-bold text-(--color-text) tabular-nums">{value}</span>
+      <span className="text-xl sm:text-2xl font-bold text-text tabular-nums">{value}</span>
       {trend !== undefined && <Trend v={trend ?? null} />}
     </div>
-    {sub && <div className="text-xs text-(--color-text-secondary) mt-0.5">{sub}</div>}
+    {sub && <div className="text-xs text-text-secondary mt-0.5">{sub}</div>}
   </div>
 );
 
@@ -232,8 +232,8 @@ const Summary = () => {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex flex-col items-center justify-center gap-4 py-16 px-5 text-center">
-          <AlertCircle size={36} className="text-(--color-danger)" />
-          <p className="text-sm font-medium text-(--color-text-secondary)">{queryError}</p>
+          <AlertCircle size={36} className="text-danger" />
+          <p className="text-sm font-medium text-text-secondary">{queryError}</p>
           <button onClick={() => queryClient.invalidateQueries({ queryKey: ["crm-summary"] })} className="btn btn-primary btn-sm"><RefreshCw size={14} /> Try Again</button>
         </div>
       </div>
@@ -251,10 +251,10 @@ const Summary = () => {
       {/* ── Page header ── */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-7">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-(--color-text)">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text">
             CRM Summary
           </h1>
-          <p className="text-sm text-(--color-text-secondary) mt-0.5">
+          <p className="text-sm text-text-secondary mt-0.5">
             CRM performance overview for the selected period
           </p>
         </div>
@@ -271,15 +271,15 @@ const Summary = () => {
 
       {/* ── Scope tabs + period navigation + user selector ── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-6 mb-6">
-        <div className="flex gap-8 border-b border-(--color-border)">
+        <div className="flex gap-8 border-b border-border">
           {SCOPE_TABS.map(t => (
             <button
               key={t.key}
               onClick={() => handleScopeChange(t.key)}
               className={`pb-2 text-sm font-semibold border-b-2 transition-all duration-150 cursor-pointer ${
                 scope === t.key
-                  ? 'text-(--color-primary) border-(--color-primary)'
-                  : 'text-(--color-text-tertiary) border-transparent'
+                  ? 'text-primary border-primary'
+                  : 'text-text-tertiary border-transparent'
               }`}
             >{t.label}</button>
           ))}
@@ -287,7 +287,7 @@ const Summary = () => {
 
         {canSelectUser && (
           <div className="flex items-center gap-1.5">
-            <Users size={14} className="text-(--color-text-tertiary)" />
+            <Users size={14} className="text-text-tertiary" />
             <select
               className="select text-xs py-1 px-2 min-w-32.5"
               value={selectedUserId}
@@ -303,7 +303,7 @@ const Summary = () => {
 
         <div className="flex items-center gap-2 sm:ml-auto">
           {isReloading && (
-            <RefreshCw size={14} className="animate-spin text-(--color-primary)" />
+            <RefreshCw size={14} className="animate-spin text-primary" />
           )}
           <button
             onClick={() => setRefDate(new Date())}
@@ -312,7 +312,7 @@ const Summary = () => {
           >
             Today
           </button>
-          <div className="flex items-center gap-1 p-0.5 rounded-md bg-(--color-surface-hover)">
+          <div className="flex items-center gap-1 p-0.5 rounded-md bg-surface-hover">
             <button
               onClick={() => navigate(-1)}
               className="btn btn-ghost btn-sm p-0.5 rounded cursor-pointer"
@@ -320,7 +320,7 @@ const Summary = () => {
             >
               <ChevronLeft size={15} />
             </button>
-            <span className="text-sm font-semibold text-(--color-text) min-w-35 sm:min-w-40 text-center">
+            <span className="text-sm font-semibold text-text min-w-35 sm:min-w-40 text-center">
               {getPeriodLabel()}
             </span>
             <button
@@ -336,10 +336,10 @@ const Summary = () => {
 
       {/* ── Error banner (reload failure with existing data) ── */}
       {queryError && data && (
-        <div className="flex items-center gap-2 px-4 py-2 mb-4 rounded-lg bg-(--color-danger-light) text-(--color-danger) text-xs font-medium">
+        <div className="flex items-center gap-2 px-4 py-2 mb-4 rounded-lg bg-danger-light text-danger text-xs font-medium">
           <AlertCircle size={14} />
           <span>{queryError}</span>
-          <button onClick={() => queryClient.invalidateQueries({ queryKey: ["crm-summary"] })} className="ml-auto bg-none border-none text-(--color-danger) font-semibold cursor-pointer text-xs underline">Retry</button>
+          <button onClick={() => queryClient.invalidateQueries({ queryKey: ["crm-summary"] })} className="ml-auto bg-none border-none text-danger font-semibold cursor-pointer text-xs underline">Retry</button>
         </div>
       )}
 
@@ -356,15 +356,15 @@ const Summary = () => {
           </div>
         </div>
       ) : (
-        <div className="card p-5 mb-6 text-center text-(--color-text-tertiary) text-sm">No data</div>
+        <div className="card p-5 mb-6 text-center text-text-tertiary text-sm">No data</div>
       )}
 
       {/* ── Status Breakdown ── */}
       {data && (
         <div className="card animate-fade-in p-4 sm:p-5 mb-6">
           <div className="flex items-center gap-2 mb-4">
-            <FileText size={14} className="text-(--color-text-tertiary)" />
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">Lead Status Breakdown</span>
+            <FileText size={14} className="text-text-tertiary" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">Lead Status Breakdown</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
             {[
@@ -383,14 +383,14 @@ const Summary = () => {
               const val = (data.leads.statusBreakdown as any)[s.key] ?? 0;
               const pct = data.leads.total > 0 ? Math.round((val / data.leads.total) * 100) : 0;
               return (
-                <div key={s.key} className="flex flex-col gap-1 p-2.5 sm:p-3 rounded-lg bg-(--color-surface-hover)">
+                <div key={s.key} className="flex flex-col gap-1 p-2.5 sm:p-3 rounded-lg bg-surface-hover">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full" style={{ background: s.color }} />
-                    <span className="text-[11px] font-medium text-(--color-text-secondary) truncate">{s.label}</span>
+                    <span className="text-[11px] font-medium text-text-secondary truncate">{s.label}</span>
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-lg sm:text-xl font-bold text-(--color-text) tabular-nums">{val}</span>
-                    <span className="text-xs text-(--color-text-tertiary)">{pct}%</span>
+                    <span className="text-lg sm:text-xl font-bold text-text tabular-nums">{val}</span>
+                    <span className="text-xs text-text-tertiary">{pct}%</span>
                   </div>
                 </div>
               );
@@ -402,15 +402,15 @@ const Summary = () => {
       {/* ── Field Visit Reports ── */}
       <div className="card animate-fade-in p-4 sm:p-5 mb-6">
         <div className="flex items-center gap-2 mb-4">
-          <MapPin size={14} className="text-(--color-primary)" />
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">Field Visit Reports</span>
+          <MapPin size={14} className="text-primary" />
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">Field Visit Reports</span>
         </div>
 
         {reports ? (
           <div className="space-y-5">
             <div className="flex items-center gap-2">
-              <span className="text-2xl font-bold text-(--color-text) tabular-nums">{reports.totalVisits}</span>
-              <span className="text-sm text-(--color-text-secondary)">total visits</span>
+              <span className="text-2xl font-bold text-text tabular-nums">{reports.totalVisits}</span>
+              <span className="text-sm text-text-secondary">total visits</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -426,8 +426,8 @@ const Summary = () => {
                       {key === 'scheduled' && <CalendarDays size={12} style={{ color: cfg.color }} />}
                       <span className="text-xs font-medium" style={{ color: cfg.color }}>{cfg.label}</span>
                     </div>
-                    <span className="text-lg font-bold text-(--color-text) tabular-nums">{val}</span>
-                    <span className="text-[10px] text-(--color-text-tertiary)">{pct}% of total</span>
+                    <span className="text-lg font-bold text-text tabular-nums">{val}</span>
+                    <span className="text-[10px] text-text-tertiary">{pct}% of total</span>
                   </div>
                 );
               })}
@@ -436,7 +436,7 @@ const Summary = () => {
             {reports.byOutcome.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-(--color-text-tertiary)">By Outcome</span>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">By Outcome</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {reports.byOutcome.map((o) => {
@@ -445,7 +445,7 @@ const Summary = () => {
                     return (
                       <div key={o._id} className="flex flex-col gap-1 p-3 rounded-lg" style={{ background: cfg.bg }}>
                         <span className="text-xs font-medium" style={{ color: cfg.color }}>{cfg.label}</span>
-                        <span className="text-lg font-bold text-(--color-text) tabular-nums">{o.count}</span>
+                        <span className="text-lg font-bold text-text tabular-nums">{o.count}</span>
                       </div>
                     );
                   })}
@@ -456,26 +456,26 @@ const Summary = () => {
             {reports.byEmployee.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <User size={13} className="text-(--color-text-tertiary)" />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-(--color-text-tertiary)">By Employee</span>
+                  <User size={13} className="text-text-tertiary" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">By Employee</span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-(--color-border)">
-                        <th className="text-left py-2 pr-4 font-semibold text-[10px] uppercase tracking-wider text-(--color-text-tertiary)">Employee</th>
-                        <th className="text-right py-2 px-4 font-semibold text-[10px] uppercase tracking-wider text-(--color-text-tertiary)">Total</th>
-                        <th className="text-right py-2 px-4 font-semibold text-[10px] uppercase tracking-wider text-(--color-text-tertiary)">Checked In</th>
-                        <th className="text-right py-2 pl-4 font-semibold text-[10px] uppercase tracking-wider text-(--color-text-tertiary)">Completed</th>
+                      <tr className="border-b border-border">
+                        <th className="text-left py-2 pr-4 font-semibold text-[10px] uppercase tracking-wider text-text-tertiary">Employee</th>
+                        <th className="text-right py-2 px-4 font-semibold text-[10px] uppercase tracking-wider text-text-tertiary">Total</th>
+                        <th className="text-right py-2 px-4 font-semibold text-[10px] uppercase tracking-wider text-text-tertiary">Checked In</th>
+                        <th className="text-right py-2 pl-4 font-semibold text-[10px] uppercase tracking-wider text-text-tertiary">Completed</th>
                       </tr>
                     </thead>
                     <tbody>
                       {reports.byEmployee.map((emp) => (
-                        <tr key={emp._id} className="border-b border-(--color-border) hover:bg-(--color-surface-hover)">
-                          <td className="py-2 pr-4 font-medium text-(--color-text)">{emp.employeeName || 'Unknown'}</td>
-                          <td className="py-2 px-4 text-right tabular-nums text-(--color-text-secondary)">{emp.total}</td>
-                          <td className="py-2 px-4 text-right tabular-nums text-(--color-text-secondary)">{emp.checkedIn}</td>
-                          <td className="py-2 pl-4 text-right tabular-nums text-(--color-success) font-medium">{emp.completed}</td>
+                        <tr key={emp._id} className="border-b border-border hover:bg-surface-hover">
+                          <td className="py-2 pr-4 font-medium text-text">{emp.employeeName || 'Unknown'}</td>
+                          <td className="py-2 px-4 text-right tabular-nums text-text-secondary">{emp.total}</td>
+                          <td className="py-2 px-4 text-right tabular-nums text-text-secondary">{emp.checkedIn}</td>
+                          <td className="py-2 pl-4 text-right tabular-nums text-success font-medium">{emp.completed}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -485,26 +485,26 @@ const Summary = () => {
             )}
           </div>
         ) : (
-          <div className="text-center py-8 text-(--color-text-tertiary) text-sm">{!isAdmin && !isManager ? 'Field visit reports are not available for your role' : 'Loading field visit reports...'}</div>
+          <div className="text-center py-8 text-text-tertiary text-sm">{!isAdmin && !isManager ? 'Field visit reports are not available for your role' : 'Loading field visit reports...'}</div>
         )}
       </div>
 
       {/* ── Chart ── */}
       <div className="card animate-fade-in p-4 sm:p-6 mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-          <h3 className="text-sm font-semibold text-(--color-text)">
+          <h3 className="text-sm font-semibold text-text">
             CRM Activity
-            <span className="text-(--color-text-tertiary) font-normal ml-1.5">
+            <span className="text-text-tertiary font-normal ml-1.5">
               ({scope === 'weekly' ? 'per day' : scope === 'monthly' ? 'per week' : 'per month'})
             </span>
           </h3>
-          <div className="flex items-center gap-4 text-xs font-medium text-(--color-text-secondary)">
+          <div className="flex items-center gap-4 text-xs font-medium text-text-secondary">
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-(--color-primary)" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-primary" />
               Contacted
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-(--color-success)" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-success" />
               Won
             </span>
           </div>
@@ -543,29 +543,29 @@ const Summary = () => {
           </div>
         ) : (
           <div className="h-60 flex flex-col items-center justify-center gap-2">
-            <Inbox size={32} className="text-(--color-text-tertiary)" />
-            <p className="text-sm font-medium text-(--color-text-tertiary)">No activity this period</p>
-            <p className="text-xs text-(--color-text-tertiary)">Try a different time range or scope</p>
+            <Inbox size={32} className="text-text-tertiary" />
+            <p className="text-sm font-medium text-text-tertiary">No activity this period</p>
+            <p className="text-xs text-text-tertiary">Try a different time range or scope</p>
           </div>
         )}
       </div>
 
       {/* ── Breakdown table ── */}
       <div className="card animate-fade-in overflow-hidden">
-        <div className="px-4 sm:px-5 py-3.5 border-b border-(--color-border) flex items-center gap-2">
-          <FileText size={14} className="text-(--color-text-tertiary)" />
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">Period Breakdown</span>
+        <div className="px-4 sm:px-5 py-3.5 border-b border-border flex items-center gap-2">
+          <FileText size={14} className="text-text-tertiary" />
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">Period Breakdown</span>
         </div>
 
         <div className="overflow-x-auto min-h-40">
           {data && data.chartData && data.chartData.length > 0 ? (
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="border-b border-(--color-border)">
+                <tr className="border-b border-border">
                   {['Period', 'Contacted', 'Won', 'Conversion'].map(h => (
                     <th
                       key={h}
-                      className={`py-2.5 px-4 sm:px-5 font-semibold text-[10px] uppercase tracking-wider text-(--color-text-tertiary) ${h === 'Period' ? 'text-left' : 'text-right'}`}
+                      className={`py-2.5 px-4 sm:px-5 font-semibold text-[10px] uppercase tracking-wider text-text-tertiary ${h === 'Period' ? 'text-left' : 'text-right'}`}
                     >{h}</th>
                   ))}
                 </tr>
@@ -582,10 +582,10 @@ const Summary = () => {
                     rate >= 25 ? 'var(--color-warning-light)' :
                     rate > 0 ? 'var(--color-danger-light)' : 'var(--color-surface-hover)';
                   return (
-                    <tr key={i} className="border-b border-(--color-border) hover:bg-(--color-surface-hover)">
-                      <td className="py-2.5 px-4 sm:px-5 font-medium text-(--color-text)">{row.name}</td>
-                      <td className="py-2.5 px-4 sm:px-5 text-right tabular-nums text-(--color-text-secondary)">{row.contacted || '\u2014'}</td>
-                      <td className="py-2.5 px-4 sm:px-5 text-right tabular-nums text-(--color-text-secondary)">{row.won || '\u2014'}</td>
+                    <tr key={i} className="border-b border-border hover:bg-surface-hover">
+                      <td className="py-2.5 px-4 sm:px-5 font-medium text-text">{row.name}</td>
+                      <td className="py-2.5 px-4 sm:px-5 text-right tabular-nums text-text-secondary">{row.contacted || '\u2014'}</td>
+                      <td className="py-2.5 px-4 sm:px-5 text-right tabular-nums text-text-secondary">{row.won || '\u2014'}</td>
                       <td className="py-2.5 px-4 sm:px-5 text-right">
                         <span className="inline-block px-2 py-0.5 rounded text-xs font-medium" style={{ color: rateColor, background: rateBg }}>{rate}%</span>
                       </td>
@@ -595,11 +595,11 @@ const Summary = () => {
               </tbody>
             </table>
           ) : (
-            <div className="py-8 px-5 text-center text-(--color-text-tertiary) text-xs">No data to display</div>
+            <div className="py-8 px-5 text-center text-text-tertiary text-xs">No data to display</div>
           )}
         </div>
 
-        <div className="px-4 sm:px-5 py-2 border-t border-(--color-border) text-[10px] text-(--color-text-tertiary) text-right">
+        <div className="px-4 sm:px-5 py-2 border-t border-border text-[10px] text-text-tertiary text-right">
           Generated {format(new Date(), 'MMM d, yyyy h:mm a')} {'\u2014'} {user?.name || 'Current User'}
         </div>
       </div>

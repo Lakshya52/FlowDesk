@@ -1738,7 +1738,7 @@ const AssignmentDetailPage = (): React.JSX.Element | null => {
                 {/* Teams */}
                 {assignment.teams?.length > 0 && (
                     <div className="mb-3">
-                        <div className="text-xs text-(--color-text-tertiary) font-semibold uppercase tracking-wider mb-2">
+                        <div className="text-xs text-text-tertiary font-semibold uppercase tracking-wider mb-2">
                             Assigned Teams
                         </div>
                         <div className="flex gap-2 flex-wrap">
@@ -1781,7 +1781,7 @@ const AssignmentDetailPage = (): React.JSX.Element | null => {
                                         setTimeout(() => setManageTeamErrorMsg(""), 3000);
                                     }
                                 }}
-                                className={`group relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-(--color-surface-hover) text-xs font-medium transition-colors ${ canRemoveThisMember ? "hover:bg-red-500/10 hover:text-red-500" : null } ${canEditProject ? "cursor-pointer" : "cursor-default"}`}>
+                                className={`group relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-hover text-xs font-medium transition-colors ${ canRemoveThisMember ? "hover:bg-red-500/10 hover:text-red-500" : null } ${canEditProject ? "cursor-pointer" : "cursor-default"}`}>
                                 <Avatar src={m.avatar} name={m.name} size={20} />
                                 {m.name}
 
@@ -1807,13 +1807,13 @@ const AssignmentDetailPage = (): React.JSX.Element | null => {
                         </button>
                     )}
                 </div>
-                <span className='text-(--color-danger) text-sm transition-opacity duration-300' style={{ opacity: manageTeamErrorMsg ? 1 : 0 }}>
+                <span className='text-danger text-sm transition-opacity duration-300' style={{ opacity: manageTeamErrorMsg ? 1 : 0 }}>
                     {manageTeamErrorMsg}
                 </span>
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-0 overflow-x-auto border-b border-(--color-border) mb-5">
+            <div className="flex gap-0 overflow-x-auto border-b border-border mb-5">
                 {tabs.map(t => (
                     <button
                         key={t.key}
@@ -1916,7 +1916,7 @@ const AssignmentDetailPage = (): React.JSX.Element | null => {
                                         <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }} >
                                             {t.description ? (
                                                 <>
-                                                    <span className="font-semibold text-(--color-text-secondary)">Task Description :</span> {t.description}
+                                                    <span className="font-semibold text-text-secondary">Task Description :</span> {t.description}
                                                 </>
                                             ) : null}
                                         </div>
@@ -1924,7 +1924,7 @@ const AssignmentDetailPage = (): React.JSX.Element | null => {
                                             Assigned to {t.assignedTo?.name}<span style={{ color: getDueDateColor(t.dueDate) }}>
                                                 <span style={{ color: 'var(--color-text-secondary)' }} > · </span>
                                                 {t.status === "completed" ? (
-                                                    <span className='line-through text-(--color-success) ' >{t.dueDate && new Date(t.dueDate).getFullYear() > 1970 ? `Due ${format(new Date(t.dueDate), 'MMM d')}` : 'No due date'}</span>
+                                                    <span className='line-through text-success ' >{t.dueDate && new Date(t.dueDate).getFullYear() > 1970 ? `Due ${format(new Date(t.dueDate), 'MMM d')}` : 'No due date'}</span>
                                                 ) : (
                                                     <span>{t.dueDate && new Date(t.dueDate).getFullYear() > 1970 ? `Due ${format(new Date(t.dueDate), 'MMM d')}` : 'No due date'}</span>
                                                 )}
@@ -2039,7 +2039,7 @@ const AssignmentDetailPage = (): React.JSX.Element | null => {
                                                         });
                                                     })()}
                                                     <button
-                                                        className="reply-btn absolute top-1/2 translateY(-50%) flex bg-(--color-surface) border border-(--color-border) rounded-[50%] "
+                                                        className="reply-btn absolute top-1/2 translateY(-50%) flex bg-surface border border-border rounded-[50%] "
                                                         onClick={() => setReplyTo(msg)}
                                                         style={{
                                                             position: 'absolute',
@@ -2398,7 +2398,7 @@ const AssignmentDetailPage = (): React.JSX.Element | null => {
                     <div className='flex items-center justify-between mb-5' >
 
                         <h2 style={{ fontSize: '1.125rem', fontWeight: 700 }}>Manage Team Members</h2>
-                        <div className='flex justify-end hover:bg-(--color-surface-hover) p-2 rounded-xl ' >
+                        <div className='flex justify-end hover:bg-surface-hover p-2 rounded-xl ' >
                             <Plus className='rotate-45 cursor-pointer ' onClick={() => setShowTeamModal(false)}/>
                         </div>
                     </div>
@@ -2416,7 +2416,7 @@ const AssignmentDetailPage = (): React.JSX.Element | null => {
                             );
 
                             return (
-                                <div key={u._id} className='flex items-center justify-between bg-(--color-surface-hover) w-full rounded-xl py-2 px-4' >
+                                <div key={u._id} className='flex items-center justify-between bg-surface-hover w-full rounded-xl py-2 px-4' >
                                     <div className="flex items-center gap-2.5">
                                         <Avatar src={u.avatar} name={u.name} size={28} />
                                         <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -2446,7 +2446,7 @@ const AssignmentDetailPage = (): React.JSX.Element | null => {
                                                 <Minus size={14} /> Remove
                                             </span>
                                         ) : (
-                                            <span className='flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-(--color-primary)/10 text-(--color-primary) hover:bg-(--color-primary)/20 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'>
+                                            <span className='flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'>
                                                 <Plus size={14} /> Add
                                             </span>
                                         )}
@@ -2490,7 +2490,7 @@ const AssignmentDetailPage = (): React.JSX.Element | null => {
                                     </>
                                 )}
                                 <button
-                                    className={`bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) ${detailEditing ? "w-10 h-10":"w-8 h-8"} `}
+                                    className={`bg-surface-hover border-none cursor-pointer text-text-tertiary ${detailEditing ? "w-10 h-10":"w-8 h-8"} `}
                                     style={{ background: 'var(--color-surface-hover)', border: 'none', cursor: 'pointer', color: 'var(--color-text-tertiary)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                                     onClick={() => {
                                         if (detailEditing) {

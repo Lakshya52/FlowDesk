@@ -101,13 +101,13 @@ function LifecycleColorDialog({ open, initialColors, userName, onClose, onApply 
     return (
         <Modal isOpen={open} onClose={onClose} zIndex={4960}>
             <div className="card animate-fade-in w-full" style={{ maxWidth: 'min(420px, calc(100vw - 32px))', padding: 0, overflow: 'hidden', borderRadius: 16, maxHeight: '88vh', display: 'flex', flexDirection: 'column' }}>
-                <div className="px-5 py-4 border-b border-(--color-border) flex items-center gap-2.5 bg-(--color-surface)">
-                    <div className="w-9 h-9 rounded-xl bg-(--color-primary-light) flex items-center justify-center">
-                        <Settings size={18} className="text-(--color-primary)" />
+                <div className="px-5 py-4 border-b border-border flex items-center gap-2.5 bg-surface">
+                    <div className="w-9 h-9 rounded-xl bg-primary-light flex items-center justify-center">
+                        <Settings size={18} className="text-primary" />
                     </div>
                     <div className="flex-1">
                         <h3 className="text-base font-bold m-0">Lifecycle colors</h3>
-                        <p className="text-[0.72rem] text-(--color-text-tertiary) mt-0.5 m-0">
+                        <p className="text-[0.72rem] text-text-tertiary mt-0.5 m-0">
                             Saved for {userName || 'your account'} on this device
                         </p>
                     </div>
@@ -129,14 +129,14 @@ function LifecycleColorDialog({ open, initialColors, userName, onClose, onApply 
                                         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', padding: 0, border: 'none' }}
                                     />
                                 </div>
-                                <span className="text-[0.68rem] font-medium text-(--color-text) truncate w-full text-center">{STATUS_LABELS[key] || key}</span>
-                                <span className="text-[0.62rem] text-(--color-text-tertiary) uppercase">{draft[key]}</span>
+                                <span className="text-[0.68rem] font-medium text-text truncate w-full text-center">{STATUS_LABELS[key] || key}</span>
+                                <span className="text-[0.62rem] text-text-tertiary uppercase">{draft[key]}</span>
                             </label>
                         ))}
                     </div>
                 </div>
 
-                <div className="px-5 py-4 border-t border-(--color-border) flex justify-between gap-2 bg-(--color-surface)">
+                <div className="px-5 py-4 border-t border-border flex justify-between gap-2 bg-surface">
                     <button className="btn btn-secondary btn-sm" onClick={() => setDraft({ ...DEFAULT_STATUS_COLORS })}>
                         Reset to defaults
                     </button>
@@ -316,7 +316,7 @@ const LeadsOverview = () => {
                                                 {lead.status.replace(/_/g, ' ')}
                                             </span>
                                         </div>
-                                        <div className="flex flex-wrap items-center gap-3.5 text-[0.75rem] text-(--color-text-secondary) mt-0.5">
+                                        <div className="flex flex-wrap items-center gap-3.5 text-[0.75rem] text-text-secondary mt-0.5">
                                             {lead.phone && (
                                                 <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                                                     <Phone size={11} /> {lead.phone}

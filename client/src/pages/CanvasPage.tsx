@@ -397,7 +397,7 @@ const NoteWindow: React.FC<NoteWindowProps> = ({
 								<div
 									onMouseDown={(e) => e.stopPropagation()}
 									onTouchStart={(e) => e.stopPropagation()}
-									className="absolute top-full right-0 z-[1000] mt-1.5 w-60 rounded-2xl border border-border bg-surface p-2 text-text shadow-xl"
+									className="absolute top-full right-0 z-1000 mt-1.5 w-60 rounded-2xl border border-border bg-surface p-2 text-text shadow-xl"
 								>
 									<p className="px-2.5 pt-1.5 pb-1 text-[11px] font-bold tracking-wide text-text-tertiary uppercase">
 										Color
@@ -528,7 +528,7 @@ const NoteWindow: React.FC<NoteWindowProps> = ({
 				controls, resize and linking handles sit above it (z-10). */}
 			{!isFocused && (
 				<div
-					className="absolute inset-0 z-[5] cursor-grab active:cursor-grabbing"
+					className="absolute inset-0 z-5 cursor-grab active:cursor-grabbing"
 					onMouseDown={(e) => {
 						// Record only: focusing here would unmount this shield
 						// mid-gesture (focus → isFocused) and destabilize the
@@ -589,7 +589,7 @@ const NoteWindow: React.FC<NoteWindowProps> = ({
 			{/* Left Connection Point (drop target) */}
 			<div
 				data-note-control
-				className="absolute top-1/2 -left-3.5 z-10 flex h-[26px] w-[26px] -translate-y-1/2 items-center justify-center"
+				className="absolute top-1/2 -left-3.5 z-10 flex h-6.5 w-6.5 -translate-y-1/2 items-center justify-center"
 				style={{
 					cursor: "crosshair",
 					opacity:
@@ -631,7 +631,7 @@ const NoteWindow: React.FC<NoteWindowProps> = ({
 				data-note-control
 				onMouseDown={(e) => onLinkingStart(e, note._id)}
 				onTouchStart={(e) => onLinkingStartTouch(e, note._id)}
-				className={`absolute top-1/2 left-full z-10 flex h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center ${
+				className={`absolute top-1/2 left-full z-10 flex h-6.5 w-6.5 -translate-x-1/2 -translate-y-1/2 items-center justify-center ${
 					isThisLinking ? "cursor-grabbing" : "cursor-crosshair"
 				}`}
 				style={{
@@ -3455,9 +3455,9 @@ const CanvasPage: React.FC = () => {
 			</div>
 
 			{loading && (
-				<div className="absolute inset-0 z-[2000] flex items-center justify-center bg-[rgba(255,255,255,0.1)] backdrop-blur-[2px]">
+				<div className="absolute inset-0 z-2000 flex items-center justify-center bg-[rgba(255,255,255,0.1)] backdrop-blur-[2px]">
 					<Loader2
-						className="animate-spin text-(--color-primary)"
+						className="animate-spin text-primary"
 						size={32}
 					/>
 				</div>
@@ -3503,7 +3503,7 @@ const CanvasPage: React.FC = () => {
 			{/* Brush settings: colors + width, visible while the brush is active */}
 			{selectedTool === "brush" && (
 				<div
-					className="absolute z-[1000] rounded-xl border border-border bg-surface shadow-lg"
+					className="absolute z-1000 rounded-xl border border-border bg-surface shadow-lg"
 					style={{
 						// Sits above the bottom-right zoom wheel cluster.
 						bottom: isMobile ? 180 : 210,
@@ -3719,7 +3719,7 @@ const CanvasPage: React.FC = () => {
 					</button>
 					{bgOpen && (
 						<div
-							className="absolute z-[1000] rounded-xl border border-border bg-surface shadow-lg"
+							className="absolute z-1000 rounded-xl border border-border bg-surface shadow-lg"
 							style={{
 								bottom: "calc(100% + 8px)",
 								right: 0,
@@ -3868,7 +3868,7 @@ const CanvasPage: React.FC = () => {
 			{/* Top Tools: main pill + dedicated formatting row while editing */}
 			<div
 				ref={topToolsRef}
-				className={`absolute z-[1000] flex gap-2 ${
+				className={`absolute z-1000 flex gap-2 ${
 					isMobile
 						? focusedEditor
 							? "top-0 right-0 left-0 flex-col-reverse items-stretch"
@@ -3887,7 +3887,7 @@ const CanvasPage: React.FC = () => {
 			>
 				{/* main toolbar */}
 				<div className={`flex max-w-[94vw] flex-row items-center gap-1.5 rounded-full border border-border bg-surface p-2 shadow-lg transition-all duration-300 ease-out ${isMobile ? "self-center" : ""}`}>
-					<div className="flex gap-1 rounded-full bg-(--color-bg-secondary) p-1">
+					<div className="flex gap-1 rounded-full bg-bg-secondary p-1">
             {/* pointer */}
 						<button
 							onClick={() => setSelectedTool("select")}

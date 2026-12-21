@@ -61,7 +61,7 @@ const Navbar = () => {
 									// rel: link.href.startsWith("https") ? "noopener noreferrer" : undefined,
 									rel: link.href.startsWith("https") ? "_blank" : undefined,
 								}}
-								className={`text-[#0a0038] focus:text-(--color-primary) focus:text-bold font-manrope hover:text-[#0a0038]/50 text-sm font-medium tracking-wide transition-colors duration-100  focus:outline-(--color-primary) focus:outline rounded-full px-2  focus:outline-offset-2 `}
+								className={`text-[#0a0038] focus:text-primary focus:text-bold font-manrope hover:text-[#0a0038]/50 text-sm font-medium tracking-wide transition-colors duration-100  focus:outline-primary focus:outline rounded-full px-2  focus:outline-offset-2 `}
 							>
 								{link.name}
 							</Link>
@@ -73,7 +73,7 @@ const Navbar = () => {
 						{/* if user already logged in then show "Dashboard" button to navigate to /dashboard page */}
 						<Link
 							to={isUserLoggedIn ? "/dashboard" : "/login"}
-							className="bg-white text-[#0a0038] font-bold text-sm px-5 py-2.5 rounded-full cursor-pointer hover:bg-[#0a0038] hover:text-white font-manrope transition-colors duration-200 inline-flex items-center focus:outline focus:outline-offset-2 focus:outline-(--color-primary)"
+							className="bg-white text-[#0a0038] font-bold text-sm px-5 py-2.5 rounded-full cursor-pointer hover:bg-[#0a0038] hover:text-white font-manrope transition-colors duration-200 inline-flex items-center focus:outline focus:outline-offset-2 focus:outline-primary"
 						>
 							
 							<span className="sm:block hidden">

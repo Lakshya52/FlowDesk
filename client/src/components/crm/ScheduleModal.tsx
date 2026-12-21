@@ -114,14 +114,14 @@ const ScheduleModal = ({
 			>
 				<div className="flex items-start justify-between gap-3 mb-4">
 					<div className="flex items-center gap-2.5 min-w-0">
-						<div className="w-9 h-9 rounded-xl bg-(--color-primary-light) text-(--color-primary) flex items-center justify-center shrink-0">
+						<div className="w-9 h-9 rounded-xl bg-primary-light text-primary flex items-center justify-center shrink-0">
 							<CalendarClock size={18} />
 						</div>
 						<div className="min-w-0">
-							<h3 className="text-sm sm:text-base font-bold text-(--color-text) m-0 truncate">
+							<h3 className="text-sm sm:text-base font-bold text-text m-0 truncate">
 								Create Schedule
 							</h3>
-							<p className="text-[0.7rem] sm:text-xs text-(--color-text-tertiary) m-0 truncate">
+							<p className="text-[0.7rem] sm:text-xs text-text-tertiary m-0 truncate">
 								{lead.name}
 								{lead.companyName ? ` · ${lead.companyName}` : ""}
 							</p>
@@ -130,14 +130,14 @@ const ScheduleModal = ({
 					<button
 						type="button"
 						onClick={onClose}
-						className="bg-(--color-primary-light) border-none cursor-pointer text-(--color-primary) w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80 shrink-0"
+						className="bg-primary-light border-none cursor-pointer text-primary w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80 shrink-0"
 					>
 						<X size={16} />
 					</button>
 				</div>
 
 				{/* Schedule type */}
-				<label className="text-[0.7rem] sm:text-xs font-semibold text-(--color-text-tertiary) uppercase tracking-wider">
+				<label className="text-[0.7rem] sm:text-xs font-semibold text-text-tertiary uppercase tracking-wider">
 					Schedule type
 				</label>
 				<div className="grid grid-cols-2 gap-2 mt-1.5 mb-4">
@@ -161,8 +161,8 @@ const ScheduleModal = ({
 							onClick={() => setKind(key)}
 							className={`flex items-center justify-center gap-2 py-2.5 px-2 rounded-lg border text-[0.75rem] sm:text-sm font-semibold cursor-pointer transition-colors ${
 								kind === key
-									? "bg-(--color-primary) text-white border-(--color-primary)"
-									: "bg-(--color-surface) text-(--color-text-secondary) border-(--color-border) hover:border-(--color-primary)/40"
+									? "bg-primary text-white border-primary"
+									: "bg-surface text-text-secondary border-border hover:border-primary/40"
 							}`}
 						>
 							<Icon size={15} />
@@ -172,7 +172,7 @@ const ScheduleModal = ({
 				</div>
 
 				{/* Date & time */}
-				<label className="text-[0.7rem] sm:text-xs font-semibold text-(--color-text-tertiary) uppercase tracking-wider">
+				<label className="text-[0.7rem] sm:text-xs font-semibold text-text-tertiary uppercase tracking-wider">
 					Date &amp; time
 				</label>
 				<input
@@ -185,7 +185,7 @@ const ScheduleModal = ({
 				{/* Meeting mode */}
 				{kind === "meeting" && (
 					<div className="mb-4">
-						<label className="text-[0.7rem] sm:text-xs font-semibold text-(--color-text-tertiary) uppercase tracking-wider">
+						<label className="text-[0.7rem] sm:text-xs font-semibold text-text-tertiary uppercase tracking-wider">
 							Meeting type
 						</label>
 						<div className="grid grid-cols-2 gap-2 mt-1.5">
@@ -209,8 +209,8 @@ const ScheduleModal = ({
 									onClick={() => setMode(key)}
 									className={`flex items-center justify-center gap-2 py-2.5 px-2 rounded-lg border text-[0.75rem] sm:text-sm font-semibold cursor-pointer transition-colors ${
 										mode === key
-											? "bg-(--color-primary-light) text-(--color-primary) border-(--color-primary)"
-											: "bg-(--color-surface) text-(--color-text-secondary) border-(--color-border) hover:border-(--color-primary)/40"
+											? "bg-primary-light text-primary border-primary"
+											: "bg-surface text-text-secondary border-border hover:border-primary/40"
 									}`}
 								>
 									<Icon size={15} />
@@ -237,7 +237,7 @@ const ScheduleModal = ({
 									onChange={(e) => setLocation(e.target.value)}
 								/>
 							)}
-							<p className="m-0 mt-1.5 text-[0.68rem] text-(--color-text-tertiary) flex items-center gap-1">
+							<p className="m-0 mt-1.5 text-[0.68rem] text-text-tertiary flex items-center gap-1">
 								{mode === "virtual" ? (
 									<>
 										<Link2 size={11} /> Share a video-call
@@ -272,7 +272,7 @@ const ScheduleModal = ({
 						{saving ? "Saving..." : "Create Schedule"}
 					</button>
 				</div>
-				<p className="m-0 mt-2.5 text-[0.68rem] text-(--color-text-tertiary) text-center">
+				<p className="m-0 mt-2.5 text-[0.68rem] text-text-tertiary text-center">
 					This updates the lead status to{" "}
 					{kind === "meeting"
 						? "Meeting scheduled"

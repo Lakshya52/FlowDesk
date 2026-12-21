@@ -652,14 +652,14 @@ const AssignmentsPage: React.FC = () => {
       </div>
         {
           showProjectInfo &&
-          <span className="text-sm z-10 top-20 left-[60%] right-[32px] absolute p-4 rounded-2xl border border-(--color-border) bg-(--color-surface)">
+          <span className="text-sm z-10 top-20 left-[60%] right-8 absolute p-4 rounded-2xl border border-border bg-surface">
             Projects are containers for organizing related work in one place. Each project can be linked to a client/company, staffed with teams (managers and members), and structured into boards and tasks. All tasks, deadlines, files, and discussions tied to that work live under its project, so everyone assigned knows exactly what needs to be done, by whom, and when.
           </span>
         }
 
       {/* Tabs */}
       <div
-        className="flex overflow-x-scroll gap-4 border-b border-(--color-border) "
+        className="flex overflow-x-scroll gap-4 border-b border-border "
         style={{}}
       >
         <button
@@ -2303,7 +2303,7 @@ const AssignmentsPage: React.FC = () => {
                   onClick={() =>
                     !importing && fileInputRef.current?.click()
                   }
-                  className="border-2 border-dashed border-(--color-border) flex flex-col items-center justify-center"
+                  className="border-2 border-dashed border-border flex flex-col items-center justify-center"
                   style={{
                     borderRadius: 12,
                     padding: "32px 24px",

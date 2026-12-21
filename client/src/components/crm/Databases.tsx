@@ -315,15 +315,15 @@ const Databases = () => {
     };
 
     const leadsPanel = selectedDatabase && (
-        <div className={`flex flex-col overflow-hidden  border-l border-r border-b border-(--color-border) rounded-xl
+        <div className={`flex flex-col overflow-hidden  border-l border-r border-b border-border rounded-xl
             ${selectedDatabaseId ? 'w-full lg:w-100 lg:min-w-100' : 'w-0 lg:w-0'}`}
             style={{ transition: 'width 0.2s, min-width 0.2s' }}>
-            <div className="px-[16px_20px] py-4  border-b border-t border-(--color-border) flex items-center justify-between rounded-xl bg-(--color-surface) shrink-0">
+            <div className="px-[16px_20px] py-4  border-b border-t border-border flex items-center justify-between rounded-xl bg-surface shrink-0">
                 <div>
                     <h3 className="text-base font-bold m-0">
                         {selectedDatabase.name}
                     </h3>
-                    <p className="text-[0.75rem] text-(--color-text-secondary) mt-0.5 m-0">
+                    <p className="text-[0.75rem] text-text-secondary mt-0.5 m-0">
                         {leads.length} lead{leads.length !== 1 ? 's' : ''}
                     </p>
                 </div>
@@ -332,23 +332,23 @@ const Databases = () => {
                         <button
                             onClick={() => setShowImportModal(true)}
                             title="Import leads"
-                            className="bg-(--color-primary-light) border-none cursor-pointer text-(--color-primary) w-8 h-8 rounded-lg flex items-center justify-center shrink-0 hover:opacity-80"
+                            className="bg-primary-light border-none cursor-pointer text-primary w-8 h-8 rounded-lg flex items-center justify-center shrink-0 hover:opacity-80"
                         >
                             <Download size={16} />
                         </button>
                     )}
                     <button
                         onClick={() => { setSelectedDatabaseId(null); setLeadSearch(''); }}
-                        className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center shrink-0 hover:opacity-80"
+                        className="bg-surface-hover border-none cursor-pointer text-text-tertiary w-8 h-8 rounded-lg flex items-center justify-center shrink-0 hover:opacity-80"
                     >
                         <X size={16} />
                     </button>
                 </div>
             </div>
 
-            <div className="px-4 py-3 border-b border-(--color-border) shrink-0">
-                <div className="flex items-center gap-1.5 border border-(--color-border) rounded-lg px-2.5">
-                    <Search size={14} className="text-(--color-text-tertiary) shrink-0" />
+            <div className="px-4 py-3 border-b border-border shrink-0">
+                <div className="flex items-center gap-1.5 border border-border rounded-lg px-2.5">
+                    <Search size={14} className="text-text-tertiary shrink-0" />
                     <input
                         placeholder="Search leads..."
                         className="flex-1 border-none py-1.75 text-[0.8rem] outline-none shadow-none bg-transparent"
@@ -358,7 +358,7 @@ const Databases = () => {
                     {leadSearch && (
                         <button
                             onClick={() => setLeadSearch('')}
-                            className="bg-transparent border-none cursor-pointer text-(--color-text-tertiary) p-0.5 leading-none"
+                            className="bg-transparent border-none cursor-pointer text-text-tertiary p-0.5 leading-none"
                         >
                             <X size={12} />
                         </button>
@@ -369,12 +369,12 @@ const Databases = () => {
             <div className="flex-1 overflow-y-auto p-2">
                 {leadsLoading ? (
                     <div className="flex justify-center p-10">
-                        <Loader2 size={24} className="animate-spin text-(--color-primary)" />
+                        <Loader2 size={24} className="animate-spin text-primary" />
                     </div>
                 ) : leads.length === 0 ? (
                     <div className="p-10 text-center">
-                        <Phone size={32} className="text-(--color-text-tertiary) opacity-30 mx-auto mb-3 block" />
-                        <p className="text-[0.85rem] text-(--color-text-secondary)">
+                        <Phone size={32} className="text-text-tertiary opacity-30 mx-auto mb-3 block" />
+                        <p className="text-[0.85rem] text-text-secondary">
                             {leadSearch ? 'No leads match your search' : 'No leads in this database'}
                         </p>
                     </div>
@@ -383,14 +383,14 @@ const Databases = () => {
                         {leads.map((lead) => (
                             <div
                                 key={lead._id}
-                                className="card p-[10px_14px] cursor-pointer border border-(--color-border) hover:shadow-sm"
+                                className="card p-[10px_14px] cursor-pointer border border-border hover:shadow-sm"
                                 onClick={() => navigate(`/crm/dial?leadId=${lead._id}`)}
                             >
                                 <div className="flex items-start justify-between mb-1">
-                                    <span className="text-[0.85rem] font-semibold text-(--color-text)">
+                                    <span className="text-[0.85rem] font-semibold text-text">
                                         {lead.name}
                                     </span>
-                                    <span className={` text-[0.6rem] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap ml-2 ${lead.priority === 'very high' ? 'bg-(--color-danger-light) text-(--color-danger)' : lead.priority === 'high' ? 'bg-(--color-warning-light) text-(--color-warning)' : lead.priority === 'medium' ? 'bg-(--color-primary-light) text-(--color-primary)' : 'bg-(--color-text-tertiary-light) text-(--color-text-tertiary)'}`}
+                                    <span className={` text-[0.6rem] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap ml-2 ${lead.priority === 'very high' ? 'bg-danger-light text-danger' : lead.priority === 'high' ? 'bg-warning-light text-warning' : lead.priority === 'medium' ? 'bg-primary-light text-primary' : 'bg-text-tertiary-light text-text-tertiary'}`}
                                         style={{
                                             // background: PRIORITY_COLORS[lead.priority] + '20',
                                             color: PRIORITY_COLORS[lead.priority],
@@ -398,7 +398,7 @@ const Databases = () => {
                                         {lead.priority}
                                     </span>
                                 </div>
-                                <div className="flex items-center gap-2.5 text-[0.72rem] text-(--color-text-secondary) flex-wrap">
+                                <div className="flex items-center gap-2.5 text-[0.72rem] text-text-secondary flex-wrap">
                                     {lead.phone && (
                                         <span className="flex items-center gap-1">
                                             <Phone size={11} /> {lead.phone}
@@ -431,7 +431,7 @@ const Databases = () => {
                         <h1 className="text-2xl font-bold tracking-tight">
                             Databases
                         </h1>
-                        <p className="text-[0.85rem] text-(--color-text-secondary) mt-1">
+                        <p className="text-[0.85rem] text-text-secondary mt-1">
                             Lead lists grouped by purpose and team access
                         </p>
                     </div>
@@ -448,24 +448,24 @@ const Databases = () => {
                     )}
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-(--color-border) py-3">
+                <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-border py-3">
                     <div className="flex items-baseline gap-2">
-                        <span className="text-xl font-bold text-(--color-text)">{databases.length}</span>
-                        <span className="text-[0.68rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                        <span className="text-xl font-bold text-text">{databases.length}</span>
+                        <span className="text-[0.68rem] font-semibold uppercase tracking-wider text-text-tertiary">
                             Databases
                         </span>
                     </div>
-                    <div className="hidden sm:block h-6 w-px bg-(--color-border)" />
+                    <div className="hidden sm:block h-6 w-px bg-border" />
                     <div className="flex items-baseline gap-2">
-                        <span className="text-xl font-bold text-(--color-text)">{totalLeadsInDatabases.toLocaleString()}</span>
-                        <span className="text-[0.68rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                        <span className="text-xl font-bold text-text">{totalLeadsInDatabases.toLocaleString()}</span>
+                        <span className="text-[0.68rem] font-semibold uppercase tracking-wider text-text-tertiary">
                             Leads stored
                         </span>
                     </div>
-                    <div className="hidden sm:block h-6 w-px bg-(--color-border)" />
+                    <div className="hidden sm:block h-6 w-px bg-border" />
                     <div className="flex items-baseline gap-2">
-                        <span className="text-xl font-bold text-(--color-text)">{uniqueMemberCount}</span>
-                        <span className="text-[0.68rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                        <span className="text-xl font-bold text-text">{uniqueMemberCount}</span>
+                        <span className="text-[0.68rem] font-semibold uppercase tracking-wider text-text-tertiary">
                             Team members
                         </span>
                     </div>
@@ -473,8 +473,8 @@ const Databases = () => {
             </div>
 
             <div className="shrink-0 flex flex-col sm:flex-row sm:items-center gap-2 py-3">
-                <div className="flex items-center gap-1.5 border border-(--color-border) rounded-lg px-2.5 flex-1 sm:max-w-sm bg-(--color-surface)">
-                    <Search size={14} className="text-(--color-text-tertiary) shrink-0" />
+                <div className="flex items-center gap-1.5 border border-border rounded-lg px-2.5 flex-1 sm:max-w-sm bg-surface">
+                    <Search size={14} className="text-text-tertiary shrink-0" />
                     <input
                         placeholder="Search databases by name, purpose, owner..."
                         className="flex-1 border-none py-1.75 text-[0.8rem] outline-none shadow-none bg-transparent"
@@ -484,14 +484,14 @@ const Databases = () => {
                     {databaseSearch && (
                         <button
                             onClick={() => setDatabaseSearch('')}
-                            className="bg-transparent border-none cursor-pointer text-(--color-text-tertiary) p-0.5 leading-none"
+                            className="bg-transparent border-none cursor-pointer text-text-tertiary p-0.5 leading-none"
                         >
                             <X size={12} />
                         </button>
                     )}
                 </div>
                 <div className="flex items-center gap-2 sm:ml-auto">
-                    <span className="text-[0.72rem] text-(--color-text-tertiary)">
+                    <span className="text-[0.72rem] text-text-tertiary">
                         {filteredDatabases.length} shown
                     </span>
                     <select
@@ -510,24 +510,24 @@ const Databases = () => {
             {databases.length === 0 ? (
                 <div className="card p-12 text-center">
                     <div className="mb-4 opacity-30">
-                        <Target size={48} className="text-(--color-text-tertiary) mx-auto" />
+                        <Target size={48} className="text-text-tertiary mx-auto" />
                     </div>
-                    <h3 className="text-[1.1rem] font-semibold text-(--color-text) mb-2">
+                    <h3 className="text-[1.1rem] font-semibold text-text mb-2">
                         No Databases Yet
                     </h3>
-                    <p className="text-[0.85rem] text-(--color-text-secondary) max-w-90 mx-auto">
+                    <p className="text-[0.85rem] text-text-secondary max-w-90 mx-auto">
                         Create your first database to start managing outreach, tracking leads, and organising your CRM efforts.
                     </p>
                 </div>
             ) : filteredDatabases.length === 0 ? (
                 <div className="card p-12 text-center">
                     <div className="mb-4 opacity-30">
-                        <Search size={44} className="text-(--color-text-tertiary) mx-auto" />
+                        <Search size={44} className="text-text-tertiary mx-auto" />
                     </div>
-                    <h3 className="text-[1.05rem] font-semibold text-(--color-text) mb-2">
+                    <h3 className="text-[1.05rem] font-semibold text-text mb-2">
                         No matching databases
                     </h3>
-                    <p className="text-[0.85rem] text-(--color-text-secondary) max-w-90 mx-auto">
+                    <p className="text-[0.85rem] text-text-secondary max-w-90 mx-auto">
                         Try a different name, purpose, or owner.
                     </p>
                     <button
@@ -538,21 +538,21 @@ const Databases = () => {
                     </button>
                 </div>
             ) : (
-                <div className="rounded-xl border border-(--color-border) bg-(--color-surface) overflow-hidden">
-                    <div className="hidden lg:grid grid-cols-[minmax(0,2.4fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)_92px] items-center gap-4 px-4 py-2.5 border-b border-(--color-border) bg-(--color-surface-hover)">
-                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                <div className="rounded-xl border border-border bg-surface overflow-hidden">
+                    <div className="hidden lg:grid grid-cols-[minmax(0,2.4fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)_92px] items-center gap-4 px-4 py-2.5 border-b border-border bg-surface-hover">
+                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-text-tertiary">
                             Database
                         </span>
-                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-text-tertiary">
                             Leads
                         </span>
-                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-text-tertiary">
                             Team access
                         </span>
-                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-text-tertiary">
                             Created
                         </span>
-                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary) text-right">
+                        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-text-tertiary text-right">
                             Actions
                         </span>
                     </div>
@@ -581,10 +581,10 @@ const Databases = () => {
                                             setSelectedDatabaseId(database._id);
                                         }
                                     }}
-                                    className={`group grid grid-cols-1 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)_92px] items-center gap-3 lg:gap-4 px-4 py-3.5 border-b border-(--color-border) last:border-b-0 cursor-pointer outline-none transition-colors ${
+                                    className={`group grid grid-cols-1 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)_92px] items-center gap-3 lg:gap-4 px-4 py-3.5 border-b border-border last:border-b-0 cursor-pointer outline-none transition-colors ${
                                         selectedDatabaseId === database._id
-                                            ? 'bg-(--color-primary-light)'
-                                            : 'hover:bg-(--color-surface-hover)'
+                                            ? 'bg-primary-light'
+                                            : 'hover:bg-surface-hover'
                                     }`}
                                 >
                                     <div className="flex items-start gap-3 min-w-0">
@@ -596,24 +596,24 @@ const Databases = () => {
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <h4 className="text-[0.92rem] font-bold text-(--color-text) m-0 truncate">
+                                                <h4 className="text-[0.92rem] font-bold text-text m-0 truncate">
                                                     {database.name}
                                                 </h4>
-                                                <span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-full bg-(--color-primary-light) text-(--color-primary) whitespace-nowrap">
+                                                <span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-full bg-primary-light text-primary whitespace-nowrap">
                                                     {database.purpose}
                                                 </span>
                                             </div>
                                             {database.description ? (
-                                                <p className="text-[0.72rem] text-(--color-text-secondary) mt-1 mb-0 line-clamp-1">
+                                                <p className="text-[0.72rem] text-text-secondary mt-1 mb-0 line-clamp-1">
                                                     {database.description}
                                                 </p>
                                             ) : (
-                                                <p className="text-[0.72rem] text-(--color-text-tertiary) mt-1 mb-0 italic">
+                                                <p className="text-[0.72rem] text-text-tertiary mt-1 mb-0 italic">
                                                     No description
                                                 </p>
                                             )}
-                                            <div className="flex lg:hidden items-center gap-3 mt-1.5 text-[0.68rem] text-(--color-text-tertiary) flex-wrap">
-                                                <span className="font-semibold text-(--color-primary)">
+                                            <div className="flex lg:hidden items-center gap-3 mt-1.5 text-[0.68rem] text-text-tertiary flex-wrap">
+                                                <span className="font-semibold text-primary">
                                                     {leadCount} lead{leadCount !== 1 ? 's' : ''}
                                                 </span>
                                                 <span className="flex items-center gap-1">
@@ -626,14 +626,14 @@ const Databases = () => {
 
                                     <div className="hidden lg:block min-w-0">
                                         <div className="flex items-baseline gap-2">
-                                            <span className="text-[0.9rem] font-bold text-(--color-text)">
+                                            <span className="text-[0.9rem] font-bold text-text">
                                                 {leadCount.toLocaleString()}
                                             </span>
-                                            <span className="text-[0.65rem] text-(--color-text-tertiary)">
+                                            <span className="text-[0.65rem] text-text-tertiary">
                                                 leads
                                             </span>
                                         </div>
-                                        <div className="mt-1.5 h-1.5 w-24 rounded-full bg-(--color-surface-hover) overflow-hidden">
+                                        <div className="mt-1.5 h-1.5 w-24 rounded-full bg-surface-hover overflow-hidden">
                                             <div
                                                 className="h-full rounded-full"
                                                 style={{
@@ -642,14 +642,14 @@ const Databases = () => {
                                                 }}
                                             />
                                         </div>
-                                        <span className="block mt-1 text-[0.62rem] text-(--color-text-tertiary)">
+                                        <span className="block mt-1 text-[0.62rem] text-text-tertiary">
                                             {leadShare.toFixed(0)}% of all leads
                                         </span>
                                     </div>
 
                                     <div className="hidden lg:flex items-center min-w-0">
                                         {memberCount === 0 ? (
-                                            <span className="text-[0.72rem] text-(--color-text-tertiary)">
+                                            <span className="text-[0.72rem] text-text-tertiary">
                                                 No members
                                             </span>
                                         ) : (
@@ -658,7 +658,7 @@ const Databases = () => {
                                                     <div
                                                         key={person._id}
                                                         title={person.name}
-                                                        className="w-7 h-7 rounded-full border-2 border-(--color-surface) -ml-1 first:ml-0 flex items-center justify-center text-[0.55rem] font-semibold text-white shrink-0"
+                                                        className="w-7 h-7 rounded-full border-2 border-surface -ml-1 first:ml-0 flex items-center justify-center text-[0.55rem] font-semibold text-white shrink-0"
                                                         style={{ background: AVATAR_COLORS[personIndex % AVATAR_COLORS.length] }}
                                                     >
                                                         {person.avatar ? (
@@ -667,7 +667,7 @@ const Databases = () => {
                                                     </div>
                                                 ))}
                                                 {memberCount > 4 && (
-                                                    <div className="w-7 h-7 rounded-full border-2 border-(--color-surface) -ml-1 flex items-center justify-center text-[0.55rem] font-semibold text-(--color-text-secondary) bg-(--color-surface-hover) shrink-0">
+                                                    <div className="w-7 h-7 rounded-full border-2 border-surface -ml-1 flex items-center justify-center text-[0.55rem] font-semibold text-text-secondary bg-surface-hover shrink-0">
                                                         +{memberCount - 4}
                                                     </div>
                                                 )}
@@ -675,18 +675,18 @@ const Databases = () => {
                                         )}
                                     </div>
 
-                                    <div className="hidden lg:block text-[0.72rem] text-(--color-text-secondary) min-w-0">
+                                    <div className="hidden lg:block text-[0.72rem] text-text-secondary min-w-0">
                                         <div className="flex items-center gap-1">
-                                            <Calendar size={11} className="text-(--color-text-tertiary) shrink-0" />
+                                            <Calendar size={11} className="text-text-tertiary shrink-0" />
                                             {formatDate(database.createdAt)}
                                         </div>
-                                        <div className="text-[0.66rem] text-(--color-text-tertiary) truncate mt-0.5">
+                                        <div className="text-[0.66rem] text-text-tertiary truncate mt-0.5">
                                             by {database.createdBy?.name || 'Unknown'}
                                         </div>
                                     </div>
 
                                     <div className="flex items-center justify-between lg:justify-end gap-1">
-                                        <div className="lg:hidden text-[0.68rem] text-(--color-text-tertiary)">
+                                        <div className="lg:hidden text-[0.68rem] text-text-tertiary">
                                             by {database.createdBy?.name || 'Unknown'}
                                         </div>
                                         <div className="flex items-center gap-1">
@@ -695,14 +695,14 @@ const Databases = () => {
                                                     <button
                                                         onClick={e => { e.stopPropagation(); handleDatabaseEdit(database); }}
                                                         title="Edit database"
-                                                        className="bg-transparent border-none cursor-pointer text-(--color-text-tertiary) p-1.5 rounded-md leading-none hover:bg-[#C7FFD1] hover:text-[#00961C]!"
+                                                        className="bg-transparent border-none cursor-pointer text-text-tertiary p-1.5 rounded-md leading-none hover:bg-[#C7FFD1] hover:text-[#00961C]!"
                                                     >
                                                         <Pencil size={14} />
                                                     </button>
                                                     <button
                                                         onClick={e => { e.stopPropagation(); handleDelete(database); }}
                                                         title="Delete database"
-                                                        className="bg-transparent border-none cursor-pointer text-(--color-text-tertiary) p-1.5 rounded-md leading-none hover:bg-[#fef2f2] hover:text-[#ef4444]!"
+                                                        className="bg-transparent border-none cursor-pointer text-text-tertiary p-1.5 rounded-md leading-none hover:bg-[#fef2f2] hover:text-[#ef4444]!"
                                                     >
                                                         <Trash2 size={14} />
                                                     </button>
@@ -710,7 +710,7 @@ const Databases = () => {
                                             )}
                                             <ChevronRight
                                                 size={16}
-                                                className="text-(--color-text-tertiary) group-hover:text-(--color-primary) transition-colors"
+                                                className="text-text-tertiary group-hover:text-primary transition-colors"
                                             />
                                         </div>
                                     </div>
@@ -729,7 +729,7 @@ const Databases = () => {
     if (isLoading) {
         return (
             <div className="flex justify-center p-15">
-                <Loader2 size={32} className="animate-spin text-(--color-primary)" />
+                <Loader2 size={32} className="animate-spin text-primary" />
             </div>
         );
     }
@@ -745,20 +745,20 @@ const Databases = () => {
             {/* Create Database Modal */}
             <Modal isOpen={showCreateModal} onClose={() => { setShowCreateModal(false); resetForm(); }}>
                 <div className="card animate-fade-in max-w-125 w-full p-0 overflow-hidden rounded-2xl" style={{padding:0}}>
-                        <div className="px-6 py-5 border-b border-(--color-border) flex items-center justify-between bg-(--color-surface)">
+                        <div className="px-6 py-5 border-b border-border flex items-center justify-between bg-surface">
                             <div className="flex items-center gap-2.5">
-                                <div className="w-9 h-9 rounded-xl bg-(--color-primary-light) flex items-center justify-center">
-                                    <Plus size={18} className="text-(--color-primary)" />
+                                <div className="w-9 h-9 rounded-xl bg-primary-light flex items-center justify-center">
+                                    <Plus size={18} className="text-primary" />
                                 </div>
                                 <div>
                                     <h3 className="text-base font-bold m-0">{editingDatabase ? 'Edit Database' : 'New Database'}</h3>
-                                    <p className="text-[0.72rem] text-(--color-text-tertiary) mt-0.5 m-0">
+                                    <p className="text-[0.72rem] text-text-tertiary mt-0.5 m-0">
                                         {editingDatabase ? 'Update database details' : 'Create a new outreach database'}
                                     </p>
                                 </div>
                             </div>
                             <button
-                                className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
+                                className="bg-surface-hover border-none cursor-pointer text-text-tertiary w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
                                 onClick={() => { setShowCreateModal(false); resetForm(); }}
                             >
                                 <X size={16} />
@@ -767,8 +767,8 @@ const Databases = () => {
 
                         <div className="p-6 flex flex-col gap-4.5">
                             <div>
-                                <label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
-                                    Database Name <span className="text-(--color-danger)">*</span>
+                                <label className="block text-[0.75rem] text-text-secondary mb-1.5">
+                                    Database Name <span className="text-danger">*</span>
                                 </label>
                                 <input
                                     type="text"
@@ -780,8 +780,8 @@ const Databases = () => {
                             </div>
 
                             <div>
-                                <label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
-                                    Purpose / Goal <span className="text-(--color-danger)">*</span>
+                                <label className="block text-[0.75rem] text-text-secondary mb-1.5">
+                                    Purpose / Goal <span className="text-danger">*</span>
                                 </label>
                                 <input
                                     type="text"
@@ -793,7 +793,7 @@ const Databases = () => {
                             </div>
 
                             <div>
-                                <label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+                                <label className="block text-[0.75rem] text-text-secondary mb-1.5">
                                     Description (optional)
                                 </label>
                                 <textarea
@@ -805,12 +805,12 @@ const Databases = () => {
                             </div>
 
                             <div>
-                                <label className="block text-[0.75rem] text-(--color-text-secondary) mb-2.5">
-                                    Give Access To <span className="text-[0.7rem] text-(--color-text-tertiary)">({selectedMembers.length} selected)</span>
+                                <label className="block text-[0.75rem] text-text-secondary mb-2.5">
+                                    Give Access To <span className="text-[0.7rem] text-text-tertiary">({selectedMembers.length} selected)</span>
                                 </label>
                                 <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
                                     {users.length === 0 ? (
-                                        <p className="text-[0.8rem] text-(--color-text-tertiary) py-1">No team members found</p>
+                                        <p className="text-[0.8rem] text-text-tertiary py-1">No team members found</p>
                                     ) : (
                                         users.map(user => {
                                             const isSelected = selectedMembers.includes(user._id);
@@ -854,20 +854,20 @@ const Databases = () => {
             {/* Delete Database Modal */}
             <Modal isOpen={!!deletingDatabase} onClose={() => { if (!deleteMutation.isPending) setDeletingDatabase(null); }}>
                 <div className="card animate-fade-in max-w-105 w-full p-0 overflow-hidden rounded-2xl" style={{padding:0}}>
-                    <div className="px-6 py-5 border-b border-(--color-border) flex items-center justify-between bg-(--color-surface)">
+                    <div className="px-6 py-5 border-b border-border flex items-center justify-between bg-surface">
                         <div className="flex items-center gap-2.5">
                             {/* <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--color-error-light, rgba(239,68,68,0.12))' }}>
                                 <Trash2 size={18} style={{ color: 'var(--color-error)' }} />
                             </div> */}
                             <div>
                                 <h3 className="text-base font-bold m-0">Delete database?</h3>
-                                <p className="text-[0.72rem] text-(--color-text-tertiary) mt-0.5 m-0">
+                                <p className="text-[0.72rem] text-text-tertiary mt-0.5 m-0">
                                     This cannot be undone.
                                 </p>
                             </div>
                         </div>
                         <button
-                            className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
+                            className="bg-surface-hover border-none cursor-pointer text-text-tertiary w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
                             onClick={() => { if (!deleteMutation.isPending) setDeletingDatabase(null); }}
                         >
                             <X size={16} />
@@ -875,7 +875,7 @@ const Databases = () => {
                     </div>
 
                     <div className="p-6 flex flex-col gap-4">
-                        <p className="text-[0.875rem] text-(--color-text) m-0 leading-relaxed">
+                        <p className="text-[0.875rem] text-text m-0 leading-relaxed">
                             Delete <strong>{deletingDatabase?.name}</strong>
                             {(deletingDatabase?.leadCount ?? 0) > 0 && (
                                 <> which has <strong>{deletingDatabase?.leadCount} lead{(deletingDatabase?.leadCount ?? 0) !== 1 ? 's' : ''}</strong></>
@@ -891,11 +891,11 @@ const Databases = () => {
                                         checked={deleteLeads}
                                         onChange={e => setDeleteLeads(e.target.checked)}
                                     />
-                                    <span className="text-[0.8125rem] font-semibold text-(--color-text)">
+                                    <span className="text-[0.8125rem] font-semibold text-text">
                                         Also delete all {deletingDatabase?.leadCount} lead{(deletingDatabase?.leadCount ?? 0) !== 1 ? 's' : ''} in this database
                                     </span>
                                 </label>
-                                <p className="text-[0.72rem] text-(--color-text-tertiary) m-0 pl-6 leading-relaxed">
+                                <p className="text-[0.72rem] text-text-tertiary m-0 pl-6 leading-relaxed">
                                     If unchecked, the leads are kept and unassigned from this database.
                                 </p>
                             </div>
@@ -925,20 +925,20 @@ const Databases = () => {
             {/* Import Leads Modal */}
             <Modal isOpen={showImportModal} onClose={() => { setShowImportModal(false); setImportResult(null); }}>
                 <div className="card animate-fade-in max-w-120 w-full p-0 overflow-hidden rounded-2xl">
-                        <div className="px-6 py-5 border-b border-(--color-border) flex items-center justify-between bg-(--color-surface)">
+                        <div className="px-6 py-5 border-b border-border flex items-center justify-between bg-surface">
                             <div className="flex items-center gap-2.5">
-                                <div className="w-9 h-9 rounded-xl bg-(--color-primary-light) flex items-center justify-center">
-                                    <Upload size={18} className="text-(--color-primary)" />
+                                <div className="w-9 h-9 rounded-xl bg-primary-light flex items-center justify-center">
+                                    <Upload size={18} className="text-primary" />
                                 </div>
                                 <div>
                                     <h3 className="text-base font-bold m-0">Import Leads</h3>
-                                    <p className="text-[0.72rem] text-(--color-text-tertiary) mt-0.5 m-0">
+                                    <p className="text-[0.72rem] text-text-tertiary mt-0.5 m-0">
                                         to {selectedDatabase?.name || 'database'}
                                     </p>
                                 </div>
                             </div>
                             <button
-                                className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
+                                className="bg-surface-hover border-none cursor-pointer text-text-tertiary w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
                                 onClick={() => { setShowImportModal(false); setImportResult(null); }}
                             >
                                 <X size={16} />
@@ -956,10 +956,10 @@ const Databases = () => {
                                             : <AlertCircle size={24} className="text-red-500" />
                                         }
                                     </div>
-                                    <h3 className="text-[1.05rem] font-bold text-(--color-text) m-0 mb-1">
+                                    <h3 className="text-[1.05rem] font-bold text-text m-0 mb-1">
                                         {importResult.imported} lead{importResult.imported !== 1 ? 's' : ''} imported
                                     </h3>
-                                    <p className="text-[0.8rem] text-(--color-text-secondary) m-0">
+                                    <p className="text-[0.8rem] text-text-secondary m-0">
                                         {importResult.errors.length > 0
                                             ? `${importResult.errors.length} error${importResult.errors.length !== 1 ? 's' : ''} encountered`
                                             : 'All leads imported successfully'}
@@ -995,20 +995,20 @@ const Databases = () => {
                                 />
                                 <div
                                     onClick={() => fileInputRef.current?.click()}
-                                    className="border-2 border-dashed border-(--color-border) rounded-xl p-[32px_24px] text-center cursor-pointer bg-(--color-surface) mb-4 hover:border-(--color-primary) transition-colors"
+                                    className="border-2 border-dashed border-border rounded-xl p-[32px_24px] text-center cursor-pointer bg-surface mb-4 hover:border-primary transition-colors"
                                 >
-                                    <Upload size={32} className="text-(--color-text-tertiary) mx-auto mb-3 opacity-40" />
-                                    <p className="text-[0.85rem] font-semibold text-(--color-text) m-0 mb-1">
+                                    <Upload size={32} className="text-text-tertiary mx-auto mb-3 opacity-40" />
+                                    <p className="text-[0.85rem] font-semibold text-text m-0 mb-1">
                                         {importing ? 'Importing...' : 'Click to upload Excel file'}
                                     </p>
-                                    <p className="text-[0.72rem] text-(--color-text-tertiary) m-0">
+                                    <p className="text-[0.72rem] text-text-tertiary m-0">
                                         .xlsx or .xls format
                                     </p>
                                 </div>
 
                                 <a
                                     href={apiUrl('/leads/import/sample')}
-                                    className="flex items-center justify-center gap-1.5 text-[0.8rem] font-medium text-(--color-primary) no-underline"
+                                    className="flex items-center justify-center gap-1.5 text-[0.8rem] font-medium text-primary no-underline"
                                 >
                                     <Download size={14} /> Download sample format
                                 </a>

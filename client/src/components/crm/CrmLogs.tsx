@@ -256,7 +256,7 @@ const CrmLogs = () => {
                 <button
                     onClick={handleRefresh}
                     disabled={refreshing}
-                    className="h-9 rounded-xl border border-(--color-border) cursor-pointer flex gap-2 items-center justify-center text-(--color-text-secondary) px-3 text-sm"
+                    className="h-9 rounded-xl border border-border cursor-pointer flex gap-2 items-center justify-center text-text-secondary px-3 text-sm"
                     title="Refresh"
                 >
                     <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /> Refresh
@@ -423,7 +423,7 @@ const CrmLogs = () => {
                                             aria-label={isExpanded ? "Hide additional details" : "Show additional details"}
                                             aria-expanded={isExpanded}
                                             onClick={() => setExpandedId(isExpanded ? null : log._id)}
-                                            className="mt-1 border-0 bg-transparent px-2 py-1 text-(--color-text-tertiary) cursor-pointer flex items-center gap-1 text-xs"
+                                            className="mt-1 border-0 bg-transparent px-2 py-1 text-text-tertiary cursor-pointer flex items-center gap-1 text-xs"
                                         >
                                             {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                                             <span>{isExpanded ? 'Less' : 'Details'}</span>
@@ -438,7 +438,7 @@ const CrmLogs = () => {
             )}
 
             {!isLoading && total > 0 && (
-                <div className="mt-4 flex items-center justify-between gap-3 text-sm text-(--color-text-secondary)">
+                <div className="mt-4 flex items-center justify-between gap-3 text-sm text-text-secondary">
                     <span>
                         Showing {firstItem}–{lastItem} of {total}
                     </span>
@@ -448,7 +448,7 @@ const CrmLogs = () => {
                             onClick={() => setPage(current => Math.max(1, current - 1))}
                             disabled={page <= 1 || isFetching}
                             aria-label="Previous page"
-                            className="h-9 rounded-lg border border-(--color-border) bg-(--color-surface) px-3 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="h-9 rounded-lg border border-border bg-surface px-3 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <ChevronLeft size={16} /> Previous
                         </button>
@@ -458,7 +458,7 @@ const CrmLogs = () => {
                             onClick={() => setPage(current => Math.min(totalPages, current + 1))}
                             disabled={page >= totalPages || isFetching}
                             aria-label="Next page"
-                            className="h-9 rounded-lg border border-(--color-border) bg-(--color-surface) px-3 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="h-9 rounded-lg border border-border bg-surface px-3 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             Next <ChevronRight size={16} />
                         </button>

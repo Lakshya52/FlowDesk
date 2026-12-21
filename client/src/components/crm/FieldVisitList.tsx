@@ -81,17 +81,17 @@ interface Props {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-	scheduled: "bg-(--color-primary-light) text-(--color-primary)",
-	checked_in: "bg-(--color-success-light) text-(--color-success)",
-	checked_out: "bg-(--color-surface-hover) text-(--color-text-secondary)",
-	cancelled: "bg-(--color-danger-light) text-(--color-danger)",
+	scheduled: "bg-primary-light text-primary",
+	checked_in: "bg-success-light text-success",
+	checked_out: "bg-surface-hover text-text-secondary",
+	cancelled: "bg-danger-light text-danger",
 };
 
 const OUTCOME_COLORS: Record<string, string> = {
-	completed: "bg-(--color-success-light) text-(--color-success)",
-	rescheduled: "bg-(--color-warning-light) text-(--color-warning)",
-	no_contact: "bg-(--color-danger-light) text-(--color-danger)",
-	met_other: "bg-(--color-primary-light) text-(--color-primary-hover)",
+	completed: "bg-success-light text-success",
+	rescheduled: "bg-warning-light text-warning",
+	no_contact: "bg-danger-light text-danger",
+	met_other: "bg-primary-light text-primary-hover",
 };
 
 const FieldVisitList: React.FC<Props> = ({
@@ -295,21 +295,21 @@ const FieldVisitList: React.FC<Props> = ({
 					<div className="relative flex-1 min-w-0">
 						<Search
 							size={16}
-							className="absolute left-3 top-1/2 -translate-y-1/2 text-(--color-text-tertiary)"
+							className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary"
 						/>
 						<input
 							type="text"
 							placeholder="Search visits..."
 							value={search}
 							onChange={(e) => setSearch(e.target.value)}
-							className="w-full pl-9 pr-3 py-2 border border-(--color-border) rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-(--color-primary)"
+							className="w-full pl-9 pr-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
 						/>
 					</div>
 					<div className="flex gap-2 flex-wrap">
 						<select
 							value={statusFilter}
 							onChange={(e) => setStatusFilter(e.target.value)}
-							className="px-3 py-2 border border-(--color-border) rounded-lg text-sm min-w-32.5 cursor-pointer"
+							className="px-3 py-2 border border-border rounded-lg text-sm min-w-32.5 cursor-pointer"
 						>
 							<option value="">All Status</option>
 							<option value="scheduled">Scheduled</option>
@@ -320,7 +320,7 @@ const FieldVisitList: React.FC<Props> = ({
 						<select
 							value={outcomeFilter}
 							onChange={(e) => setOutcomeFilter(e.target.value)}
-							className="px-3 py-2 border border-(--color-border) rounded-lg text-sm min-w-35 cursor-pointer"
+							className="px-3 py-2 border border-border rounded-lg text-sm min-w-35 cursor-pointer"
 						>
 							<option value="">All Outcomes</option>
 							<option value="completed">Completed</option>
@@ -328,9 +328,9 @@ const FieldVisitList: React.FC<Props> = ({
 							<option value="no_contact">No Contact</option>
 							<option value="met_other">Met Other</option>
 						</select>
-						<div className="relative flex items-center bg-(--color-surface-hover) rounded-lg p-1 border border-(--color-border)">
+						<div className="relative flex items-center bg-surface-hover rounded-lg p-1 border border-border">
 							<div
-								className={`absolute top-1 bottom-1 left-1 w-9 bg-(--color-surface) rounded-md shadow-sm border border-(--color-border) transition-transform duration-200 ease-out ${
+								className={`absolute top-1 bottom-1 left-1 w-9 bg-surface rounded-md shadow-sm border border-border transition-transform duration-200 ease-out ${
 									viewMode === "timeline"
 										? "translate-x-9"
 										: "translate-x-0"
@@ -340,8 +340,8 @@ const FieldVisitList: React.FC<Props> = ({
 								onClick={() => setViewMode("card")}
 								className={`relative z-10 flex items-center justify-center w-9 py-1.5 text-sm font-medium rounded-md transition-colors cursor-pointer ${
 									viewMode === "card"
-										? "text-(--color-text)"
-										: "text-(--color-text-tertiary) hover:text-(--color-text-secondary)"
+										? "text-text"
+										: "text-text-tertiary hover:text-text-secondary"
 								}`}
 								title="Card view"
 							>
@@ -351,8 +351,8 @@ const FieldVisitList: React.FC<Props> = ({
 								onClick={() => setViewMode("timeline")}
 								className={`relative z-10 flex items-center justify-center w-9 py-1.5 text-sm font-medium rounded-md transition-colors cursor-pointer ${
 									viewMode === "timeline"
-										? "text-(--color-text)"
-										: "text-(--color-text-tertiary) hover:text-(--color-text-secondary)"
+										? "text-text"
+										: "text-text-tertiary hover:text-text-secondary"
 								}`}
 								title="Timeline view"
 							>
@@ -374,7 +374,7 @@ const FieldVisitList: React.FC<Props> = ({
 									)
 									.catch(() => {});
 							}}
-							className="btn btn-primary flex items-center cursor-pointer justify-center gap-1.5 px-4 py-2 bg-(--color-surface) border border-(--color-primary-light) text-(--color-primary) text-sm font-medium rounded-lg hover:bg-(--color-primary-light) transition-colors min-w-25"
+							className="btn btn-primary flex items-center cursor-pointer justify-center gap-1.5 px-4 py-2 bg-surface border border-primary-light text-primary text-sm font-medium rounded-lg hover:bg-primary-light transition-colors min-w-25"
 						>
 							<CalendarDays size={16} />
 							Schedule
@@ -383,11 +383,11 @@ const FieldVisitList: React.FC<Props> = ({
 				</div>
 
 				{loading ? (
-					<div className="text-center py-8 text-(--color-text-tertiary)">
+					<div className="text-center py-8 text-text-tertiary">
 						Loading visits...
 					</div>
 				) : filtered.length === 0 ? (
-					<div className="text-center py-8 text-(--color-text-tertiary)">
+					<div className="text-center py-8 text-text-tertiary">
 						No field visits found
 					</div>
 				) : viewMode === "timeline" ? (
@@ -408,11 +408,11 @@ const FieldVisitList: React.FC<Props> = ({
 							return Object.entries(grouped).map(
 								([dateLabel, visits]) => (
 									<div key={dateLabel}>
-										<div className="sticky top-0 z-10 bg-(--color-surface-hover)/90 backdrop-blur-sm px-4 py-2 border-b border-(--color-border)">
-											<span className="text-sm font-semibold text-(--color-text-secondary)">
+										<div className="sticky top-0 z-10 bg-surface-hover/90 backdrop-blur-sm px-4 py-2 border-b border-border">
+											<span className="text-sm font-semibold text-text-secondary">
 												{dateLabel}
 											</span>
-											<span className="text-xs text-(--color-text-tertiary) ml-2">
+											<span className="text-xs text-text-tertiary ml-2">
 												{visits.length} visit
 												{visits.length > 1 ? "s" : ""}
 											</span>
@@ -420,32 +420,32 @@ const FieldVisitList: React.FC<Props> = ({
 										{visits.map((visit, idx) => {
 											const dotColor =
 												visit.status === "checked_in"
-													? "bg-(--color-success)"
+													? "bg-success"
 													: visit.status ===
 														  "checked_out"
-														? "bg-(--color-primary)"
+														? "bg-primary"
 														: visit.status ===
 															  "cancelled"
-															? "bg-(--color-primary)"
-															: "bg-(--color-primary)";
+															? "bg-primary"
+															: "bg-primary";
 											const showLine =
 												idx < visits.length - 1;
 											return (
 												<div
 													key={visit._id}
-													className="relative flex gap-4 px-4 py-3 hover:bg-(--color-surface-hover) transition-colors"
+													className="relative flex gap-4 px-4 py-3 hover:bg-surface-hover transition-colors"
 												>
 													<div className="flex flex-col items-center shrink-0 pt-0.5">
 														<div
 															className={`w-3 h-3 rounded-full ${dotColor} ring-2 ring-white`}
 														/>
 														{showLine && (
-															<div className="w-0.5 flex-1 bg-(--color-primary-light) mt-1" />
+															<div className="w-0.5 flex-1 bg-primary-light mt-1" />
 														)}
 													</div>
-													<div className="flex-1 min-w-0 pb-3 border-b border-(--color-border)">
+													<div className="flex-1 min-w-0 pb-3 border-b border-border">
 														<div className="flex items-center gap-2 flex-wrap">
-															<span className="text-xs text-(--color-text-tertiary) shrink-0">
+															<span className="text-xs text-text-tertiary shrink-0">
 																{new Date(
 																	visit.createdAt ||
 																		Date.now(),
@@ -484,7 +484,7 @@ const FieldVisitList: React.FC<Props> = ({
 															{visit.status ===
 																"checked_out" &&
 																!visit.remarks && (
-																	<span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-(--color-warning-light) text-(--color-warning)">
+																	<span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-warning-light text-warning">
 																		Remarks
 																		pending
 																	</span>
@@ -493,7 +493,7 @@ const FieldVisitList: React.FC<Props> = ({
 														<div className="flex items-center gap-2 mt-1">
 															<Building2
 																size={13}
-																className="text-(--color-text-tertiary) shrink-0"
+																className="text-text-tertiary shrink-0"
 															/>
 															{visit.clientType ===
 															"partner" ? (
@@ -508,17 +508,17 @@ const FieldVisitList: React.FC<Props> = ({
 																			`/crm/dial?leadId=${visit.clientId}`,
 																		)
 																	}
-																	className="text-sm font-medium text-(--color-primary) hover:text-(--color-primary) hover:underline truncate"
+																	className="text-sm font-medium text-primary hover:text-primary hover:underline truncate"
 																>
 																	{visit.clientName ||
 																		visit.clientType}
 																</button>
 															)}
 														</div>
-														<div className="flex items-center gap-2 mt-0.5 text-xs text-(--color-text-tertiary)">
+														<div className="flex items-center gap-2 mt-0.5 text-xs text-text-tertiary">
 															<User
 																size={11}
-																className="text-(--color-text-tertiary) shrink-0"
+																className="text-text-tertiary shrink-0"
 															/>
 															<span>
 																{visit
@@ -528,14 +528,14 @@ const FieldVisitList: React.FC<Props> = ({
 															</span>
 															{visit.checkInTime && (
 																<>
-																	<span className="text-(--color-text-tertiary)">
+																	<span className="text-text-tertiary">
 																		|
 																	</span>
 																	<MapPin
 																		size={
 																			11
 																		}
-																		className="text-(--color-success) shrink-0"
+																		className="text-success shrink-0"
 																	/>
 																	<span>
 																		In:{" "}
@@ -553,14 +553,14 @@ const FieldVisitList: React.FC<Props> = ({
 															)}
 															{visit.checkOutTime && (
 																<>
-																	<span className="text-(--color-text-tertiary)">
+																	<span className="text-text-tertiary">
 																		|
 																	</span>
 																	<CheckCircle
 																		size={
 																			11
 																		}
-																		className="text-(--color-primary) shrink-0"
+																		className="text-primary shrink-0"
 																	/>
 																	<span>
 																		Out:{" "}
@@ -578,14 +578,14 @@ const FieldVisitList: React.FC<Props> = ({
 															)}
 														</div>
 														{visit.meetingNotes && (
-															<p className="text-xs text-(--color-text-tertiary) mt-1 line-clamp-1">
+															<p className="text-xs text-text-tertiary mt-1 line-clamp-1">
 																{
 																	visit.meetingNotes
 																}
 															</p>
 														)}
 														{visit.remarks && (
-															<p className="text-xs text-(--color-text-tertiary) mt-1 line-clamp-1 italic">
+															<p className="text-xs text-text-tertiary mt-1 line-clamp-1 italic">
 																"{visit.remarks}
 																"
 															</p>
@@ -602,7 +602,7 @@ const FieldVisitList: React.FC<Props> = ({
 																				visit._id,
 																			)
 																		}
-																		className="flex items-center gap-1 px-2.5 py-1 bg-(--color-primary) text-white text-[10px] font-medium rounded-md hover:bg-(--color-primary-hover)"
+																		className="flex items-center gap-1 px-2.5 py-1 bg-primary text-white text-[10px] font-medium rounded-md hover:bg-primary-hover"
 																	>
 																		<LogIn
 																			size={
@@ -627,7 +627,7 @@ const FieldVisitList: React.FC<Props> = ({
 																			checkingOut ===
 																			visit._id
 																		}
-																		className="flex items-center gap-1 px-2.5 py-1 bg-(--color-warning) text-white text-[10px] font-medium rounded-md hover:bg-(--color-primary-hover) disabled:opacity-50"
+																		className="flex items-center gap-1 px-2.5 py-1 bg-warning text-white text-[10px] font-medium rounded-md hover:bg-primary-hover disabled:opacity-50"
 																	>
 																		{checkingOut ===
 																		visit._id ? (
@@ -659,7 +659,7 @@ const FieldVisitList: React.FC<Props> = ({
 																				visit._id,
 																			)
 																		}
-																		className="flex items-center gap-1 px-2.5 py-1 bg-(--color-primary) text-white text-[10px] font-medium rounded-md hover:bg-(--color-surface-hover)"
+																		className="flex items-center gap-1 px-2.5 py-1 bg-primary text-white text-[10px] font-medium rounded-md hover:bg-surface-hover"
 																	>
 																		<MessageSquareText
 																			size={
@@ -687,7 +687,7 @@ const FieldVisitList: React.FC<Props> = ({
 							return (
 								<div
 									key={visit._id}
-									className="bg-(--color-surface) rounded-xl border border-(--color-border) p-4 hover:shadow-md transition-shadow"
+									className="bg-surface rounded-xl border border-border p-4 hover:shadow-md transition-shadow"
 								>
 									<div className="flex items-start justify-between mb-3">
 										<div className="flex items-center gap-2">
@@ -697,19 +697,19 @@ const FieldVisitList: React.FC<Props> = ({
 													className="w-8 h-8 rounded-full object-cover"
 												/>
 											) : (
-												<div className="w-8 h-8 rounded-full bg-(--color-primary-light) flex items-center justify-center">
+												<div className="w-8 h-8 rounded-full bg-primary-light flex items-center justify-center">
 													<User
 														size={14}
-														className="text-(--color-primary)"
+														className="text-primary"
 													/>
 												</div>
 											)}
 											<div>
-												<p className="text-sm font-medium text-(--color-text)">
+												<p className="text-sm font-medium text-text">
 													{visit.employeeId?.name ||
 														"Unknown"}
 												</p>
-												<p className="text-xs text-(--color-text-tertiary)">
+												<p className="text-xs text-text-tertiary">
 													{
 														visit.employeeId
 															?.employeeId
@@ -724,10 +724,10 @@ const FieldVisitList: React.FC<Props> = ({
 										</span>
 									</div>
 
-									<div className="flex items-center gap-1.5 text-sm text-(--color-text-secondary) mb-1.5">
+									<div className="flex items-center gap-1.5 text-sm text-text-secondary mb-1.5">
 										<Building2
 											size={14}
-											className="text-(--color-text-tertiary)"
+											className="text-text-tertiary"
 										/>
 										{visit.clientType === "lead" ? (
 											<button
@@ -736,7 +736,7 @@ const FieldVisitList: React.FC<Props> = ({
 														`/crm/dial?leadId=${visit.clientId}`,
 													)
 												}
-												className="cursor-pointer text-(--color-primary) hover:text-(--color-primary) hover:underline text-left"
+												className="cursor-pointer text-primary hover:text-primary hover:underline text-left"
 											>
 												{visit.clientName ||
 													visit.clientType}
@@ -752,7 +752,7 @@ const FieldVisitList: React.FC<Props> = ({
 									{(visit.scheduledDate ||
 										visit.scheduledTime) &&
 										!visit.checkInTime && (
-											<div className="flex items-center gap-1.5 text-xs text-(--color-text-tertiary) mb-1">
+											<div className="flex items-center gap-1.5 text-xs text-text-tertiary mb-1">
 												<CalendarDays size={12} />
 												<span>
 													Scheduled:{" "}
@@ -769,7 +769,7 @@ const FieldVisitList: React.FC<Props> = ({
 										)}
 
 									{visit.createdAt && (
-										<div className="flex items-center gap-1.5 text-xs text-(--color-text-tertiary) mb-1">
+										<div className="flex items-center gap-1.5 text-xs text-text-tertiary mb-1">
 											<Timer size={12} />
 											<span>
 												Created:{" "}
@@ -779,10 +779,10 @@ const FieldVisitList: React.FC<Props> = ({
 									)}
 
 									{visit.checkInTime && (
-										<div className="flex items-center gap-1.5 text-xs text-(--color-text-tertiary) mb-1">
+										<div className="flex items-center gap-1.5 text-xs text-text-tertiary mb-1">
 											<MapPin
 												size={12}
-												className="text-(--color-success)"
+												className="text-success"
 											/>
 											<span>
 												Checked in:{" "}
@@ -792,7 +792,7 @@ const FieldVisitList: React.FC<Props> = ({
 									)}
 									{visit.checkInLocation?.address && (
 										<div className="ml-5 mb-1 flex items-start gap-1">
-											<p className="text-[10px] text-(--color-text-tertiary) line-clamp-1 flex-1">
+											<p className="text-[10px] text-text-tertiary line-clamp-1 flex-1">
 												{visit.checkInLocation.address}
 											</p>
 											{visit.checkInLocation?.coordinates
@@ -801,7 +801,7 @@ const FieldVisitList: React.FC<Props> = ({
 													href={`https://www.google.com/maps?q=${visit.checkInLocation.coordinates[1]},${visit.checkInLocation.coordinates[0]}`}
 													target="_blank"
 													rel="noopener noreferrer"
-													className="shrink-0 text-(--color-primary) hover:text-(--color-primary-hover)"
+													className="shrink-0 text-primary hover:text-primary-hover"
 													title="View on map"
 												>
 													<ExternalLink size={12} />
@@ -813,17 +813,17 @@ const FieldVisitList: React.FC<Props> = ({
 										<div className="mb-2 ml-5">
 											<AuthenticatedImage
 												filename={uploadedFilename(visit.checkInSelfie)}
-												className="w-full max-h-40 rounded-lg object-cover border border-(--color-border) cursor-pointer hover:opacity-90 transition-opacity"
+												className="w-full max-h-40 rounded-lg object-cover border border-border cursor-pointer hover:opacity-90 transition-opacity"
 												onClick={() => setPreviewImage(visit.checkInSelfie!)}
 											/>
 										</div>
 									)}
 
 									{visit.checkOutTime && (
-										<div className="flex items-center gap-1.5 text-xs text-(--color-text-tertiary) mb-1">
+										<div className="flex items-center gap-1.5 text-xs text-text-tertiary mb-1">
 											<CheckCircle
 												size={12}
-												className="text-(--color-primary)"
+												className="text-primary"
 											/>
 											<span>
 												Checked out:{" "}
@@ -833,7 +833,7 @@ const FieldVisitList: React.FC<Props> = ({
 									)}
 									{visit.checkOutLocation?.address && (
 										<div className="ml-5 mb-1 flex items-start gap-1">
-											<p className="text-[10px] text-(--color-text-tertiary) line-clamp-1 flex-1">
+											<p className="text-[10px] text-text-tertiary line-clamp-1 flex-1">
 												{visit.checkOutLocation.address}
 											</p>
 											{visit.checkOutLocation?.coordinates
@@ -842,7 +842,7 @@ const FieldVisitList: React.FC<Props> = ({
 													href={`https://www.google.com/maps?q=${visit.checkOutLocation.coordinates[1]},${visit.checkOutLocation.coordinates[0]}`}
 													target="_blank"
 													rel="noopener noreferrer"
-													className="shrink-0 text-(--color-primary) hover:text-(--color-primary-hover)"
+													className="shrink-0 text-primary hover:text-primary-hover"
 													title="View on map"
 												>
 													<ExternalLink size={12} />
@@ -853,10 +853,10 @@ const FieldVisitList: React.FC<Props> = ({
 
 									{isAdminOrManager &&
 										visit.trackingStartedAt && (
-											<div className="flex items-center gap-1.5 text-xs text-(--color-text-tertiary) mb-1">
+											<div className="flex items-center gap-1.5 text-xs text-text-tertiary mb-1">
 												<MapPinned
 													size={12}
-													className="text-(--color-primary-light)"
+													className="text-primary-light"
 												/>
 												<span>
 													Tracking:{" "}
@@ -871,10 +871,10 @@ const FieldVisitList: React.FC<Props> = ({
 										)}
 
 									{isAdminOrManager && visit.trackingLost && (
-										<div className="flex items-center gap-1.5 text-xs font-semibold text-(--color-warning) mb-1">
+										<div className="flex items-center gap-1.5 text-xs font-semibold text-warning mb-1">
 											<WifiOff
 												size={12}
-												className="text-(--color-warning)"
+												className="text-warning"
 											/>
 											<span>
 												Tracking lost — GPS/internet off
@@ -886,13 +886,13 @@ const FieldVisitList: React.FC<Props> = ({
 										visit.geoFenceBreached !==
 											undefined && (
 											<div
-												className={`flex items-center gap-1.5 text-xs mb-1 ${visit.geoFenceBreached ? "text-(--color-danger) font-semibold" : "text-(--color-text-tertiary)"}`}
+												className={`flex items-center gap-1.5 text-xs mb-1 ${visit.geoFenceBreached ? "text-danger font-semibold" : "text-text-tertiary"}`}
 											>
 												<ShieldAlert
 													size={12}
 													className={
 														visit.geoFenceBreached
-															? "text-(--color-danger)"
+															? "text-danger"
 															: ""
 													}
 												/>
@@ -907,10 +907,10 @@ const FieldVisitList: React.FC<Props> = ({
 
 									{visit.expenses &&
 										visit.expenses.length > 0 && (
-											<div className="flex items-center gap-1.5 text-xs text-(--color-text-tertiary) mb-1">
+											<div className="flex items-center gap-1.5 text-xs text-text-tertiary mb-1">
 												<DollarSign
 													size={12}
-													className="text-(--color-success)"
+													className="text-success"
 												/>
 												<span>
 													{visit.expenses.length}{" "}
@@ -924,23 +924,23 @@ const FieldVisitList: React.FC<Props> = ({
 										)}
 
 									{visit.meetingNotes && (
-										<p className="text-xs text-(--color-text-tertiary) mt-2 line-clamp-2">
+										<p className="text-xs text-text-tertiary mt-2 line-clamp-2">
 											{visit.meetingNotes}
 										</p>
 									)}
 
 									{visit.remarks && (
-										<div className="mt-2 p-2 bg-(--color-surface-hover) rounded-lg border border-(--color-border)">
+										<div className="mt-2 p-2 bg-surface-hover rounded-lg border border-border">
 											<div className="flex items-center gap-1 mb-1">
 												<MessageSquareText
 													size={11}
-													className="text-(--color-text-tertiary)"
+													className="text-text-tertiary"
 												/>
-												<span className="text-[10px] text-(--color-text-tertiary) font-medium">
+												<span className="text-[10px] text-text-tertiary font-medium">
 													Remarks
 												</span>
 											</div>
-											<p className="text-xs text-(--color-text-secondary) line-clamp-2">
+											<p className="text-xs text-text-secondary line-clamp-2">
 												{visit.remarks}
 											</p>
 										</div>
@@ -969,7 +969,7 @@ const FieldVisitList: React.FC<Props> = ({
 									{visit.outcome === "rescheduled" &&
 										(visit.rescheduledDate ||
 											visit.rescheduledTime) && (
-											<div className="flex items-center gap-1.5 text-xs text-(--color-warning) mt-1">
+											<div className="flex items-center gap-1.5 text-xs text-warning mt-1">
 												<CalendarDays size={12} />
 												<span>
 													Rescheduled:{" "}
@@ -989,20 +989,20 @@ const FieldVisitList: React.FC<Props> = ({
 
 									{visit.outcome === "met_other" &&
 										visit.otherPersonName && (
-											<div className="mt-1 p-2 bg-(--color-primary-light) rounded-lg border border-(--color-primary-light)">
-												<p className="text-xs font-medium text-(--color-primary-hover)">
+											<div className="mt-1 p-2 bg-primary-light rounded-lg border border-primary-light">
+												<p className="text-xs font-medium text-primary-hover">
 													Met with:{" "}
 													{visit.otherPersonName}
 												</p>
 												{visit.otherPersonContact && (
-													<p className="text-[10px] text-(--color-primary)">
+													<p className="text-[10px] text-primary">
 														{
 															visit.otherPersonContact
 														}
 													</p>
 												)}
 												{visit.otherPersonNotes && (
-													<p className="text-[10px] text-(--color-primary) mt-0.5">
+													<p className="text-[10px] text-primary mt-0.5">
 														{visit.otherPersonNotes}
 													</p>
 												)}
@@ -1011,13 +1011,13 @@ const FieldVisitList: React.FC<Props> = ({
 
 									{visit.status === "checked_out" &&
 										!visit.remarks && (
-											<div className="flex items-center gap-1.5 text-xs font-semibold text-(--color-warning) mt-1">
+											<div className="flex items-center gap-1.5 text-xs font-semibold text-warning mt-1">
 												<MessageSquareText size={12} />
 												<span>Remarks pending</span>
 											</div>
 										)}
 
-									<div className="mt-3 pt-3 border-t border-(--color-border) flex gap-2">
+									<div className="mt-3 pt-3 border-t border-border flex gap-2">
 										{visit.employeeId?._id ===
 											currentUserId &&
 											visit.status === "scheduled" && (
@@ -1027,7 +1027,7 @@ const FieldVisitList: React.FC<Props> = ({
 															visit._id,
 														)
 													}
-													className=" cursor-pointer flex-1 flex items-center justify-center gap-1 px-3 py-1.5 bg-(--color-primary) text-white text-xs font-medium rounded-lg hover:bg-(--color-primary-hover) transition-colors"
+													className=" cursor-pointer flex-1 flex items-center justify-center gap-1 px-3 py-1.5 bg-primary text-white text-xs font-medium rounded-lg hover:bg-primary-hover transition-colors"
 												>
 													<LogIn size={13} /> Check In
 												</button>
@@ -1045,7 +1045,7 @@ const FieldVisitList: React.FC<Props> = ({
 														checkingOut ===
 														visit._id
 													}
-													className="cursor-pointer flex-1 flex items-center justify-center gap-1 px-3 py-1.5 bg-(--color-warning) text-white text-xs font-medium rounded-lg hover:bg-(--color-primary-hover) disabled:opacity-50 transition-colors"
+													className="cursor-pointer flex-1 flex items-center justify-center gap-1 px-3 py-1.5 bg-warning text-white text-xs font-medium rounded-lg hover:bg-primary-hover disabled:opacity-50 transition-colors"
 												>
 													{checkingOut ===
 													visit._id ? (
@@ -1068,7 +1068,7 @@ const FieldVisitList: React.FC<Props> = ({
 													onClick={() =>
 														onAddRemarks(visit._id)
 													}
-													className="cursor-pointer flex-1 flex items-center justify-center gap-1 px-3 py-1.5 bg-(--color-primary) text-white text-xs font-medium rounded-lg hover:bg-(--color-surface-hover) transition-colors"
+													className="cursor-pointer flex-1 flex items-center justify-center gap-1 px-3 py-1.5 bg-primary text-white text-xs font-medium rounded-lg hover:bg-surface-hover transition-colors"
 												>
 													<MessageSquareText
 														size={13}
@@ -1080,7 +1080,7 @@ const FieldVisitList: React.FC<Props> = ({
 											)}
 										{visit.employeeId?._id !==
 											currentUserId && (
-											<span className="flex-1 text-center text-xs text-(--color-text-tertiary) py-1.5">
+											<span className="flex-1 text-center text-xs text-text-tertiary py-1.5">
 												Assigned to{" "}
 												{visit.employeeId?.name}
 											</span>
@@ -1088,7 +1088,7 @@ const FieldVisitList: React.FC<Props> = ({
 										{visit.status === "cancelled" &&
 											visit.employeeId?._id ===
 												currentUserId && (
-												<span className="flex-1 text-center text-xs text-(--color-text-tertiary) py-1.5">
+												<span className="flex-1 text-center text-xs text-text-tertiary py-1.5">
 													Cancelled
 												</span>
 											)}
@@ -1101,11 +1101,11 @@ const FieldVisitList: React.FC<Props> = ({
 			</div>
 
 			{checkingInVisitId !== null && (
-				<div className="fixed inset-0 z-[4950] bg-black/40 flex items-center justify-center p-4">
-					<div className="relative bg-(--color-surface) rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+				<div className="fixed inset-0 z-4950 bg-black/40 flex items-center justify-center p-4">
+					<div className="relative bg-surface rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
 						<button
 							onClick={() => setCheckingInVisitId(null)}
-							className="absolute top-3 right-3 z-10 bg-(--color-surface)/80 rounded-full p-1 text-(--color-text-tertiary) hover:text-(--color-text-secondary)"
+							className="absolute top-3 right-3 z-10 bg-surface/80 rounded-full p-1 text-text-tertiary hover:text-text-secondary"
 						>
 							<X size={18} />
 						</button>
@@ -1120,7 +1120,7 @@ const FieldVisitList: React.FC<Props> = ({
 
 			{previewImage && (
 				<div
-					className="fixed inset-0 z-[4950] bg-black/80 flex flex-col gap-4 items-center justify-center p-4"
+					className="fixed inset-0 z-4950 bg-black/80 flex flex-col gap-4 items-center justify-center p-4"
 					onClick={() => setPreviewImage(null)}
 				>
 					<AuthenticatedImage
@@ -1130,7 +1130,7 @@ const FieldVisitList: React.FC<Props> = ({
 					<button
 						onClick={() => setPreviewImage(null)}
 						className=" cursor-pointer
-           bg-(--color-surface)/20 rounded-full p-1 text-white hover:bg-(--color-surface)/40"
+           bg-surface/20 rounded-full p-1 text-white hover:bg-surface/40"
 					>
 						<X size={24} />
 					</button>
@@ -1138,10 +1138,10 @@ const FieldVisitList: React.FC<Props> = ({
 			)}
 
 			{showSchedule && (
-				<div className="fixed inset-0 z-[4950] bg-black/40 flex items-center justify-center p-4">
-					<div className="bg-(--color-surface) rounded-xl max-w-md w-full p-5 space-y-4">
+				<div className="fixed inset-0 z-4950 bg-black/40 flex items-center justify-center p-4">
+					<div className="bg-surface rounded-xl max-w-md w-full p-5 space-y-4">
 						<div className="flex items-center justify-between">
-							<h3 className="font-semibold text-(--color-text)">
+							<h3 className="font-semibold text-text">
 								Schedule Visit
 							</h3>
 							<button
@@ -1150,7 +1150,7 @@ const FieldVisitList: React.FC<Props> = ({
 									setScheduleSelectedLead(null);
 									setScheduleShowCreateLead(false);
 								}}
-								className="cursor-pointer text-(--color-text-tertiary) hover:text-(--color-text-secondary)"
+								className="cursor-pointer text-text-tertiary hover:text-text-secondary"
 							>
 								<X size={18} />
 							</button>
@@ -1158,14 +1158,14 @@ const FieldVisitList: React.FC<Props> = ({
 
 						{scheduleShowCreateLead ? (
 							<div>
-								<h4 className="text-sm font-semibold text-(--color-text) mb-3">Create New Lead</h4>
+								<h4 className="text-sm font-semibold text-text mb-3">Create New Lead</h4>
 								<div className="space-y-3">
 									<div>
-										<label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">Database (optional)</label>
+										<label className="block text-xs font-medium text-text-tertiary mb-1">Database (optional)</label>
 										<select
 											value={scheduleNewLead.databaseId}
 											onChange={(e) => setScheduleNewLead((p) => ({ ...p, databaseId: e.target.value }))}
-											className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+											className="w-full px-3 py-2 border border-border rounded-lg text-sm"
 										>
 											<option value="">Select database...</option>
 											{scheduleDatabases.map((c) => (
@@ -1174,80 +1174,80 @@ const FieldVisitList: React.FC<Props> = ({
 										</select>
 									</div>
 									<div>
-										<label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">Name *</label>
+										<label className="block text-xs font-medium text-text-tertiary mb-1">Name *</label>
 										<input
 											type="text"
 											value={scheduleNewLead.name}
 											onChange={(e) => setScheduleNewLead((p) => ({ ...p, name: e.target.value }))}
 											placeholder="Lead name"
-											className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+											className="w-full px-3 py-2 border border-border rounded-lg text-sm"
 										/>
 									</div>
 									<div className="grid grid-cols-2 gap-2">
 										<div>
-											<label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">Phone</label>
+											<label className="block text-xs font-medium text-text-tertiary mb-1">Phone</label>
 											<input
 												type="text"
 												value={scheduleNewLead.phone}
 												onChange={(e) => setScheduleNewLead((p) => ({ ...p, phone: e.target.value }))}
 												placeholder="Phone number"
-												className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+												className="w-full px-3 py-2 border border-border rounded-lg text-sm"
 											/>
 										</div>
 										<div>
-											<label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">Company</label>
+											<label className="block text-xs font-medium text-text-tertiary mb-1">Company</label>
 											<input
 												type="text"
 												value={scheduleNewLead.companyName}
 												onChange={(e) => setScheduleNewLead((p) => ({ ...p, companyName: e.target.value }))}
 												placeholder="Company name"
-												className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+												className="w-full px-3 py-2 border border-border rounded-lg text-sm"
 											/>
 										</div>
 									</div>
 									<div className="grid grid-cols-2 gap-2">
 										<div>
-											<label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">City</label>
+											<label className="block text-xs font-medium text-text-tertiary mb-1">City</label>
 											<input
 												type="text"
 												value={scheduleNewLead.city}
 												onChange={(e) => setScheduleNewLead((p) => ({ ...p, city: e.target.value }))}
 												placeholder="City"
-												className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+												className="w-full px-3 py-2 border border-border rounded-lg text-sm"
 											/>
 										</div>
 										<div>
-											<label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">State</label>
+											<label className="block text-xs font-medium text-text-tertiary mb-1">State</label>
 											<input
 												type="text"
 												value={scheduleNewLead.state}
 												onChange={(e) => setScheduleNewLead((p) => ({ ...p, state: e.target.value }))}
 												placeholder="State"
-												className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+												className="w-full px-3 py-2 border border-border rounded-lg text-sm"
 											/>
 										</div>
 									</div>
 									<div>
-										<label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">Address</label>
+										<label className="block text-xs font-medium text-text-tertiary mb-1">Address</label>
 										<input
 											type="text"
 											value={scheduleNewLead.addressLine}
 											onChange={(e) => setScheduleNewLead((p) => ({ ...p, addressLine: e.target.value }))}
 											placeholder="Address"
-											className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+											className="w-full px-3 py-2 border border-border rounded-lg text-sm"
 										/>
 									</div>
 									<div className="flex justify-end gap-2 pt-2">
 										<button
 											onClick={() => setScheduleShowCreateLead(false)}
-											className="px-4 py-2 text-sm text-(--color-text-secondary) border border-(--color-border) rounded-lg hover:bg-(--color-surface-hover)"
+											className="px-4 py-2 text-sm text-text-secondary border border-border rounded-lg hover:bg-surface-hover"
 										>
 											Back
 										</button>
 										<button
 											onClick={handleCreateScheduleLead}
 											disabled={scheduleCreatingLead || !scheduleNewLead.name.trim()}
-											className="px-4 py-2 text-sm bg-(--color-success) text-white rounded-lg hover:bg-(--color-success) disabled:opacity-50 flex items-center gap-1"
+											className="px-4 py-2 text-sm bg-success text-white rounded-lg hover:bg-success disabled:opacity-50 flex items-center gap-1"
 										>
 											{scheduleCreatingLead && <Loader2 size={14} className="animate-spin" />}
 											Create & Select
@@ -1261,9 +1261,9 @@ const FieldVisitList: React.FC<Props> = ({
 									<div className="flex items-center gap-2 mb-1">
 										<Building2
 											size={14}
-											className="text-(--color-primary)"
+											className="text-primary"
 										/>
-										<span className="text-sm font-medium text-(--color-text-secondary)">
+										<span className="text-sm font-medium text-text-secondary">
 											Select Lead
 										</span>
 									</div>
@@ -1274,23 +1274,23 @@ const FieldVisitList: React.FC<Props> = ({
 										onChange={(e) =>
 											setScheduleLeadSearch(e.target.value)
 										}
-										className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+										className="w-full px-3 py-2 border border-border rounded-lg text-sm"
 									/>
 								</div>
 
 								{scheduleSelectedLead ? (
-									<div className="p-3 bg-(--color-primary-light) rounded-lg border border-(--color-primary-light) flex items-center justify-between">
+									<div className="p-3 bg-primary-light rounded-lg border border-primary-light flex items-center justify-between">
 										<div>
-											<p className="text-sm font-medium text-(--color-primary-hover)">
+											<p className="text-sm font-medium text-primary-hover">
 												{scheduleSelectedLead.name || scheduleSelectedLead.companyName || "Selected"}
 											</p>
 											{scheduleSelectedLead.companyName && (
-												<p className="text-xs text-(--color-primary)">{scheduleSelectedLead.companyName}</p>
+												<p className="text-xs text-primary">{scheduleSelectedLead.companyName}</p>
 											)}
 										</div>
 										<button
 											onClick={() => setScheduleSelectedLead(null)}
-											className="cursor-pointer text-(--color-text-tertiary) hover:text-(--color-text-secondary)"
+											className="cursor-pointer text-text-tertiary hover:text-text-secondary"
 										>
 											<X size={16} />
 										</button>
@@ -1318,24 +1318,24 @@ const FieldVisitList: React.FC<Props> = ({
 													}
 													className={` cursor-pointer w-full text-left px-3 py-2 rounded-lg text-sm border ${
 														scheduleSelectedLead?._id === c._id
-															? "bg-(--color-primary-light) border-(--color-primary-light)"
-															: "border-transparent hover:bg-(--color-surface-hover)"
+															? "bg-primary-light border-primary-light"
+															: "border-transparent hover:bg-surface-hover"
 													}`}
 												>
-													<p className="font-medium text-(--color-text)">
+													<p className="font-medium text-text">
 														{c.name ||
 															c.companyName ||
 															"Unnamed"}
 													</p>
 													{c.companyName && (
-														<p className="text-xs text-(--color-text-tertiary)">
+														<p className="text-xs text-text-tertiary">
 															{c.companyName}
 														</p>
 													)}
 												</button>
 											))}
 										{scheduleLeads.length === 0 && (
-											<p className="text-xs text-(--color-text-tertiary) text-center py-4">
+											<p className="text-xs text-text-tertiary text-center py-4">
 												Loading leads...
 											</p>
 										)}
@@ -1350,29 +1350,29 @@ const FieldVisitList: React.FC<Props> = ({
 												.catch(() => {});
 											setScheduleShowCreateLead(true);
 										}}
-										className="cursor-pointer w-full flex items-center justify-center gap-1.5 py-2 border-2 border-dashed border-(--color-border) rounded-lg text-sm text-(--color-text-tertiary) hover:text-(--color-text-secondary) hover:border-(--color-border-hover) transition-colors"
+										className="cursor-pointer w-full flex items-center justify-center gap-1.5 py-2 border-2 border-dashed border-border rounded-lg text-sm text-text-tertiary hover:text-text-secondary hover:border-border-hover transition-colors"
 									>
 										<Plus size={16} /> Create Quick Lead
 									</button>
 								)}
 
 								<div>
-									<label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">Date</label>
+									<label className="block text-xs font-medium text-text-tertiary mb-1">Date</label>
 									<input
 										type="date"
 										value={scheduleDate}
 										onChange={(e) => setScheduleDate(e.target.value)}
-										className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+										className="w-full px-3 py-2 border border-border rounded-lg text-sm"
 									/>
 								</div>
 								<div>
-									<label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">Time</label>
+									<label className="block text-xs font-medium text-text-tertiary mb-1">Time</label>
 									<input
 										type="time"
 										value={scheduleTime}
 										onChange={(e) => setScheduleTime(e.target.value)}
 										step="60"
-										className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+										className="w-full px-3 py-2 border border-border rounded-lg text-sm"
 									/>
 								</div>
 
@@ -1382,14 +1382,14 @@ const FieldVisitList: React.FC<Props> = ({
 											setShowSchedule(false);
 											setScheduleSelectedLead(null);
 										}}
-										className="px-4 py-2 text-sm text-(--color-text-secondary) border border-(--color-border) rounded-lg hover:bg-(--color-surface-hover)"
+										className="px-4 py-2 text-sm text-text-secondary border border-border rounded-lg hover:bg-surface-hover"
 									>
 										Cancel
 									</button>
 									<button
 										onClick={handleSchedule}
 										disabled={!scheduleSelectedLead || scheduling}
-										className="px-4 py-2 text-sm bg-(--color-primary) text-white rounded-lg hover:bg-(--color-primary-hover) disabled:opacity-50 flex items-center gap-1"
+										className="px-4 py-2 text-sm bg-primary text-white rounded-lg hover:bg-primary-hover disabled:opacity-50 flex items-center gap-1"
 									>
 										{scheduling && <Loader2 size={14} className="animate-spin" />}
 										Schedule

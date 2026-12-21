@@ -1154,7 +1154,7 @@ const handlePincodeChange = async (value: string) => {
 				// }}
 			>
 				<div
-					className="flex flex-wrap gap-2 w-full border border-(--color-border) rounded-md p-2 bg-(--color-surface) h-15"
+					className="flex flex-wrap gap-2 w-full border border-border rounded-md p-2 bg-surface h-15"
 					style={{
 						// flex: "1 1 280px",
 						display: "flex",
@@ -1174,7 +1174,7 @@ const handlePincodeChange = async (value: string) => {
 						}}
 					/>
 					<input
-						className="text-(--color-test-tertiary) bg-(--color-surface) w-full"
+						className="text-test-tertiary bg-surface w-full"
 						placeholder="Search by name, phone, company, email, GST, PAN, industry ..... "
 						style={{
 							flex: 1,
@@ -1198,7 +1198,7 @@ const handlePincodeChange = async (value: string) => {
 					type="button"
 					onClick={() => setShowFilters((prev) => !prev)}
 					title={activeFilterCount > 0 ? `${activeFilterCount} filter${activeFilterCount > 1 ? "s" : ""} applied` : "Show filters"}
-					// className="lg:hidden flex items-center justify-center gap-2 w-full bg-(--color-primary)"
+					// className="lg:hidden flex items-center justify-center gap-2 w-full bg-primary"
 					// style={{
 					// 	padding: "8px 12px",
 					// 	fontSize: "0.82rem",
@@ -1209,7 +1209,7 @@ const handlePincodeChange = async (value: string) => {
 					// 	color: "var(--color-surface)",
 					// 	cursor: "pointer",
 					// }}
-					className="flex bg-(--color-primary) text-(--color-border) rounded-lg p-2 text-md w-full lg:hidden items-center justify-center gap-2"
+					className="flex bg-primary text-border rounded-lg p-2 text-md w-full lg:hidden items-center justify-center gap-2"
 				>
 					{showFilters ? (
 						<X size={18} className="" />
@@ -1405,7 +1405,7 @@ const handlePincodeChange = async (value: string) => {
 							setActiveTab("all");
 							setPage(1);
 						}}
-						className="flex items-center gap-1 bg-(--color-surface) border border-(--color-border) rounded-lg px-3 py-1.5 text-xs font-medium text-(--color-text-secondary) hover:bg-(--color-bg) hover:text-(--color-text) transition-colors cursor-pointer"
+						className="flex items-center gap-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-bg hover:text-text transition-colors cursor-pointer"
 						style={activeFilterCount > 0 ? { borderColor: "var(--color-primary)", color: "var(--color-primary)" } : undefined}
 					>
 						<X size={12} />
@@ -1413,7 +1413,7 @@ const handlePincodeChange = async (value: string) => {
 					</button>
 				</div>
 				<div
-				className="flex items-center gap-2 w-full justify-end mb-4 border-b border-(--color-border) pb-4"
+				className="flex items-center gap-2 w-full justify-end mb-4 border-b border-border pb-4"
 					// style={{
 					// 	display: "flex",
 					// 	alignItems: "center",

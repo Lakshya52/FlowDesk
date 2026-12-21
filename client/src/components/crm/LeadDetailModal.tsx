@@ -33,9 +33,9 @@ import api from "../../lib/api";
 import ScheduleModal from "./ScheduleModal";
 
 const SECTION_CLASS =
-	"border border-(--color-border) rounded-xl overflow-hidden";
+	"border border-border rounded-xl overflow-hidden";
 const HEADER_CLASS =
-	"flex items-center gap-2 px-4 py-3 bg-(--color-surface) border-b border-(--color-border)";
+	"flex items-center gap-2 px-4 py-3 bg-surface border-b border-border";
 
 interface LeadDetailModalProps {
 	selectedLead: Lead | null;
@@ -496,7 +496,7 @@ export default function LeadDetailModal({
 				ref={statusTriggerRef}
 				type="button"
 				title="Change lead status"
-				className="flex items-center gap-1 whitespace-nowrap border border-(--color-border) bg-(--color-surface) text-(--color-text) rounded-md sm:rounded-lg px-1.5 sm:px-2 py-0.5 text-[0.6rem] sm:text-[0.65rem] font-semibold cursor-pointer hover:border-(--color-primary) hover:text-(--color-primary) transition-colors"
+				className="flex items-center gap-1 whitespace-nowrap border border-border bg-surface text-text rounded-md sm:rounded-lg px-1.5 sm:px-2 py-0.5 text-[0.6rem] sm:text-[0.65rem] font-semibold cursor-pointer hover:border-primary hover:text-primary transition-colors"
 				onClick={toggleStatusDropdown}
 			>
 				{(() => {
@@ -508,14 +508,14 @@ export default function LeadDetailModal({
 				</span>
 				<ChevronDown
 					size={11}
-					className="text-(--color-text-tertiary) shrink-0"
+					className="text-text-tertiary shrink-0"
 				/>
 			</button>
 			{statusDropdownOpen &&
 				createPortal(
 					<div
 						ref={statusDropdownRef}
-						className="fixed z-[4960] bg-(--color-surface) border border-(--color-border) rounded-lg shadow-lg max-h-50 overflow-y-auto"
+						className="fixed z-4960 bg-surface border border-border rounded-lg shadow-lg max-h-50 overflow-y-auto"
 						style={{
 							top: statusDropdownPos.top,
 							left: statusDropdownPos.left,
@@ -530,8 +530,8 @@ export default function LeadDetailModal({
 									type="button"
 									className={`w-full flex items-center gap-1.5 px-2 py-1.5 text-[0.72rem] sm:text-[0.8rem] font-semibold text-left capitalize cursor-pointer border-none ${
 										s === selectedLead.status
-											? "bg-(--color-primary-light) text-(--color-primary)"
-											: "bg-transparent text-(--color-text) hover:bg-(--color-primary-light)"
+											? "bg-primary-light text-primary"
+											: "bg-transparent text-text hover:bg-primary-light"
 									}`}
 									onClick={() => {
 										if (s === selectedLead.status) {
@@ -559,15 +559,15 @@ export default function LeadDetailModal({
 	return (
 		<>
 		<div
-			className="backdrop-blur-sm bg-(--color-primary-light)/40 h-full w-full fixed inset-0 z-[4950] flex items-end sm:items-center justify-center transition-opacity duration-200"
+			className="backdrop-blur-sm bg-primary-light/40 h-full w-full fixed inset-0 z-4950 flex items-end sm:items-center justify-center transition-opacity duration-200"
 			// style={{ backgroundColor: `rgba(0,0,0,${0.2 * backdropOpacity})` }}
 			onClick={closeModal}
 		>
 			<div
 				ref={cardRef}
-				className="w-full sm:max-w-300 max-h-[80dvh] sm:max-h-[90dvh] flex flex-col bg-(--color-surface)
+				className="w-full sm:max-w-300 max-h-[80dvh] sm:max-h-[90dvh] flex flex-col bg-surface
 					rounded-t-3xl sm:rounded-2xl
-					border border-(--color-border) sm:m-4 sm:shadow-xl
+					border border-border sm:m-4 sm:shadow-xl
 					overflow-hidden"
 				style={{
 					transform: `translateY(${translateY})`,
@@ -587,22 +587,22 @@ export default function LeadDetailModal({
 				{/* ── Drag Handle (mobile only) ──  */}
 				<div className="flex sm:hidden items-center justify-center pt-3 pb-1.5 -mb-1 select-none">
 					<div className="flex flex-col items-center gap-1">
-						<div className="w-9 h-1 rounded-full bg-(--color-border)" />
+						<div className="w-9 h-1 rounded-full bg-border" />
 					</div>
 				</div>
 
 				{/* ── Header ── */}
-				<div className="flex items-start sm:items-center justify-between gap-2 px-3 sm:px-6 pt-2 sm:pt-5 pb-3 sm:pb-4 shrink-0 border-b sm:border-none border-(--color-border)">
+				<div className="flex items-start sm:items-center justify-between gap-2 px-3 sm:px-6 pt-2 sm:pt-5 pb-3 sm:pb-4 shrink-0 border-b sm:border-none border-border">
 					<div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
-						{/* <div className="hidden sm:flex bg-(--color-primary) font-bold text-xl h-12 w-12 text-(--color-bg) items-center justify-center rounded-full shrink-0">
+						{/* <div className="hidden sm:flex bg-primary font-bold text-xl h-12 w-12 text-bg items-center justify-center rounded-full shrink-0">
 							{getInitials(selectedLead.name)}
 						</div> */}
 						<div className="min-w-0 flex-1">
 							<div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-								{/* <div className="flex sm:hidden bg-(--color-primary) font-bold text-sm h-8 w-8 text-(--color-bg) items-center justify-center rounded-full shrink-0">
+								{/* <div className="flex sm:hidden bg-primary font-bold text-sm h-8 w-8 text-bg items-center justify-center rounded-full shrink-0">
 									{getInitials(selectedLead.name)}
 								</div> */}
-								<h2 className="text-(--color-text) font-bold text-base sm:text-2xl truncate">
+								<h2 className="text-text font-bold text-base sm:text-2xl truncate">
 									{selectedLead.name}
 								</h2>
 								{renderStatusDropdown()}
@@ -616,7 +616,7 @@ export default function LeadDetailModal({
 									{selectedLead.priority}
 								</span>
 							</div>
-							<div className="flex flex-wrap items-center gap-x-1.5 sm:gap-x-2.5 text-(--color-text-tertiary) text-[0.62rem] sm:text-[0.72rem] mt-0.5 truncate">
+							<div className="flex flex-wrap items-center gap-x-1.5 sm:gap-x-2.5 text-text-tertiary text-[0.62rem] sm:text-[0.72rem] mt-0.5 truncate">
 								{selectedLead.designation && (
 									<span className="truncate max-w-30 sm:max-w-none">
 										{selectedLead.designation}
@@ -639,14 +639,14 @@ export default function LeadDetailModal({
 							<button
 								onClick={handleDeleteLead}
 								title="Delete Lead"
-								className="bg-(--color-danger-light) text-(--color-danger) border-none cursor-pointer w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center hover:opacity-80"
+								className="bg-danger-light text-danger border-none cursor-pointer w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center hover:opacity-80"
 							>
 								<Trash2 size={20} className="sm:size-3.5" />
 							</button>
 						)}
 						<button
 							onClick={closeModal}
-							className="bg-(--color-primary) text-(--color-bg) border-none cursor-pointer w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center hover:opacity-90"
+							className="bg-primary text-bg border-none cursor-pointer w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center hover:opacity-90"
 						>
 							<X size={20} className="sm:size-4" />
 						</button>
@@ -677,9 +677,9 @@ export default function LeadDetailModal({
 								<div className={HEADER_CLASS}>
 									<Building
 										size={14}
-										className="text-(--color-primary)"
+										className="text-primary"
 									/>
-									<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-(--color-text)">
+									<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-text">
 										Contact
 									</span>
 									{/* {(isAdmin || isManager) &&
@@ -687,7 +687,7 @@ export default function LeadDetailModal({
 											<button
 												onClick={startEditing}
 												title="Edit Lead"
-												className="ml-auto bg-(--color-primary-light) border-none cursor-pointer text-(--color-primary) w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center hover:opacity-80"
+												className="ml-auto bg-primary-light border-none cursor-pointer text-primary w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center hover:opacity-80"
 											>
 												<Pen
 													size={12}
@@ -701,7 +701,7 @@ export default function LeadDetailModal({
 													setUpdatingLead(false)
 												}}
 												title="Edit Lead"
-												className="ml-auto bg-(--color-primary-light) border-none cursor-pointer text-(--color-primary) w-fit h-7  sm:h-8 rounded-lg gap-2 p-4 flex items-center justify-center hover:opacity-80"
+												className="ml-auto bg-primary-light border-none cursor-pointer text-primary w-fit h-7  sm:h-8 rounded-lg gap-2 p-4 flex items-center justify-center hover:opacity-80"
 											>
 												<X
 													size={12}
@@ -717,7 +717,7 @@ export default function LeadDetailModal({
 											<button
 												onClick={startEditing}
 												title="Edit Lead"
-												className="ml-auto bg-(--color-primary-light) border-none cursor-pointer text-(--color-primary) w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center hover:opacity-80"
+												className="ml-auto bg-primary-light border-none cursor-pointer text-primary w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center hover:opacity-80"
 											>
 												<Pen
 													size={12}
@@ -733,7 +733,7 @@ export default function LeadDetailModal({
 										<div className="grid  grid-cols-1 sm:grid-cols-3 gap-2 p-3">
 											{EditFields.map((f) => (
 												<div key={f.key}>
-													<label className="block text-[0.65rem] sm:text-[0.7rem] text-(--color-text-tertiary) mb-0.5">
+													<label className="block text-[0.65rem] sm:text-[0.7rem] text-text-tertiary mb-0.5">
 														{f.label}
 													</label>
 													<input
@@ -766,7 +766,7 @@ export default function LeadDetailModal({
 												</div>
 											))}
 											<div>
-												<label className="block text-[0.65rem] sm:text-[0.7rem] text-(--color-text-tertiary) mb-0.5">
+												<label className="block text-[0.65rem] sm:text-[0.7rem] text-text-tertiary mb-0.5">
 													Priority
 												</label>
 												<select
@@ -796,7 +796,7 @@ export default function LeadDetailModal({
 												</select>
 											</div>
 											<div className="sm:col-span-3">
-												<label className="block text-[0.65rem] sm:text-[0.7rem] text-(--color-text-tertiary) mb-0.5">
+												<label className="block text-[0.65rem] sm:text-[0.7rem] text-text-tertiary mb-0.5">
 													Database
 												</label>
 												<select
@@ -824,7 +824,7 @@ export default function LeadDetailModal({
 												</select>
 											</div>
 											<div className={editForm.sourceType === "partner" ? "" : "sm:col-span-3"}>
-												<label className="block text-[0.65rem] sm:text-[0.7rem] text-(--color-text-tertiary) mb-0.5">
+												<label className="block text-[0.65rem] sm:text-[0.7rem] text-text-tertiary mb-0.5">
 													Lead Source
 												</label>
 												<select
@@ -849,7 +849,7 @@ export default function LeadDetailModal({
 											</div>
 											{editForm.sourceType === "partner" && (
 												<div className="sm:col-span-3">
-													<label className="block text-[0.65rem] sm:text-[0.7rem] text-(--color-text-tertiary) mb-0.5">
+													<label className="block text-[0.65rem] sm:text-[0.7rem] text-text-tertiary mb-0.5">
 														Select Partner
 													</label>
 													<select
@@ -969,7 +969,7 @@ export default function LeadDetailModal({
 													return (
 														<div
 															key={i}
-															className={`${isPhone ? "bg-(--color-primary-light) px-3 sm:px-4 py-2 sm:py-2.5" : "px-3 sm:px-4 py-1 sm:py-1.5"}`}
+															className={`${isPhone ? "bg-primary-light px-3 sm:px-4 py-2 sm:py-2.5" : "px-3 sm:px-4 py-1 sm:py-1.5"}`}
 															style={{
 																gridColumn:
 																	item.fullWidth
@@ -999,7 +999,7 @@ export default function LeadDetailModal({
 																{item.label}
 															</div>
 															<div
-																className={`${isPhone ? "text-base sm:text-lg font-bold text-(--color-primary)" : "text-[0.75rem] sm:text-[0.82rem] font-medium text-(--color-text)"} break-all`}
+																className={`${isPhone ? "text-base sm:text-lg font-bold text-primary" : "text-[0.75rem] sm:text-[0.82rem] font-medium text-text"} break-all`}
 															>
 																{item.value ||
 																	"—"}
@@ -1014,7 +1014,7 @@ export default function LeadDetailModal({
 													(p) => !p,
 												)
 											}
-											className="w-full flex items-center justify-center gap-1 py-2 sm:py-2.5 bg-(--color-surface) border-t border-(--color-border) text-[0.7rem] sm:text-[0.78rem] font-semibold text-(--color-primary) cursor-pointer"
+											className="w-full flex items-center justify-center gap-1 py-2 sm:py-2.5 bg-surface border-t border-border text-[0.7rem] sm:text-[0.78rem] font-semibold text-primary cursor-pointer"
 										>
 											{showAllContactDetails
 												? "Show Less"
@@ -1036,9 +1036,9 @@ export default function LeadDetailModal({
 									<div className={HEADER_CLASS}>
 										<FolderOpen
 											size={14}
-											className="text-(--color-primary)"
+											className="text-primary"
 										/>
-										<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-(--color-text)">
+										<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-text">
 											Converted Lead
 										</span>
 										<span className="badge badge-done text-[0.6rem] sm:text-[0.65rem] px-1.5 sm:px-2 py-0.5 rounded-md sm:rounded-lg ml-auto shrink-0">
@@ -1046,7 +1046,7 @@ export default function LeadDetailModal({
 										</span>
 									</div>
 									<div className="p-2 sm:p-3">
-										<p className="text-[0.68rem] sm:text-[0.72rem] text-(--color-text-tertiary) mt-0 mb-2.5 m-0">
+										<p className="text-[0.68rem] sm:text-[0.72rem] text-text-tertiary mt-0 mb-2.5 m-0">
 											This lead has been converted.
 											Continue with document tracking,
 											approvals and status updates in
@@ -1090,9 +1090,9 @@ export default function LeadDetailModal({
 									<div className={HEADER_CLASS}>
 										<PhoneCall
 											size={14}
-											className="text-(--color-primary)"
+											className="text-primary"
 										/>
-										<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-(--color-text)">
+										<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-text">
 											Call Activity
 										</span>
 									</div>
@@ -1103,7 +1103,7 @@ export default function LeadDetailModal({
 													label: "Calls",
 													value: selectedLead.callCount,
 													className:
-														"text-base sm:text-lg font-bold text-(--color-primary)",
+														"text-base sm:text-lg font-bold text-primary",
 												},
 												{
 													label: "Last",
@@ -1113,11 +1113,11 @@ export default function LeadDetailModal({
 															)
 														: "Never",
 													className:
-														"text-xs sm:text-sm font-semibold text-(--color-text)",
+														"text-xs sm:text-sm font-semibold text-text",
 												},
 												{
 													label: "Timer",
-													className: `text-xs sm:text-sm font-semibold flex items-center justify-center gap-0.5 sm:gap-1 ${isCalling ? "text-(--color-danger)" : "text-(--color-text)"}`,
+													className: `text-xs sm:text-sm font-semibold flex items-center justify-center gap-0.5 sm:gap-1 ${isCalling ? "text-danger" : "text-text"}`,
 													value: (
 														<>
 															<Clock
@@ -1133,9 +1133,9 @@ export default function LeadDetailModal({
 											].map((item, i) => (
 												<div
 													key={i}
-													className="flex-1 text-center p-1.5 sm:p-2 bg-(--color-surface) rounded-lg"
+													className="flex-1 text-center p-1.5 sm:p-2 bg-surface rounded-lg"
 												>
-													<div className="text-[0.6rem] sm:text-[0.65rem] text-(--color-text-tertiary) mb-0.5">
+													<div className="text-[0.6rem] sm:text-[0.65rem] text-text-tertiary mb-0.5">
 														{item.label}
 													</div>
 													<div className={item.className}>
@@ -1180,9 +1180,9 @@ export default function LeadDetailModal({
 									<div className={HEADER_CLASS}>
 										<Handshake
 											size={14}
-											className="text-(--color-primary)"
+											className="text-primary"
 										/>
-										<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-(--color-text)">
+										<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-text">
 											Partner Lead
 										</span>
 										<span
@@ -1192,26 +1192,26 @@ export default function LeadDetailModal({
 										</span>
 									</div>
 									<div className="p-2 sm:p-3">
-										<div className="flex items-center justify-between gap-2 py-1.5 border-b border-(--color-border) text-[0.72rem] sm:text-[0.8rem]">
-											<span className="text-(--color-text-tertiary)">
+										<div className="flex items-center justify-between gap-2 py-1.5 border-b border-border text-[0.72rem] sm:text-[0.8rem]">
+											<span className="text-text-tertiary">
 												Partner
 											</span>
-											<span className="font-semibold text-(--color-text) text-right truncate">
+											<span className="font-semibold text-text text-right truncate">
 												{partnerName}
 											</span>
 										</div>
-										<div className="flex items-center justify-between gap-2 py-1.5 border-b border-(--color-border) text-[0.72rem] sm:text-[0.8rem]">
-											<span className="shrink-0 text-(--color-text-tertiary)">
+										<div className="flex items-center justify-between gap-2 py-1.5 border-b border-border text-[0.72rem] sm:text-[0.8rem]">
+											<span className="shrink-0 text-text-tertiary">
 												Product
 											</span>
 											<span
-												className="font-semibold text-(--color-text) text-right truncate min-w-0"
+												className="font-semibold text-text text-right truncate min-w-0"
 												title={productName || undefined}
 											>
 												{productName || "—"}
 											</span>
 										</div>
-										<p className="text-[0.68rem] sm:text-[0.72rem] text-(--color-text-tertiary) mt-2 mb-0 m-0">
+										<p className="text-[0.68rem] sm:text-[0.72rem] text-text-tertiary mt-2 mb-0 m-0">
 											{isClosedWon
 												? "Sourced from a channel partner — converted, tracked in Files."
 												: isLostLead
@@ -1227,19 +1227,19 @@ export default function LeadDetailModal({
 						{!updatingLead &&
 						
 						<div
-							className="flex flex-col border border-(--color-border) rounded-xl overflow-hidden"
+							className="flex flex-col border border-border rounded-xl overflow-hidden"
 							style={{
 								borderColor:
 									"color-mix(in srgb, var(--color-primary) 20%, transparent)",
 							}}
 						>
-							<div className="shrink-0 p-3 sm:px-4 sm:py-3 border-b border-(--color-border)">
+							<div className="shrink-0 p-3 sm:px-4 sm:py-3 border-b border-border">
 								<div className="flex items-center gap-2 mb-2">
 									<Calendar
 										size={14}
-										className="text-(--color-primary)"
+										className="text-primary"
 									/>
-									<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-(--color-text)">
+									<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-text">
 										Schedule
 									</span>
 									<button
@@ -1254,9 +1254,9 @@ export default function LeadDetailModal({
 									</button>
 								</div>
 								{scheduledAt ? (
-									<div className="text-[0.7rem] sm:text-[0.78rem] text-(--color-text-secondary) px-2.5 py-2 bg-(--color-primary-light) rounded-md flex flex-col gap-1">
+									<div className="text-[0.7rem] sm:text-[0.78rem] text-text-secondary px-2.5 py-2 bg-primary-light rounded-md flex flex-col gap-1">
 										<div className="flex items-center gap-1.5 flex-wrap">
-											<span className="font-semibold text-(--color-primary) shrink-0">
+											<span className="font-semibold text-primary shrink-0">
 												{isMeetingSchedule
 													? "Meeting"
 													: "Follow-up"}
@@ -1267,7 +1267,7 @@ export default function LeadDetailModal({
 											</span>
 											{isMeetingSchedule &&
 												selectedLead.meetingMode && (
-													<span className="text-[0.6rem] font-semibold px-1.5 py-0.5 rounded-md bg-(--color-surface) text-(--color-text-secondary) capitalize">
+													<span className="text-[0.6rem] font-semibold px-1.5 py-0.5 rounded-md bg-surface text-text-secondary capitalize">
 														{
 															selectedLead.meetingMode
 														}
@@ -1275,7 +1275,7 @@ export default function LeadDetailModal({
 												)}
 											{isMeetingSchedule &&
 												selectedLead.meetingStatus && (
-													<span className="text-[0.6rem] font-semibold px-1.5 py-0.5 rounded-md bg-(--color-surface) text-(--color-text-secondary) capitalize">
+													<span className="text-[0.6rem] font-semibold px-1.5 py-0.5 rounded-md bg-surface text-text-secondary capitalize">
 														{
 															selectedLead.meetingStatus
 														}
@@ -1292,7 +1292,7 @@ export default function LeadDetailModal({
 													}
 													target="_blank"
 													rel="noreferrer"
-													className="text-[0.66rem] sm:text-[0.72rem] text-(--color-primary) truncate underline"
+													className="text-[0.66rem] sm:text-[0.72rem] text-primary truncate underline"
 												>
 													{selectedLead.meetingLink}
 												</a>
@@ -1301,7 +1301,7 @@ export default function LeadDetailModal({
 											selectedLead.meetingMode ===
 												"physical" &&
 											selectedLead.meetingLocation && (
-												<span className="text-[0.66rem] sm:text-[0.72rem] text-(--color-text-tertiary) truncate">
+												<span className="text-[0.66rem] sm:text-[0.72rem] text-text-tertiary truncate">
 													{
 														selectedLead.meetingLocation
 													}
@@ -1309,7 +1309,7 @@ export default function LeadDetailModal({
 											)}
 									</div>
 								) : (
-									<p className="text-[0.7rem] sm:text-[0.75rem] text-(--color-text-tertiary) m-0">
+									<p className="text-[0.7rem] sm:text-[0.75rem] text-text-tertiary m-0">
 										No follow-up or meeting scheduled yet.
 									</p>
 								)}
@@ -1319,9 +1319,9 @@ export default function LeadDetailModal({
 								<div className="flex items-center gap-2 mb-2">
 									<Clock
 										size={14}
-										className="text-(--color-primary)"
+										className="text-primary"
 									/>
-									<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-(--color-text)">
+									<span className="text-[0.8rem] sm:text-[0.82rem] font-semibold text-text">
 										Activity Trail
 									</span>
 								</div>
@@ -1338,12 +1338,12 @@ export default function LeadDetailModal({
 									].map((item) => (
 										<div
 											key={item.label}
-											className="flex-1 text-center p-1 sm:p-1.5 bg-(--color-surface) rounded-md"
+											className="flex-1 text-center p-1 sm:p-1.5 bg-surface rounded-md"
 										>
-											<div className="text-[0.6rem] sm:text-[0.65rem] text-(--color-text-tertiary)">
+											<div className="text-[0.6rem] sm:text-[0.65rem] text-text-tertiary">
 												{item.label}
 											</div>
-											<div className="text-sm sm:text-base font-bold text-(--color-primary)">
+											<div className="text-sm sm:text-base font-bold text-primary">
 												{item.value}
 											</div>
 										</div>
@@ -1358,7 +1358,7 @@ export default function LeadDetailModal({
 											.map((log, idx, arr) => (
 												<div
 													key={idx}
-												className="flex items-center gap-1.5 sm:gap-2 py-1 text-[0.65rem] sm:text-[0.72rem] text-(--color-text-secondary)"
+												className="flex items-center gap-1.5 sm:gap-2 py-1 text-[0.65rem] sm:text-[0.72rem] text-text-secondary"
 												style={{
 													borderBottom:
 														idx < arr.length - 1
@@ -1367,7 +1367,7 @@ export default function LeadDetailModal({
 													opacity: idx === 0 ? 1 : 0.4,
 												}}
 											>
-												<div className="w-1.5 h-1.5 rounded-full bg-(--color-primary) shrink-0" />
+												<div className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
 												<span className="font-semibold mr-1 shrink-0">
 													Follow-up
 													</span>
@@ -1379,14 +1379,14 @@ export default function LeadDetailModal({
 												</div>
 											))}
 									</div>
-									<div className="my-1 h-px bg-linear-to-r from-transparent via-(--color-border) to-transparent" />
+									<div className="my-1 h-px bg-linear-to-r from-transparent via-border to-transparent" />
 									<div className="max-h-50 overflow-scroll ">
 										{[...selectedLead.meetingLogs]
 											.reverse()
 											.map((log, idx, arr) => (
 												<div
 													key={idx}
-												className="flex items-center gap-1.5 sm:gap-2 py-1 text-[0.65rem] sm:text-[0.72rem] text-(--color-text-secondary)"
+												className="flex items-center gap-1.5 sm:gap-2 py-1 text-[0.65rem] sm:text-[0.72rem] text-text-secondary"
 												style={{
 													borderBottom:
 														idx < arr.length - 1
@@ -1427,7 +1427,7 @@ export default function LeadDetailModal({
 
 								{selectedLead.followUpLogs.length === 0 &&
 									selectedLead.meetingLogs.length === 0 && (
-										<p className="text-[0.7rem] sm:text-[0.75rem] text-(--color-text-tertiary) text-center py-2 m-0">
+										<p className="text-[0.7rem] sm:text-[0.75rem] text-text-tertiary text-center py-2 m-0">
 											No follow-ups or meetings yet.
 										</p>
 									)}
@@ -1438,26 +1438,26 @@ export default function LeadDetailModal({
 						{/* ═══ COLUMN 3: Notes ═══ */}
 						{!updatingLead &&
 							<div
-								className="lg:col-span-2 xl:col-span-1 border border-(--color-border) rounded-xl overflow-hidden flex flex-col"
+								className="lg:col-span-2 xl:col-span-1 border border-border rounded-xl overflow-hidden flex flex-col"
 								style={{
 									borderColor:
 										"color-mix(in srgb, var(--color-primary) 20%, transparent)",
 								}}
 							>
-								<div className="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 border-b border-(--color-border)">
+								<div className="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 border-b border-border">
 									<div className="flex items-center gap-2">
 										<MessageSquare
 											size={14}
-											className="text-(--color-primary)"
+											className="text-primary"
 										/>
-										<span className="text-(--color-text) font-semibold text-xs sm:text-sm">
+										<span className="text-text font-semibold text-xs sm:text-sm">
 											Notes ({selectedLead.notes.length})
 										</span>
 									</div>
 								</div>
 								<div className="overflow-y-auto max-h-55 sm:max-h-[50dvh] p-3 sm:p-4">
 									{selectedLead.notes.length === 0 ? (
-										<p className="text-(--color-text-tertiary) text-xs sm:text-sm text-center mt-6 sm:mt-10">
+										<p className="text-text-tertiary text-xs sm:text-sm text-center mt-6 sm:mt-10">
 											No notes yet. Add the first note below.
 										</p>
 									) : (
@@ -1480,9 +1480,9 @@ export default function LeadDetailModal({
 																selectedLead.notes
 																	.length -
 																	1 && (
-																<div className="absolute left-2.5 sm:left-3 top-7 sm:top-8 bottom-0 w-0.5 bg-(--color-border)" />
+																<div className="absolute left-2.5 sm:left-3 top-7 sm:top-8 bottom-0 w-0.5 bg-border" />
 															)}
-															<div className="flex items-center justify-center rounded-full w-6 h-6 sm:w-7 sm:h-7 bg-(--color-primary-light) text-(--color-primary) text-[0.55rem] sm:text-[0.65rem] font-semibold border-2 border-(--color-bg) z-10 shrink-0">
+															<div className="flex items-center justify-center rounded-full w-6 h-6 sm:w-7 sm:h-7 bg-primary-light text-primary text-[0.55rem] sm:text-[0.65rem] font-semibold border-2 border-bg z-10 shrink-0">
 																{getInitials(
 																	note.createdBy
 																		?.name || "U",
@@ -1490,12 +1490,12 @@ export default function LeadDetailModal({
 															</div>
 															<div className="flex-1 min-w-0">
 																<div className="flex items-center gap-1.5 mb-0.5 sm:mb-1">
-																	<span className="text-(--color-text) font-semibold text-[0.7rem] sm:text-[0.78rem] truncate max-w-30 sm:max-w-none">
+																	<span className="text-text font-semibold text-[0.7rem] sm:text-[0.78rem] truncate max-w-30 sm:max-w-none">
 																		{note.createdBy
 																			?.name ||
 																			"Unknown"}
 																	</span>
-																	<span className="text-(--color-text-tertiary) text-[0.55rem] sm:text-[0.62rem] shrink-0">
+																	<span className="text-text-tertiary text-[0.55rem] sm:text-[0.62rem] shrink-0">
 																		{formatDateShort(
 																			note.createdAt,
 																		)}
@@ -1513,7 +1513,7 @@ export default function LeadDetailModal({
 																							note.text,
 																						)
 																					}
-																					className="bg-(--color-primary-light) border-none cursor-pointer text-(--color-primary) w-6 h-6 rounded-md flex items-center justify-center hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed"
+																					className="bg-primary-light border-none cursor-pointer text-primary w-6 h-6 rounded-md flex items-center justify-center hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed"
 																				>
 																					<Pen size={11} />
 																				</button>
@@ -1526,7 +1526,7 @@ export default function LeadDetailModal({
 																							note._id,
 																						)
 																					}
-																					className="bg-(--color-danger-light) border-none cursor-pointer text-(--color-danger) w-6 h-6 rounded-md flex items-center justify-center hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed"
+																					className="bg-danger-light border-none cursor-pointer text-danger w-6 h-6 rounded-md flex items-center justify-center hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed"
 																				>
 																					<Trash2
 																						size={11}
@@ -1590,7 +1590,7 @@ export default function LeadDetailModal({
 																		</div>
 																	</div>
 																) : (
-																	<p className="text-(--color-text-secondary) text-[0.75rem] sm:text-[0.82rem] leading-5 sm:leading-6 m-0 whitespace-pre-wrap wrap-break-word">
+																	<p className="text-text-secondary text-[0.75rem] sm:text-[0.82rem] leading-5 sm:leading-6 m-0 whitespace-pre-wrap wrap-break-word">
 																		{note.text}
 																	</p>
 																)}
@@ -1601,7 +1601,7 @@ export default function LeadDetailModal({
 										</div>
 									)}
 								</div>
-								<div className="flex gap-2 p-2.5 sm:p-3 border-t border-(--color-border) mt-auto">
+								<div className="flex gap-2 p-2.5 sm:p-3 border-t border-border mt-auto">
 									<textarea
 										id="note-input"
 										className="input flex-1 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[0.72rem] sm:text-[0.8rem] rounded-lg resize-none min-h-13 sm:min-h-15 max-h-25 sm:max-h-30"

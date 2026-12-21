@@ -931,7 +931,7 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
                 </p>
 
                 {recentPrompts.length > 0 && (
-                  <div className="mt-7 w-full max-w-[680px]">
+                  <div className="mt-7 w-full max-w-170">
                     <div className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
                       <Clock3 size={13} />
                       Pick up where you left off
@@ -945,7 +945,7 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
                           title={prompt}
                           className="max-w-full rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-text-secondary transition hover:border-border-hover hover:text-text"
                         >
-                          <span className="block max-w-[240px] truncate">{prompt}</span>
+                          <span className="block max-w-60 truncate">{prompt}</span>
                         </button>
                       ))}
                     </div>
@@ -1185,7 +1185,7 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
                 onKeyDown={handleKeyDown}
                 placeholder="Ask FlowDesk AI anything..."
                 rows={2}
-                className="max-h-40 min-h-[64px] w-full resize-none bg-transparent px-5 pt-4 text-sm leading-6 text-text outline-none placeholder:text-text-tertiary"
+                className="max-h-40 min-h-16 w-full resize-none bg-transparent px-5 pt-4 text-sm leading-6 text-text outline-none placeholder:text-text-tertiary"
               />
 
               <div className="flex items-center justify-between gap-2 px-3 pb-3">
@@ -1273,15 +1273,15 @@ const AiDashboardForUser = ({ userId }: { userId: string }) => {
         <>
           {isMobile && (
             <div
-              className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm"
+              className="fixed inset-0 z-100 bg-black/40 backdrop-blur-sm"
               onClick={() => setIsSidebarOpen(false)}
             />
           )}
           <aside
             className={`flex shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-xl ${
               isMobile
-                ? "fixed bottom-3 right-3 top-3 z-[101] w-[min(320px,calc(88vw-24px))] shadow-2xl"
-                : "relative z-10 my-3 mr-3 w-[300px]"
+                ? "fixed bottom-3 right-3 top-3 z-101 w-[min(320px,calc(88vw-24px))] shadow-2xl"
+                : "relative z-10 my-3 mr-3 w-75"
             }`}
           >
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3.5">

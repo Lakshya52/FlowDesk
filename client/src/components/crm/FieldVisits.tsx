@@ -69,11 +69,11 @@ const FieldVisits: React.FC = () => {
     <div className=" max-w-350 mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-(--color-text) flex items-center gap-2">
-            {/* <MapPin size={24} className="text-(--color-primary)" /> */}
+          <h1 className="text-xl sm:text-2xl font-bold text-text flex items-center gap-2">
+            {/* <MapPin size={24} className="text-primary" /> */}
             Field Visits
           </h1>
-          <p className="text-sm text-(--color-text-tertiary) mt-0.5">View & manage your field visits</p>
+          <p className="text-sm text-text-tertiary mt-0.5">View & manage your field visits</p>
         </div>
         <button
           onClick={() => {
@@ -85,7 +85,7 @@ const FieldVisits: React.FC = () => {
             }, 500);
           }}
           disabled={refreshing}
-          className="flex items-center gap-1.5 px-3 py-2 border border-(--color-border) cursor-pointer text-sm font-medium rounded-lg hover:bg-(--color-surface-hover) disabled:opacity-50 transition-colors"
+          className="flex items-center gap-1.5 px-3 py-2 border border-border cursor-pointer text-sm font-medium rounded-lg hover:bg-surface-hover disabled:opacity-50 transition-colors"
           title="Refresh"
         >
           <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} /> Refresh
@@ -93,7 +93,7 @@ const FieldVisits: React.FC = () => {
       </div>
 
       {isAdminOrManager && (
-        <div className="flex gap-1 border-b border-(--color-border) mb-4">
+        <div className="flex gap-1 border-b border-border mb-4">
           {ADMIN_TABS.map((tab) => {
             const Icon = tab.icon;
             return (
@@ -102,8 +102,8 @@ const FieldVisits: React.FC = () => {
                 onClick={() => setAdminTab(tab.key)}
                 className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
                   adminTab === tab.key
-                    ? "border-(--color-primary) text-(--color-primary)"
-                    : "border-transparent text-(--color-text-tertiary) hover:text-(--color-text-secondary)"
+                    ? "border-primary text-primary"
+                    : "border-transparent text-text-tertiary hover:text-text-secondary"
                 }`}
               >
                 <Icon size={16} />
@@ -127,8 +127,8 @@ const FieldVisits: React.FC = () => {
       {isAdminOrManager && adminTab === "route" && <FieldVisitRoutePlanner refreshKey={refreshKey} />}
 
       {remarksVisitId && (
-        <div className="fixed inset-0 z-[4950] bg-black/40 flex items-center justify-center p-4">
-          <div className="relative bg-(--color-surface) rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-xl">
+        <div className="fixed inset-0 z-4950 bg-black/40 flex items-center justify-center p-4">
+          <div className="relative bg-surface rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-xl">
             <FieldVisitRemarks
               visitId={remarksVisitId}
               onComplete={handleRemarksComplete}

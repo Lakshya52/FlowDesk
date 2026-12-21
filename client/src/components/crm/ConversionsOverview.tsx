@@ -470,7 +470,7 @@ const KpiCard = ({
 	return (
 		<div className="card p-3 sm:p-3.5 flex flex-col gap-2 min-w-0">
 			<div className="flex items-center justify-between gap-2">
-				<span className="text-[0.6rem] sm:text-[0.66rem] uppercase tracking-wider font-semibold text-(--color-text-tertiary) truncate">
+				<span className="text-[0.6rem] sm:text-[0.66rem] uppercase tracking-wider font-semibold text-text-tertiary truncate">
 					{label}
 				</span>
 				<span
@@ -481,7 +481,7 @@ const KpiCard = ({
 				</span>
 			</div>
 			<div className="flex items-end justify-between gap-1.5">
-				<div className="text-xl sm:text-2xl font-bold text-(--color-text) tabular-nums leading-none">
+				<div className="text-xl sm:text-2xl font-bold text-text tabular-nums leading-none">
 					{value}
 				</div>
 				{comparison && (
@@ -500,7 +500,7 @@ const KpiCard = ({
 				)}
 			</div>
 			{sub && (
-				<div className="text-[0.62rem] sm:text-[0.68rem] text-(--color-text-tertiary) leading-snug">
+				<div className="text-[0.62rem] sm:text-[0.68rem] text-text-tertiary leading-snug">
 					{sub}
 				</div>
 			)}
@@ -518,7 +518,7 @@ const MiniBar = ({
 	height?: number;
 }) => (
 	<div
-		className="w-full rounded-full overflow-hidden bg-(--color-surface-hover)"
+		className="w-full rounded-full overflow-hidden bg-surface-hover"
 		style={{ height }}
 	>
 		<div
@@ -548,16 +548,16 @@ const FunnelStage = ({
 }) => (
 	<div>
 		<div className="flex items-center justify-between gap-2 mb-1.5">
-			<span className="flex items-center gap-1.5 text-[0.72rem] font-semibold text-(--color-text-secondary)">
+			<span className="flex items-center gap-1.5 text-[0.72rem] font-semibold text-text-secondary">
 				<span style={{ color }}>{icon}</span>
 				{label}
 			</span>
-			<span className="text-sm font-bold text-(--color-text) tabular-nums">
+			<span className="text-sm font-bold text-text tabular-nums">
 				{value}
 			</span>
 		</div>
 		<MiniBar pct={percent} color={color} height={7} />
-		<div className="text-[0.62rem] text-(--color-text-tertiary) mt-1">
+		<div className="text-[0.62rem] text-text-tertiary mt-1">
 			{note}
 		</div>
 	</div>
@@ -577,12 +577,12 @@ const SourceList = ({
 	const max = Math.max(1, ...items.map((item) => item.count));
 	return (
 		<div className="min-w-0">
-			<div className="flex items-center gap-1.5 text-[0.68rem] font-bold text-(--color-text-secondary) mb-2">
+			<div className="flex items-center gap-1.5 text-[0.68rem] font-bold text-text-secondary mb-2">
 				<span style={{ color }}>{icon}</span>
 				{title}
 			</div>
 			{items.length === 0 ? (
-				<div className="text-[0.65rem] text-(--color-text-tertiary) py-2">
+				<div className="text-[0.65rem] text-text-tertiary py-2">
 					No files yet
 				</div>
 			) : (
@@ -591,12 +591,12 @@ const SourceList = ({
 						<div key={item.id}>
 							<div className="flex items-center justify-between gap-2 text-[0.66rem] mb-1">
 								<span
-									className="truncate text-(--color-text-secondary)"
+									className="truncate text-text-secondary"
 									title={item.name}
 								>
 									{item.name}
 								</span>
-								<span className="font-bold text-(--color-text) tabular-nums">
+								<span className="font-bold text-text tabular-nums">
 									{item.count}
 								</span>
 							</div>
@@ -608,7 +608,7 @@ const SourceList = ({
 						</div>
 					))}
 					{items.length > 5 && (
-						<div className="text-[0.6rem] text-(--color-text-tertiary)">
+						<div className="text-[0.6rem] text-text-tertiary">
 							+{items.length - 5} more
 						</div>
 					)}
@@ -631,7 +631,7 @@ const HighlightCard = ({
 	sub: string;
 	color: string;
 }) => (
-	<div className="rounded-lg border border-(--color-border) bg-(--color-surface-hover)/40 p-2.5 flex items-start gap-2 min-w-0">
+	<div className="rounded-lg border border-border bg-surface-hover/40 p-2.5 flex items-start gap-2 min-w-0">
 		<span
 			className="w-7 h-7 rounded-md flex items-center justify-center shrink-0"
 			style={{ background: `${color}18`, color }}
@@ -639,13 +639,13 @@ const HighlightCard = ({
 			{icon}
 		</span>
 		<div className="min-w-0">
-			<div className="text-[0.58rem] uppercase tracking-wider font-semibold text-(--color-text-tertiary)">
+			<div className="text-[0.58rem] uppercase tracking-wider font-semibold text-text-tertiary">
 				{label}
 			</div>
-			<div className="text-[0.72rem] font-bold text-(--color-text) truncate">
+			<div className="text-[0.72rem] font-bold text-text truncate">
 				{value}
 			</div>
-			<div className="text-[0.6rem] text-(--color-text-tertiary) truncate">
+			<div className="text-[0.6rem] text-text-tertiary truncate">
 				{sub}
 			</div>
 		</div>
@@ -841,10 +841,10 @@ const ConversionsOverview = () => {
 	if (isLoading && !data) {
 		return (
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-				<div className="card p-10 flex flex-col items-center gap-3 text-(--color-text-tertiary)">
+				<div className="card p-10 flex flex-col items-center gap-3 text-text-tertiary">
 					<Loader2
 						size={26}
-						className="animate-spin text-(--color-primary)"
+						className="animate-spin text-primary"
 					/>
 					<span className="text-sm">Loading conversion overview...</span>
 				</div>
@@ -856,11 +856,11 @@ const ConversionsOverview = () => {
 		return (
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
 				<div className="card p-8 flex flex-col items-center gap-3 text-center">
-					<XCircle size={28} className="text-(--color-danger)" />
-					<p className="m-0 text-sm font-semibold text-(--color-text)">
+					<XCircle size={28} className="text-danger" />
+					<p className="m-0 text-sm font-semibold text-text">
 						Couldn't load the conversion overview
 					</p>
-					<p className="m-0 text-xs text-(--color-text-tertiary)">
+					<p className="m-0 text-xs text-text-tertiary">
 						Please try again in a moment.
 					</p>
 					<button
@@ -1260,12 +1260,12 @@ const ConversionsOverview = () => {
 			key={key}
 			className={`${
 				align === "left" ? "text-left" : "text-right"
-			} py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-(--color-text-tertiary) whitespace-nowrap`}
+			} py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-text-tertiary whitespace-nowrap`}
 		>
 			<button
 				type="button"
 				onClick={() => toggleSort(key)}
-				className={`inline-flex items-center gap-1 border-none bg-transparent cursor-pointer text-[0.6rem] uppercase tracking-wider font-semibold text-(--color-text-tertiary) hover:text-(--color-text-secondary) ${
+				className={`inline-flex items-center gap-1 border-none bg-transparent cursor-pointer text-[0.6rem] uppercase tracking-wider font-semibold text-text-tertiary hover:text-text-secondary) ${
 					align === "right" ? "justify-end w-full" : ""
 				}`}
 				title={`Sort by ${label}`}
@@ -1290,17 +1290,17 @@ const ConversionsOverview = () => {
 			<div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4">
 				<div>
 					<div className="flex flex-wrap items-center gap-2">
-						<h1 className="text-xl sm:text-2xl font-bold tracking-tight text-(--color-text) m-0">
+						<h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text m-0">
 							Conversion Overview
 						</h1>
-						<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-(--color-primary-light) text-(--color-primary)">
+						<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-primary-light text-primary">
 							{viewLabel}
 						</span>
-						<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-(--color-surface-hover) text-(--color-text-secondary)">
+						<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary">
 							{periodLabel}
 						</span>
 					</div>
-					<p className="text-sm text-(--color-text-secondary) mt-0.5 m-0">
+					<p className="text-sm text-text-secondary mt-0.5 m-0">
 						Month-scoped conversion performance, team output and
 						lead-source reporting.
 					</p>
@@ -1332,7 +1332,7 @@ const ConversionsOverview = () => {
 			{/* ── Filters ── */}
 			<div className="card p-3 sm:p-4 mb-4 flex flex-col xl:flex-row xl:items-end gap-3">
 				<div>
-					<label className="block text-[0.62rem] sm:text-[0.68rem] uppercase tracking-wider font-semibold text-(--color-text-tertiary) mb-1">
+					<label className="block text-[0.62rem] sm:text-[0.68rem] uppercase tracking-wider font-semibold text-text-tertiary mb-1">
 						Month
 					</label>
 					<div className="flex items-center gap-1.5">
@@ -1374,7 +1374,7 @@ const ConversionsOverview = () => {
 
 				{canSelectUser ? (
 					<div className="min-w-0 sm:min-w-55">
-						<label className="block text-[0.62rem] sm:text-[0.68rem] uppercase tracking-wider font-semibold text-(--color-text-tertiary) mb-1">
+						<label className="block text-[0.62rem] sm:text-[0.68rem] uppercase tracking-wider font-semibold text-text-tertiary mb-1">
 							Team member
 						</label>
 						<select
@@ -1396,25 +1396,25 @@ const ConversionsOverview = () => {
 					</div>
 				) : (
 					<div className="min-w-0">
-						<label className="block text-[0.62rem] sm:text-[0.68rem] uppercase tracking-wider font-semibold text-(--color-text-tertiary) mb-1">
+						<label className="block text-[0.62rem] sm:text-[0.68rem] uppercase tracking-wider font-semibold text-text-tertiary mb-1">
 							Report
 						</label>
-						<div className="text-xs sm:text-sm font-semibold text-(--color-text) py-1.5">
+						<div className="text-xs sm:text-sm font-semibold text-text py-1.5">
 							My activity — {currentUser?.name}
 						</div>
 					</div>
 				)}
 
-				<div className="xl:ml-auto flex flex-wrap items-center gap-2 text-[0.65rem] sm:text-xs text-(--color-text-tertiary)">
-					<span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-(--color-surface-hover)">
+				<div className="xl:ml-auto flex flex-wrap items-center gap-2 text-[0.65rem] sm:text-xs text-text-tertiary)">
+					<span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-surface-hover)">
 						<Clock size={12} />
 						Showing{" "}
-						<strong className="text-(--color-text-secondary) font-semibold">
+						<strong className="text-text-secondary font-semibold">
 							{scopeName}
 						</strong>
 						· {monthLabel(month)}
 					</span>
-					<span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-(--color-surface-hover)">
+					<span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-surface-hover)">
 						<Info size={12} />
 						Live CRM data
 					</span>
@@ -1493,8 +1493,8 @@ const ConversionsOverview = () => {
 				/>
 			</div>
 
-			<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6rem] sm:text-[0.66rem] text-(--color-text-tertiary) mb-4">
-				<span className="font-bold uppercase tracking-wider text-(--color-text-secondary)">
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6rem] sm:text-[0.66rem] text-text-tertiary mb-4">
+				<span className="font-bold uppercase tracking-wider text-text-secondary">
 					All-time context
 				</span>
 				<span>{allTime.leads} leads</span>
@@ -1513,19 +1513,19 @@ const ConversionsOverview = () => {
 				<div className="card lg:col-span-2 p-4 sm:p-5">
 					<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
 						<div>
-							<h2 className="text-sm sm:text-base font-bold text-(--color-text) m-0 flex items-center gap-2">
+							<h2 className="text-sm sm:text-base font-bold text-text m-0 flex items-center gap-2">
 								<Activity
 									size={16}
-									className="text-(--color-primary)"
+									className="text-primary"
 								/>
 								Daily output
 							</h2>
-							<p className="text-[0.7rem] sm:text-xs text-(--color-text-tertiary) m-0 mt-0.5">
+							<p className="text-[0.7rem] sm:text-xs text-text-tertiary m-0 mt-0.5">
 								Calls, files opened and sanctions across{" "}
 								{monthLabel(month)}
 							</p>
 						</div>
-						<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-(--color-surface-hover) text-(--color-text-secondary) self-start">
+						<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary self-start">
 							{activityMixTotal} logged actions
 						</span>
 					</div>
@@ -1618,12 +1618,12 @@ const ConversionsOverview = () => {
 						<div className="h-60 flex flex-col items-center justify-center gap-1.5 text-center">
 							<Activity
 								size={28}
-								className="text-(--color-text-tertiary)"
+								className="text-text-tertiary"
 							/>
-							<p className="m-0 text-sm font-semibold text-(--color-text-secondary)">
+							<p className="m-0 text-sm font-semibold text-text-secondary">
 								No activity logged yet
 							</p>
-							<p className="m-0 text-xs text-(--color-text-tertiary)">
+							<p className="m-0 text-xs text-text-tertiary">
 								Calls, files and sanctions will appear here as
 								the team works the selected month.
 							</p>
@@ -1631,16 +1631,16 @@ const ConversionsOverview = () => {
 					)}
 
 					{activityMixTotal > 0 && (
-						<div className="border-t border-(--color-border) pt-3 mt-3">
+						<div className="border-t border-border pt-3 mt-3">
 							<div className="flex items-center justify-between gap-2 mb-1.5">
-								<span className="text-[0.62rem] uppercase tracking-wider font-semibold text-(--color-text-tertiary)">
+								<span className="text-[0.62rem] uppercase tracking-wider font-semibold text-text-tertiary">
 									Activity mix
 								</span>
-								<span className="text-[0.62rem] text-(--color-text-tertiary)">
+								<span className="text-[0.62rem] text-text-tertiary">
 									{activityMixTotal} actions
 								</span>
 							</div>
-							<div className="flex h-2 rounded-full overflow-hidden bg-(--color-surface-hover)">
+							<div className="flex h-2 rounded-full overflow-hidden bg-surface-hover">
 								{activityMix.map((item) => (
 									<div
 										key={item.key}
@@ -1658,7 +1658,7 @@ const ConversionsOverview = () => {
 								{activityMix.map((item) => (
 									<span
 										key={item.key}
-										className="inline-flex items-center gap-1 text-[0.6rem] text-(--color-text-tertiary)"
+										className="inline-flex items-center gap-1 text-[0.6rem] text-text-tertiary"
 									>
 										<span
 											className="w-1.5 h-1.5 rounded-full"
@@ -1669,7 +1669,7 @@ const ConversionsOverview = () => {
 											}}
 										/>
 										{item.label}{" "}
-										<strong className="text-(--color-text-secondary)">
+										<strong className="text-text-secondary">
 											{item.value}
 										</strong>
 									</span>
@@ -1681,14 +1681,14 @@ const ConversionsOverview = () => {
 
 				<div className="card p-4 sm:p-5">
 					<div className="mb-4">
-						<h2 className="text-sm sm:text-base font-bold text-(--color-text) m-0 flex items-center gap-2">
+						<h2 className="text-sm sm:text-base font-bold text-text m-0 flex items-center gap-2">
 							<Target
 								size={16}
-								className="text-(--color-primary)"
+								className="text-primary"
 							/>
 							Conversion funnel
 						</h2>
-						<p className="text-[0.7rem] sm:text-xs text-(--color-text-tertiary) m-0 mt-0.5">
+						<p className="text-[0.7rem] sm:text-xs text-text-tertiary m-0 mt-0.5">
 							How worked leads move into files and sanctions
 						</p>
 					</div>
@@ -1720,7 +1720,7 @@ const ConversionsOverview = () => {
 						/>
 					</div>
 
-					<div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-(--color-border)">
+					<div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-border">
 						{[
 							{
 								label: "In process",
@@ -1739,7 +1739,7 @@ const ConversionsOverview = () => {
 							},
 						].map((item) => (
 							<div key={item.label} className="min-w-0">
-								<div className="text-[0.58rem] uppercase tracking-wider font-semibold text-(--color-text-tertiary) truncate">
+								<div className="text-[0.58rem] uppercase tracking-wider font-semibold text-text-tertiary truncate">
 									{item.label}
 								</div>
 								<div
@@ -1751,10 +1751,10 @@ const ConversionsOverview = () => {
 							</div>
 						))}
 					</div>
-					<p className="text-[0.6rem] text-(--color-text-tertiary) m-0 mt-2 leading-snug">
+					<p className="text-[0.6rem] text-text-tertiary m-0 mt-2 leading-snug">
 						Files opened this month, by current status. Cohort win
 						rate:{" "}
-						<strong className="text-(--color-text-secondary)">
+						<strong className="text-text-secondary">
 							{funnel.cohortWinRate}%
 						</strong>
 						.
@@ -1825,27 +1825,27 @@ const ConversionsOverview = () => {
 					</div>
 
 					<div className="card mb-5 overflow-hidden">
-						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 border-b border-(--color-border)">
+						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 border-b border-border">
 							<div>
-								<h2 className="text-sm sm:text-base font-bold text-(--color-text) m-0">
+								<h2 className="text-sm sm:text-base font-bold text-text m-0">
 									Team performance
 								</h2>
-								<p className="text-[0.7rem] sm:text-xs text-(--color-text-tertiary) m-0 mt-0.5">
+								<p className="text-[0.7rem] sm:text-xs text-text-tertiary m-0 mt-0.5">
 									{monthLabel(month)} · click a member to open
 									their report. Columns are sortable.
 								</p>
 							</div>
-							<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-(--color-surface-hover) text-(--color-text-secondary) self-start">
+							<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary self-start">
 								{visibleTeam.length} of {team.length} member
 								{team.length === 1 ? "" : "s"}
 							</span>
 						</div>
 
-						<div className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 border-b border-(--color-border)">
+						<div className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 border-b border-border">
 							<div className="relative flex-1 min-w-0">
 								<Search
 									size={13}
-									className="absolute left-2.5 top-1/2 -translate-y-1/2 text-(--color-text-tertiary)"
+									className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-tertiary"
 								/>
 								<input
 									value={teamSearch}
@@ -1881,22 +1881,22 @@ const ConversionsOverview = () => {
 								{isFetching && (
 									<Loader2
 										size={14}
-										className="animate-spin text-(--color-primary)"
+										className="animate-spin text-primary"
 									/>
 								)}
 							</div>
 						</div>
 
 						{visibleTeam.length === 0 ? (
-							<div className="p-8 text-center text-xs sm:text-sm text-(--color-text-tertiary)">
+							<div className="p-8 text-center text-xs sm:text-sm text-text-tertiary">
 								No team members match the current filters.
 							</div>
 						) : (
 							<div className="overflow-x-auto">
-								<table className="w-full min-w-[1120px] text-xs border-collapse">
+								<table className="w-full min-w-280 text-xs border-collapse">
 									<thead>
-										<tr className="border-b border-(--color-border) bg-(--color-surface-hover)">
-											<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-(--color-text-tertiary)">
+										<tr className="border-b border-border bg-surface-hover">
+											<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-text-tertiary">
 												#
 											</th>
 											{sortHeader("name", "Member", "left")}
@@ -1918,7 +1918,7 @@ const ConversionsOverview = () => {
 											)}
 											{sortHeader("lost", "Lost")}
 											{sortHeader("winRate", "Win %")}
-											<th className="text-right py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-(--color-text-tertiary) whitespace-nowrap">
+											<th className="text-right py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-text-tertiary whitespace-nowrap">
 												Last active
 											</th>
 										</tr>
@@ -1942,10 +1942,10 @@ const ConversionsOverview = () => {
 															member.userId,
 														)
 													}
-													className={`border-b border-(--color-border) cursor-pointer transition-colors ${
+													className={`border-b border-border cursor-pointer transition-colors ${
 														active
-															? "bg-(--color-primary-light)"
-															: "hover:bg-(--color-surface-hover)"
+															? "bg-primary-light"
+															: "hover:bg-surface-hover"
 													}`}
 													title="Open this member's report"
 												>
@@ -1953,8 +1953,8 @@ const ConversionsOverview = () => {
 														<span
 															className={`inline-flex items-center justify-center w-5 h-5 rounded-md text-[0.6rem] font-bold ${
 																rank <= 3
-																	? "bg-(--color-primary-light) text-(--color-primary)"
-																	: "text-(--color-text-tertiary)"
+																	? "bg-primary-light text-primary"
+																	: "text-text-tertiary"
 															}`}
 														>
 															{rank}
@@ -1974,12 +1974,12 @@ const ConversionsOverview = () => {
 																size={26}
 															/>
 															<div className="min-w-0">
-																<div className="font-semibold text-(--color-text) truncate max-w-[13rem]">
+																<div className="font-semibold text-text truncate max-w-52">
 																	{member.user
 																		?.name ||
 																		"Unknown"}
 																</div>
-																<div className="text-[0.6rem] text-(--color-text-tertiary) capitalize truncate">
+																<div className="text-[0.6rem] text-text-tertiary capitalize truncate">
 																	{member.user
 																		?.role ||
 																		"member"}{" "}
@@ -1996,38 +1996,38 @@ const ConversionsOverview = () => {
 															</div>
 														</div>
 													</td>
-													<td className="text-right px-3 tabular-nums text-(--color-text-secondary)">
+													<td className="text-right px-3 tabular-nums text-text-secondary">
 														{member.leadsTouched}
 													</td>
-													<td className="text-right px-3 tabular-nums text-(--color-text-secondary)">
+													<td className="text-right px-3 tabular-nums text-text-secondary">
 														{member.calls}
 													</td>
-													<td className="text-right px-3 tabular-nums text-(--color-text-secondary)">
+													<td className="text-right px-3 tabular-nums text-text-secondary">
 														{member.followUps}
 													</td>
-													<td className="text-right px-3 tabular-nums text-(--color-text-secondary)">
+													<td className="text-right px-3 tabular-nums text-text-secondary">
 														{member.meetings}
 													</td>
-													<td className="text-right px-3 tabular-nums text-(--color-text-secondary)">
+													<td className="text-right px-3 tabular-nums text-text-secondary">
 														{member.notes}
 													</td>
 													<td className="text-right px-3 tabular-nums">
-														<div className="font-semibold text-(--color-text-secondary)">
+														<div className="font-semibold text-text-secondary">
 															{member.filesCreated}
 														</div>
-														<div className="text-[0.56rem] text-(--color-text-tertiary)">
+														<div className="text-[0.56rem] text-text-tertiary">
 															{member.filesOpen} open
 														</div>
 													</td>
-													<td className="text-right px-3 tabular-nums font-semibold text-(--color-success)">
+													<td className="text-right px-3 tabular-nums font-semibold text-success">
 														{member.sanctioned}
 													</td>
-													<td className="text-right px-3 tabular-nums font-semibold text-(--color-danger)">
+													<td className="text-right px-3 tabular-nums font-semibold text-danger">
 														{member.lost}
 													</td>
 													<td className="text-right px-3 tabular-nums font-semibold">
 														{decided === 0 ? (
-															<span className="text-(--color-text-tertiary)">
+															<span className="text-text-tertiary">
 																—
 															</span>
 														) : (
@@ -2044,7 +2044,7 @@ const ConversionsOverview = () => {
 															</span>
 														)}
 													</td>
-													<td className="text-right px-3 text-[0.62rem] text-(--color-text-tertiary) whitespace-nowrap">
+													<td className="text-right px-3 text-[0.62rem] text-text-tertiary whitespace-nowrap">
 														{fmtLastActive(
 															member.lastActiveAt,
 														)}
@@ -2054,38 +2054,38 @@ const ConversionsOverview = () => {
 										})}
 									</tbody>
 									<tfoot>
-										<tr className="bg-(--color-surface-hover)">
+										<tr className="bg-surface-hover">
 											<td
 												colSpan={2}
-												className="py-2.5 px-3 font-bold text-(--color-text)"
+												className="py-2.5 px-3 font-bold text-text"
 											>
 												Visible total
 											</td>
 											<td
-												className="text-right px-3 py-2.5 tabular-nums font-semibold text-(--color-text)"
+												className="text-right px-3 py-2.5 tabular-nums font-semibold text-text"
 												title="Sum of member lead touches. A lead worked by more than one member is counted for each member."
 											>
 												{teamTotals.leadsTouched}
 											</td>
-											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-(--color-text)">
+											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-text">
 												{teamTotals.calls}
 											</td>
-											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-(--color-text)">
+											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-text">
 												{teamTotals.followUps}
 											</td>
-											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-(--color-text)">
+											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-text">
 												{teamTotals.meetings}
 											</td>
-											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-(--color-text)">
+											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-text">
 												{teamTotals.notes}
 											</td>
-											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-(--color-text)">
+											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-text">
 												{teamTotals.filesCreated}
 											</td>
-											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-(--color-success)">
+											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-success">
 												{teamTotals.sanctioned}
 											</td>
-											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-(--color-danger)">
+											<td className="text-right px-3 py-2.5 tabular-nums font-semibold text-danger">
 												{teamTotals.lost}
 											</td>
 											<td className="text-right px-3 py-2.5 tabular-nums font-semibold">
@@ -2111,25 +2111,25 @@ const ConversionsOverview = () => {
 				<div className="card lg:col-span-2 p-4 sm:p-5">
 					<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
 						<div>
-							<h2 className="text-sm sm:text-base font-bold text-(--color-text) m-0 flex items-center gap-2">
+							<h2 className="text-sm sm:text-base font-bold text-text m-0 flex items-center gap-2">
 								<Target
 									size={16}
-									className="text-(--color-primary)"
+									className="text-primary"
 								/>
 								Where conversions come from
 							</h2>
-							<p className="text-[0.7rem] sm:text-xs text-(--color-text-tertiary) m-0 mt-0.5">
+							<p className="text-[0.7rem] sm:text-xs text-text-tertiary m-0 mt-0.5">
 								Files opened in {monthLabel(month)} by database,
 								channel partner and lead source
 							</p>
 						</div>
-						<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-(--color-surface-hover) text-(--color-text-secondary) self-start">
+						<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary self-start">
 							{funnel.filesCreated} file
 							{funnel.filesCreated === 1 ? "" : "s"}
 						</span>
 					</div>
 					{funnel.filesCreated === 0 ? (
-						<div className="py-8 text-center text-xs text-(--color-text-tertiary)">
+						<div className="py-8 text-center text-xs text-text-tertiary">
 							No files opened in this month for {scopeName}. Source
 							breakdown will appear once files are created.
 						</div>
@@ -2160,23 +2160,23 @@ const ConversionsOverview = () => {
 				<div className="card p-4 sm:p-5">
 					<div className="flex items-start justify-between gap-2 mb-3">
 						<div>
-							<h2 className="text-sm sm:text-base font-bold text-(--color-text) m-0 flex items-center gap-2">
+							<h2 className="text-sm sm:text-base font-bold text-text m-0 flex items-center gap-2">
 								<Users
 									size={16}
-									className="text-(--color-primary)"
+									className="text-primary"
 								/>
 								Lead pipeline
 							</h2>
-							<p className="text-[0.7rem] sm:text-xs text-(--color-text-tertiary) m-0 mt-0.5">
+							<p className="text-[0.7rem] sm:text-xs text-text-tertiary m-0 mt-0.5">
 								Current status of leads worked this month
 							</p>
 						</div>
-						<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-(--color-surface-hover) text-(--color-text-secondary)">
+						<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary">
 							{statusTotal} leads
 						</span>
 					</div>
 					{statusItems.length === 0 ? (
-						<div className="py-8 text-center text-xs text-(--color-text-tertiary)">
+						<div className="py-8 text-center text-xs text-text-tertiary">
 							No worked leads to show for this month.
 						</div>
 					) : (
@@ -2190,9 +2190,9 @@ const ConversionsOverview = () => {
 										>
 											{item.meta.label}
 										</span>
-										<span className="text-(--color-text-secondary) tabular-nums font-semibold">
+										<span className="text-text-secondary tabular-nums font-semibold">
 											{item.count}
-											<span className="text-(--color-text-tertiary) font-normal">
+											<span className="text-text-tertiary font-normal">
 												{" "}
 												·{" "}
 												{safePct(
@@ -2217,27 +2217,27 @@ const ConversionsOverview = () => {
 
 			{/* ── Leads processed ── */}
 			<div className="card mb-5 overflow-hidden">
-				<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 border-b border-(--color-border)">
+				<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 border-b border-border">
 					<div>
-						<h2 className="text-sm sm:text-base font-bold text-(--color-text) m-0">
+						<h2 className="text-sm sm:text-base font-bold text-text m-0">
 							Leads processed
 						</h2>
-						<p className="text-[0.7rem] sm:text-xs text-(--color-text-tertiary) m-0 mt-0.5">
+						<p className="text-[0.7rem] sm:text-xs text-text-tertiary m-0 mt-0.5">
 							Latest activity by {scopeName.toLowerCase()} in{" "}
 							{monthLabel(month)} · search and filter the latest{" "}
 							{processedEntries.length} worked leads
 						</p>
 					</div>
-					<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-(--color-surface-hover) text-(--color-text-secondary) self-start">
+					<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary self-start">
 						{processedFiltered.length} of {data.processedTotal || processedEntries.length} lead
 						{(data.processedTotal || processedEntries.length) === 1 ? "" : "s"}
 					</span>
 				</div>
-				<div className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 border-b border-(--color-border)">
+				<div className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 border-b border-border">
 					<div className="relative flex-1 min-w-0">
 						<Search
 							size={13}
-							className="absolute left-2.5 top-1/2 -translate-y-1/2 text-(--color-text-tertiary)"
+							className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-tertiary"
 						/>
 						<input
 							value={processedSearch}
@@ -2265,38 +2265,38 @@ const ConversionsOverview = () => {
 					</select>
 				</div>
 				{processedFiltered.length === 0 ? (
-					<div className="p-8 text-center text-xs sm:text-sm text-(--color-text-tertiary)">
+					<div className="p-8 text-center text-xs sm:text-sm text-text-tertiary">
 						{processedEntries.length === 0
 							? `No lead activity in ${monthLabel(month)} for ${scopeName}.`
 							: "No worked leads match the current search or filter."}
 					</div>
 				) : (
 					<div className="overflow-x-auto">
-						<table className="w-full min-w-[980px] text-xs border-collapse">
+						<table className="w-full min-w-245 text-xs border-collapse">
 							<thead>
-								<tr className="border-b border-(--color-border)">
-									<th className="text-left py-2.5 px-4 font-semibold text-[0.6rem] uppercase tracking-wider text-(--color-text-tertiary)">
+								<tr className="border-b border-border">
+									<th className="text-left py-2.5 px-4 font-semibold text-[0.6rem] uppercase tracking-wider text-text-tertiary">
 										Lead
 									</th>
-									<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-(--color-text-tertiary)">
+									<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-text-tertiary">
 										Product
 									</th>
-									<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-(--color-text-tertiary)">
+									<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-text-tertiary">
 										Lead status
 									</th>
-									<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-(--color-text-tertiary)">
+									<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-text-tertiary">
 										File
 									</th>
-									<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-(--color-text-tertiary)">
+									<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-text-tertiary">
 										Processed by
 									</th>
-									<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-(--color-text-tertiary)">
+									<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-text-tertiary">
 										Last action
 									</th>
-									<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-(--color-text-tertiary)">
+									<th className="text-left py-2.5 px-3 font-semibold text-[0.6rem] uppercase tracking-wider text-text-tertiary">
 										When
 									</th>
-									<th className="text-right py-2.5 px-4 font-semibold text-[0.6rem] uppercase tracking-wider text-(--color-text-tertiary)">
+									<th className="text-right py-2.5 px-4 font-semibold text-[0.6rem] uppercase tracking-wider text-text-tertiary">
 										File
 									</th>
 								</tr>
@@ -2312,17 +2312,17 @@ const ConversionsOverview = () => {
 									return (
 										<tr
 											key={lead.leadId}
-											className="border-b border-(--color-border) hover:bg-(--color-surface-hover)"
+											className="border-b border-border hover:bg-surface-hover"
 										>
 											<td className="py-2.5 px-4">
-												<div className="font-semibold text-(--color-text) truncate max-w-55">
+												<div className="font-semibold text-text truncate max-w-55">
 													{lead.name}
 												</div>
-												<div className="text-[0.62rem] text-(--color-text-tertiary) truncate max-w-55">
+												<div className="text-[0.62rem] text-text-tertiary truncate max-w-55">
 													{lead.company || lead.phone || "—"}
 												</div>
 											</td>
-											<td className="px-3 text-(--color-text-secondary) truncate max-w-40">
+											<td className="px-3 text-text-secondary truncate max-w-40">
 												{lead.product || "—"}
 											</td>
 											<td className="px-3">
@@ -2352,7 +2352,7 @@ const ConversionsOverview = () => {
 														{fileStatus.label}
 													</span>
 												) : (
-													<span className="text-[0.62rem] text-(--color-text-tertiary)">
+													<span className="text-[0.62rem] text-text-tertiary">
 														No file
 													</span>
 												)}
@@ -2364,18 +2364,18 @@ const ConversionsOverview = () => {
 														src={lead.user?.avatar}
 														size={22}
 													/>
-													<span className="truncate max-w-35 text-(--color-text-secondary)">
+													<span className="truncate max-w-35 text-text-secondary">
 														{lead.user?.name || "—"}
 													</span>
 												</div>
 											</td>
 											<td
-												className="px-3 text-(--color-text-secondary) truncate max-w-50"
+												className="px-3 text-text-secondary truncate max-w-50"
 												title={lead.action}
 											>
 												{lead.action}
 											</td>
-											<td className="px-3 text-(--color-text-tertiary) whitespace-nowrap">
+											<td className="px-3 text-text-tertiary whitespace-nowrap">
 												{fmtShortDate(lead.at)}
 											</td>
 											<td className="px-4 text-right">
@@ -2423,17 +2423,17 @@ const ConversionsOverview = () => {
 
 			{/* ── Activity history ── */}
 			<div className="card overflow-hidden">
-				<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 border-b border-(--color-border)">
+				<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 border-b border-border">
 					<div>
-						<h2 className="text-sm sm:text-base font-bold text-(--color-text) m-0">
+						<h2 className="text-sm sm:text-base font-bold text-text m-0">
 							Activity history
 						</h2>
-						<p className="text-[0.7rem] sm:text-xs text-(--color-text-tertiary) m-0 mt-0.5">
+						<p className="text-[0.7rem] sm:text-xs text-text-tertiary m-0 mt-0.5">
 							Every logged action for {scopeName.toLowerCase()} in{" "}
 							{monthLabel(month)}
 						</p>
 					</div>
-					<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-(--color-surface-hover) text-(--color-text-secondary) self-start">
+					<span className="text-[0.62rem] font-semibold px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary self-start">
 						{data.history.length} of {data.historyTotal} entries
 					</span>
 				</div>
@@ -2449,8 +2449,8 @@ const ConversionsOverview = () => {
 							}}
 							className={`px-2.5 py-1 rounded-md text-[0.62rem] sm:text-[0.68rem] font-semibold border cursor-pointer transition-colors ${
 								historyFilter === filter.key
-									? "bg-(--color-primary) text-white border-(--color-primary)"
-									: "bg-(--color-surface) text-(--color-text-tertiary) border-(--color-border) hover:text-(--color-text-secondary)"
+									? "bg-primary text-white border-primary"
+									: "bg-surface text-text-tertiary border-border hover:text-text-secondary"
 							}`}
 						>
 							{filter.label}
@@ -2459,7 +2459,7 @@ const ConversionsOverview = () => {
 					<div className="relative ml-auto w-full sm:w-64">
 						<Search
 							size={13}
-							className="absolute left-2.5 top-1/2 -translate-y-1/2 text-(--color-text-tertiary)"
+							className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-tertiary"
 						/>
 						<input
 							value={historySearch}
@@ -2472,7 +2472,7 @@ const ConversionsOverview = () => {
 
 				<div className="p-2 sm:p-3">
 					{filteredHistory.length === 0 ? (
-						<div className="p-8 text-center text-xs sm:text-sm text-(--color-text-tertiary)">
+						<div className="p-8 text-center text-xs sm:text-sm text-text-tertiary">
 							No{" "}
 							{historyFilter === "all"
 								? ""
@@ -2486,7 +2486,7 @@ const ConversionsOverview = () => {
 						<div className="flex flex-col">
 							{historyGroups.map((group) => (
 								<div key={group.key}>
-									<div className="px-2 pt-2 pb-1 text-[0.58rem] font-bold uppercase tracking-wider text-(--color-text-tertiary) bg-(--color-surface)">
+									<div className="px-2 pt-2 pb-1 text-[0.58rem] font-bold uppercase tracking-wider text-text-tertiary bg-surface">
 										{group.label}
 									</div>
 									{group.entries.map((entry) => {
@@ -2506,7 +2506,7 @@ const ConversionsOverview = () => {
 								return (
 									<div
 										key={entry._id}
-										className="flex items-start gap-2.5 px-2 py-2.5 border-b border-(--color-border) last:border-b-0 hover:bg-(--color-surface-hover) rounded-md"
+										className="flex items-start gap-2.5 px-2 py-2.5 border-b border-border last:border-b-0 hover:bg-surface-hover rounded-md"
 									>
 										<Avatar
 											name={entry.user?.name}
@@ -2516,7 +2516,7 @@ const ConversionsOverview = () => {
 										<div className="min-w-0 flex-1">
 											<div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
 												<span
-													className="text-[0.72rem] sm:text-xs font-semibold text-(--color-text)"
+													className="text-[0.72rem] sm:text-xs font-semibold text-text"
 													title={entry.action}
 												>
 													{entry.action}
@@ -2524,7 +2524,7 @@ const ConversionsOverview = () => {
 												{(entry.leadName ||
 													entry.company) && (
 													<span
-														className="text-[0.62rem] sm:text-[0.68rem] px-1.5 py-0.5 rounded bg-(--color-surface-hover) text-(--color-text-secondary) truncate max-w-55"
+														className="text-[0.62rem] sm:text-[0.68rem] px-1.5 py-0.5 rounded bg-surface-hover text-text-secondary truncate max-w-55"
 														style={{
 															borderLeft: `2px solid ${accent}`,
 														}}
@@ -2536,7 +2536,7 @@ const ConversionsOverview = () => {
 													</span>
 												)}
 											</div>
-											<div className="flex flex-wrap items-center gap-x-2 text-[0.6rem] sm:text-[0.66rem] text-(--color-text-tertiary) mt-0.5">
+											<div className="flex flex-wrap items-center gap-x-2 text-[0.6rem] sm:text-[0.66rem] text-text-tertiary mt-0.5">
 												<span className="font-medium">
 													{entry.user?.name ||
 														"Unknown user"}
@@ -2555,7 +2555,7 @@ const ConversionsOverview = () => {
 														`/crm/files?leadId=${entry.leadId}`,
 													)
 												}
-												className="shrink-0 bg-(--color-primary-light) border-none cursor-pointer text-(--color-primary) w-7 h-7 rounded-md flex items-center justify-center hover:opacity-80"
+												className="shrink-0 bg-primary-light border-none cursor-pointer text-primary w-7 h-7 rounded-md flex items-center justify-center hover:opacity-80"
 												title="Open file"
 											>
 												<ArrowUpRight size={13} />
@@ -2571,7 +2571,7 @@ const ConversionsOverview = () => {
 				</div>
 
 				{data.history.length < data.historyTotal && (
-					<div className="p-3 border-t border-(--color-border) flex justify-center">
+					<div className="p-3 border-t border-border flex justify-center">
 						<button
 							className="btn btn-secondary btn-sm"
 							onClick={() =>

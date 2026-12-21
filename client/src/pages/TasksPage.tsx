@@ -2681,7 +2681,7 @@ const TasksPage: React.FC = () => {
 																width: "100%",
 																minWidth: 0,
 															}}
-															className="text-(--color-text-secondary)"
+															className="text-text-secondary"
 															onClick={(e) => {
 																e.stopPropagation();
 																openDetailModal(
@@ -3475,7 +3475,7 @@ const TasksPage: React.FC = () => {
 										</button>
 									)}
 								<button
-									className={`bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) ${detailEditing ? "w-10 h-10" : "w-8 h-8"} `}
+									className={`bg-surface-hover border-none cursor-pointer text-text-tertiary ${detailEditing ? "w-10 h-10" : "w-8 h-8"} `}
 									style={{
 										background:
 											"var(--color-surface-hover)",

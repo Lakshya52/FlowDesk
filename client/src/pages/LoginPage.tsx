@@ -103,7 +103,7 @@ const LoginPage: React.FC = () => {
 
 	return (
 		<div
-			className=" relative min-h-screen flex flex-col items-center justify-between bg-(--color-bg) "
+			className=" relative min-h-screen flex flex-col items-center justify-between bg-bg "
 			style={{ padding: window.innerWidth < 768 ? 16 : 24 }}
 		>
 			<div className="flex itens-center justify-between w-full">
@@ -122,7 +122,7 @@ const LoginPage: React.FC = () => {
 							navigate("/");
 						}
 					}}
-					className="btn btn-ghost top-6 left-6 flex items-center gap-2 text-(--color-text-secondary) font-medium"
+					className="btn btn-ghost top-6 left-6 flex items-center gap-2 text-text-secondary font-medium"
 				>
 					<ArrowLeft size={18} />{" "}
 					{view === "login" ? "Back" : "Back to Login"}
@@ -150,7 +150,7 @@ const LoginPage: React.FC = () => {
 						/>
 					</div>
 					<h1 className="text-2xl font-bold ">FlowDesk - Sign In</h1>
-					<p className="text-(--color-text-secondary) text-[0.875rem] mt-1">
+					<p className="text-text-secondary text-[0.875rem] mt-1">
 						{view === "login" && "Sign in to your workspace"}
 						{view === "forgot-email" && "Reset your password"}
 						{view === "forgot-otp" && "Verify your email"}
@@ -163,7 +163,7 @@ const LoginPage: React.FC = () => {
 				<div className="card w-full" style={{ padding: 32 }}>
 					{error && (
 						<div
-							className="py-2.5 px-3.5 rounded-lg bg-(--color-danger-light) font-medium mb-5"
+							className="py-2.5 px-3.5 rounded-lg bg-danger-light font-medium mb-5"
 							style={{ fontSize: "0.8125rem" }}
 						>
 							{error}
@@ -171,7 +171,7 @@ const LoginPage: React.FC = () => {
 					)}
 					{successMsg && (
 						<div
-							className="py-2.5 px-3.5 rounded-lg bg-(--color-success-light) text-(--color-success) font-medium mb-5"
+							className="py-2.5 px-3.5 rounded-lg bg-success-light text-success font-medium mb-5"
 							style={{ fontSize: "0.8125rem" }}
 						>
 							{successMsg}
@@ -186,7 +186,7 @@ const LoginPage: React.FC = () => {
 						>
 							<div>
 								<label
-									className="block font-medium mb-1.5 text-(--color-text-secondary)"
+									className="block font-medium mb-1.5 text-text-secondary"
 									style={{ fontSize: "0.8125rem" }}
 								>
 									Email address
@@ -203,13 +203,13 @@ const LoginPage: React.FC = () => {
 							</div>
 
 							<div>
-								<div className="flex justify-between items-center mb-1.5 text-(--color-text-secondary) font-medium">
+								<div className="flex justify-between items-center mb-1.5 text-text-secondary font-medium">
 									<label style={{ fontSize: "0.8125rem" }} >
 										Password
 									</label>
 									<button
 										type="button"
-										className="text-(--color-primary) border-none bg-none cursor-pointer font-medium"
+										className="text-primary border-none bg-none cursor-pointer font-medium"
 										style={{ fontSize: "0.75rem" }}
 										onClick={() => {
 											setView("forgot-email");
@@ -234,7 +234,7 @@ const LoginPage: React.FC = () => {
 									<button
 										type="button"
 										onClick={() => setShowPw(!showPw)}
-										className="absolute right-2 top-[50%] translate-y-[-50%] bg-none border-none cursor-pointer p-1 text-(--color-text-tertiary)"
+										className="absolute right-2 top-[50%] translate-y-[-50%] bg-none border-none cursor-pointer p-1 text-text-tertiary"
 									>
 										{showPw ? (
 											<EyeOff size={16} />
@@ -263,7 +263,7 @@ const LoginPage: React.FC = () => {
 							className="flex flex-col gap-5"
 						>
 							<p
-								className="text-(--color-text-secondary) m-0"
+								className="text-text-secondary m-0"
 								style={{
 									fontSize: "0.875rem",
 									lineHeight: 1.5,
@@ -275,7 +275,7 @@ const LoginPage: React.FC = () => {
 							</p>
 							<div>
 								<label
-									className="block font-medium mb-1.5 text-(--color-text-secondary)"
+									className="block font-medium mb-1.5 text-text-secondary"
 									style={{
 										fontSize: "0.8125rem",
 									}}
@@ -312,7 +312,7 @@ const LoginPage: React.FC = () => {
 							className="flex flex-col gap-5"
 						>
 						<p
-							className="text-(--color-text-secondary) m-0"
+							className="text-text-secondary m-0"
 							style={{
 								fontSize: "0.875rem",
 								lineHeight: 1.5,
@@ -322,7 +322,7 @@ const LoginPage: React.FC = () => {
 							<strong>{email}</strong>.{" "}
 							<button
 								type="button"
-								className="text-(--color-primary) border-none bg-none cursor-pointer font-medium p-0"
+								className="text-primary border-none bg-none cursor-pointer font-medium p-0"
 								style={{ fontSize: "0.875rem" }}
 								onClick={() => {
 									setOtp("");
@@ -336,7 +336,7 @@ const LoginPage: React.FC = () => {
 						</p>
 							<div>
 								<label
-									className="block font-medium mb-1.5 text-(--color-text-secondary)"
+									className="block font-medium mb-1.5 text-text-secondary"
 									style={{
 										fontSize: "0.8125rem",
 									}}
@@ -380,14 +380,14 @@ const LoginPage: React.FC = () => {
 					{/* FORGOT PASSWORD - SUCCESS VIEW */}
 					{view === "forgot-success" && (
 						<div className="flex flex-col gap-5 items-center" >
-							<div className="text-(--color-success)">
+							<div className="text-success">
 								<CheckCircle size={48} />
 							</div>
 							<h2 className="font-medium m-0 text-2xl" >
 								Verification Successful!
 							</h2>
 							<p
-								className="text-(--color-text-secondary) text-center m-2.5"
+								className="text-text-secondary text-center m-2.5"
 								style={{ fontSize: "0.875rem" }}
 							>
 								You are safely authenticated. Would you like to
@@ -405,7 +405,7 @@ const LoginPage: React.FC = () => {
 								</button>
 								<button
 									onClick={() => setView("change-password")}
-									className="btn btn-outline w-full py-2.5 px-4 bg-transparent border border-(--color-border) text-(--color-text-primary)"
+									className="btn btn-outline w-full py-2.5 px-4 bg-transparent border border-border text-text-primary"
 									style={{ fontSize: "0.875rem" }}
 								>
 									Update Password
@@ -421,7 +421,7 @@ const LoginPage: React.FC = () => {
 							className="flex flex-col gap-5"
 						>
 							<p
-								className="text-(--color-text-secondary) m-0"
+								className="text-text-secondary m-0"
 								style={{
 									fontSize: "0.875rem",
 									lineHeight: 1.5,
@@ -431,7 +431,7 @@ const LoginPage: React.FC = () => {
 							</p>
 							<div>
 								<label
-									className="block font-medium mb-1.5 text-(--color-text-secondary)"
+									className="block font-medium mb-1.5 text-text-secondary)"
 									style={{ fontSize: "0.8125rem" }}
 								>
 									New Password
@@ -452,7 +452,7 @@ const LoginPage: React.FC = () => {
 									<button
 										type="button"
 										onClick={() => setShowPw(!showPw)}
-										className="absolute right-2 top-[50%] translate-y-[-50%] bg-none border-none cursor-pointer p-1 text-(--color-text-tertiary)"
+										className="absolute right-2 top-[50%] translate-y-[-50%] bg-none border-none cursor-pointer p-1 text-text-tertiary"
 									>
 										{showPw ? (
 											<EyeOff size={16} />
@@ -479,13 +479,13 @@ const LoginPage: React.FC = () => {
 					)}
 				</div>
 				<div
-					className="text-center mt-5 text-(--color-text-secondary)"
+					className="text-center mt-5 text-text-secondary"
 					style={{ fontSize: "0.8125rem" }}
 				>
 					New to FlowDesk?{" "}
 					<Link
 						to="/register"
-						className="text-(--color-primary) font-medium decoration-0"
+						className="text-primary font-medium decoration-0"
 					>
 						Register here
 					</Link>

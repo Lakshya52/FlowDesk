@@ -744,7 +744,7 @@ const ClientsPage: React.FC = () => {
             </div>
 
             <div
-                className="grid grid-cols-1 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)] gap-4 lg:h-[calc(100dvh-290px)] lg:min-h-[560px]"
+                className="grid grid-cols-1 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)] gap-4 lg:h-[calc(100dvh-290px)] lg:min-h-140"
                 style={isMobileViewport && !selected ? { height: "100dvh", minHeight: 420 } : undefined}
             >
                 {/* Company directory */}

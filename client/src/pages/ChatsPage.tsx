@@ -1431,10 +1431,10 @@ export default function ChatsPage() {
             ...(isMobile && !sidebarCollapsed ? { position: 'absolute' as any, inset: 0, zIndex: 20 } : {}),
           }}
         >
-          <div className="p-4 border-b border-(--color-border) flex flex-col gap-3">
+          <div className="p-4 border-b border-border flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h2
-                className="font-bold m-0 text-(--color-text) flex items-center gap-2"
+                className="font-bold m-0 text-text flex items-center gap-2"
                 style={{ fontSize: "1.25rem" }}
               >
                 <MessageSquare

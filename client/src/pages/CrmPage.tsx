@@ -131,7 +131,7 @@ const CrmPage = (): React.JSX.Element => {
   }, [viewKey]);
 
   return (
-    <div className="h-full bg-(--color-bg)">
+    <div className="h-full bg-bg">
       {/* <div className="bg-surface border-b border-border top-0 z-30 card rounded-2xl px-4 sm:px-8 lg:px-16 py-6 sm:py-10">
         <div
           className="max-w-[1400px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-8"

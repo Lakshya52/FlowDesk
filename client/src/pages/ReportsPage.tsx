@@ -163,7 +163,7 @@ const ReportsPage = (): React.JSX.Element => {
   const ActiveComponent = activeTabData?.component || EmployeeTrackingReport;
 
   return (
-    <div className="min-h-screen bg-(--color-bg) pb-20">
+    <div className="min-h-screen bg-bg pb-20">
       {/* Page Header */}
       <div className="bg-surface border-b border-border top-0 z-30 card rounded-2xl px-4 sm:px-8 lg:px-16 py-6 sm:py-10">
         <div className="max-w-350 mx-auto flex flex-col md:flex-row md:items-center justify-between gap-8">
@@ -201,15 +201,15 @@ const ReportsPage = (): React.JSX.Element => {
                   <div className="absolute right-0 mt-4 w-60 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] z-50 animate-fade-in p-2.5 backdrop-blur-xl bg-surface/95 border border-border">
                     <button
                       onClick={() => handleExport("csv")}
-                      className="w-full flex items-center justify-between px-4 py-3 text-sm font-bold text-text-secondary hover:bg-(--color-primary)/5 hover:text-primary transition-all rounded-2xl group/item"
+                      className="w-full flex items-center justify-between px-4 py-3 text-sm font-bold text-text-secondary hover:bg-primary/5 hover:text-primary transition-all rounded-2xl group/item"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-(--color-primary)/10 flex items-center justify-center text-primary group-hover/item:scale-110 transition-transform">
+                        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover/item:scale-110 transition-transform">
                           <FileText size={18} />
                         </div>
                         CSV Data
                       </div>
-                      <div className="w-1.5 h-1.5 rounded-full bg-(--color-primary)/30 group-hover/item:bg-(--color-primary) transition-colors"></div>
+                      <div className="w-1.5 h-1.5 rounded-full bg-primary/30 group-hover/item:bg-primary transition-colors"></div>
                     </button>
                     <button
                       onClick={() => handleExport("excel")}

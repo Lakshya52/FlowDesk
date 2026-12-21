@@ -227,25 +227,25 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
 
   if (loadingVisit) {
     return (
-      <div className="bg-(--color-surface) rounded-xl border border-(--color-border) p-6 max-w-lg mx-auto text-center">
-        <Loader2 size={24} className="animate-spin mx-auto mb-2 text-(--color-primary)" />
-        <p className="text-sm text-(--color-text-tertiary)">Loading visit details...</p>
+      <div className="bg-surface rounded-xl border border-border p-6 max-w-lg mx-auto text-center">
+        <Loader2 size={24} className="animate-spin mx-auto mb-2 text-primary" />
+        <p className="text-sm text-text-tertiary">Loading visit details...</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-(--color-surface) rounded-xl border border-(--color-border) p-6 max-w-lg mx-auto">
+    <div className="bg-surface rounded-xl border border-border p-6 max-w-lg mx-auto">
       {showCreateLead ? (
         <div>
-          <h2 className="text-lg font-semibold mb-4 text-(--color-text)">Create New Lead</h2>
+          <h2 className="text-lg font-semibold mb-4 text-text">Create New Lead</h2>
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">Database (optional)</label>
+              <label className="block text-xs font-medium text-text-tertiary mb-1">Database (optional)</label>
               <select
                 value={newLead.databaseId}
                 onChange={(e) => setNewLead((p) => ({ ...p, databaseId: e.target.value }))}
-                className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+                className="w-full px-3 py-2 border border-border rounded-lg text-sm"
               >
                 <option value="">Select database...</option>
                 {databases.map((c) => (
@@ -254,77 +254,77 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">Name *</label>
+              <label className="block text-xs font-medium text-text-tertiary mb-1">Name *</label>
               <input
                 type="text"
                 value={newLead.name}
                 onChange={(e) => setNewLead((p) => ({ ...p, name: e.target.value }))}
                 placeholder="Lead name"
-                className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+                className="w-full px-3 py-2 border border-border rounded-lg text-sm"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">Phone</label>
+                <label className="block text-xs font-medium text-text-tertiary mb-1">Phone</label>
                 <input
                   type="text"
                   value={newLead.phone}
                   onChange={(e) => setNewLead((p) => ({ ...p, phone: e.target.value }))}
                   placeholder="Phone number"
-                  className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-border rounded-lg text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">Company</label>
+                <label className="block text-xs font-medium text-text-tertiary mb-1">Company</label>
                 <input
                   type="text"
                   value={newLead.companyName}
                   onChange={(e) => setNewLead((p) => ({ ...p, companyName: e.target.value }))}
                   placeholder="Company name"
-                  className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-border rounded-lg text-sm"
                 />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">City</label>
+                <label className="block text-xs font-medium text-text-tertiary mb-1">City</label>
                 <input
                   type="text"
                   value={newLead.city}
                   onChange={(e) => setNewLead((p) => ({ ...p, city: e.target.value }))}
                   placeholder="City"
-                  className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-border rounded-lg text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">State</label>
+                <label className="block text-xs font-medium text-text-tertiary mb-1">State</label>
                 <input
                   type="text"
                   value={newLead.state}
                   onChange={(e) => setNewLead((p) => ({ ...p, state: e.target.value }))}
                   placeholder="State"
-                  className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-border rounded-lg text-sm"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium text-(--color-text-tertiary) mb-1">Address</label>
+              <label className="block text-xs font-medium text-text-tertiary mb-1">Address</label>
               <input
                 type="text"
                 value={newLead.addressLine}
                 onChange={(e) => setNewLead((p) => ({ ...p, addressLine: e.target.value }))}
                 placeholder="Address"
-                className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm"
+                className="w-full px-3 py-2 border border-border rounded-lg text-sm"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button onClick={() => setShowCreateLead(false)} className="px-4 py-2 text-sm text-(--color-text-secondary) border border-(--color-border) rounded-lg hover:bg-(--color-surface-hover)">
+              <button onClick={() => setShowCreateLead(false)} className="px-4 py-2 text-sm text-text-secondary border border-border rounded-lg hover:bg-surface-hover">
                 Cancel
               </button>
               <button
                 onClick={handleCreateLead}
                 disabled={creatingLead || !newLead.name.trim()}
-                className="px-4 py-2 text-sm bg-(--color-success) text-white rounded-lg hover:bg-(--color-success) disabled:opacity-50 flex items-center gap-1"
+                className="px-4 py-2 text-sm bg-success text-white rounded-lg hover:bg-success disabled:opacity-50 flex items-center gap-1"
               >
                 {creatingLead && <Loader2 size={14} className="animate-spin" />}
                 Create & Proceed
@@ -334,13 +334,13 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
         </div>
       ) : (
         <>
-          <h2 className="text-lg font-semibold mb-4 text-(--color-text)">Field Visit Check-In</h2>
+          <h2 className="text-lg font-semibold mb-4 text-text">Field Visit Check-In</h2>
 
       {step === "client" && (
         <div className="space-y-4">
           <div className="flex items-center gap-2 mb-2">
-            <User size={16} className="text-(--color-primary)" />
-            <span className="text-sm font-medium text-(--color-text-secondary)">Select Lead</span>
+            <User size={16} className="text-primary" />
+            <span className="text-sm font-medium text-text-secondary">Select Lead</span>
           </div>
 
           <input
@@ -348,7 +348,7 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
             placeholder="Search leads by name, company, phone..."
             value={leadSearch}
             onChange={(e) => setLeadSearch(e.target.value)}
-            className="w-full px-3 py-2 border border-(--color-border) rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-(--color-primary)"
+            className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
           />
 
           <div className="max-h-48 overflow-y-auto space-y-1">
@@ -361,45 +361,45 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
                 }}
                 className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
                   selectedLead?._id === c._id
-                    ? "bg-(--color-primary-light) border border-(--color-primary-light)"
-                    : "hover:bg-(--color-surface-hover) border border-transparent"
+                    ? "bg-primary-light border border-primary-light"
+                    : "hover:bg-surface-hover border border-transparent"
                 }`}
               >
-                <p className="font-medium text-(--color-text)">{c.name || c.companyName || "Unnamed"}</p>
-                <p className="text-xs text-(--color-text-tertiary)">
+                <p className="font-medium text-text">{c.name || c.companyName || "Unnamed"}</p>
+                <p className="text-xs text-text-tertiary">
                   {c.companyName && `${c.companyName}`}{c.city ? ` - ${c.city}` : ""}{c.phone ? ` | ${c.phone}` : ""}
                 </p>
               </button>
             ))}
             {filteredLeads.length === 0 && (
-              <p className="text-xs text-(--color-text-tertiary) text-center py-4">No leads found</p>
+              <p className="text-xs text-text-tertiary text-center py-4">No leads found</p>
             )}
           </div>
 
           <button
             onClick={openCreateLead}
-            className="w-full flex items-center justify-center gap-1.5 py-2 border-2 border-dashed border-(--color-border) rounded-lg text-sm text-(--color-text-tertiary) hover:text-(--color-text-secondary) hover:border-(--color-border-hover) transition-colors"
+            className="w-full flex items-center justify-center gap-1.5 py-2 border-2 border-dashed border-border rounded-lg text-sm text-text-tertiary hover:text-text-secondary hover:border-border-hover transition-colors"
           >
             <Plus size={16} /> Create Quick Lead
           </button>
 
           {selectedLead && (
-            <div className="flex items-center gap-2 p-3 bg-(--color-success-light) rounded-lg border border-(--color-success-light)">
-              <CheckCircle size={16} className="text-(--color-success)" />
-              <span className="text-sm text-(--color-success)">
+            <div className="flex items-center gap-2 p-3 bg-success-light rounded-lg border border-success-light">
+              <CheckCircle size={16} className="text-success" />
+              <span className="text-sm text-success">
                 Selected: {selectedLead.name || selectedLead.companyName}
               </span>
             </div>
           )}
 
           <div className="flex justify-between">
-            <button onClick={onCancel} className="px-4 py-2 text-sm text-(--color-text-secondary)">
+            <button onClick={onCancel} className="px-4 py-2 text-sm text-text-secondary">
               Back
             </button>
             <button
               onClick={() => selectedLead && setStep("selfie")}
               disabled={!selectedLead}
-              className="px-4 py-2 text-sm bg-(--color-primary) text-white rounded-lg hover:bg-(--color-primary-hover) disabled:opacity-50"
+              className="px-4 py-2 text-sm bg-primary text-white rounded-lg hover:bg-primary-hover disabled:opacity-50"
             >
               Next: Take Selfie
             </button>
@@ -409,27 +409,27 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
 
       {step === "selfie" && (
         <div className="space-y-4">
-          <div className="p-3 bg-(--color-primary-light) rounded-lg border border-(--color-primary-light)">
-            <p className="text-sm text-(--color-primary) font-medium">
+          <div className="p-3 bg-primary-light rounded-lg border border-primary-light">
+            <p className="text-sm text-primary font-medium">
               Lead: {selectedLead?.name || selectedLead?.companyName}
             </p>
             {selectedLead?.phone && (
-              <p className="text-xs text-(--color-primary) mt-0.5">{selectedLead.phone}</p>
+              <p className="text-xs text-primary mt-0.5">{selectedLead.phone}</p>
             )}
           </div>
 
           {visitId && (
-            <div className="flex items-center gap-1.5 text-xs text-(--color-text-tertiary)">
+            <div className="flex items-center gap-1.5 text-xs text-text-tertiary">
               <Clock size={12} />
               <span>Scheduled visit — checking in now</span>
             </div>
           )}
 
-          <div className="border-2 border-dashed border-(--color-border) rounded-lg p-8 text-center">
+          <div className="border-2 border-dashed border-border rounded-lg p-8 text-center">
             {selfiePreview ? (
               <img src={selfiePreview} alt="Selfie" className="max-h-48 mx-auto rounded-lg" />
             ) : (
-              <div className="text-(--color-text-tertiary)">
+              <div className="text-text-tertiary">
                 <Camera size={40} className="mx-auto mb-2" />
                 <p className="text-sm">Take a geo-tagged selfie at the lead location</p>
               </div>
@@ -437,19 +437,19 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
           </div>
 
           {!locating && location && (
-            <div className="flex items-start gap-2 p-3 bg-(--color-surface-hover) rounded-lg text-xs text-(--color-text-secondary)">
-              <MapPin size={14} className="mt-0.5 text-(--color-danger) shrink-0" />
+            <div className="flex items-start gap-2 p-3 bg-surface-hover rounded-lg text-xs text-text-secondary">
+              <MapPin size={14} className="mt-0.5 text-danger shrink-0" />
               <span className="break-all">{location.address}</span>
             </div>
           )}
           {locating && (
-            <div className="flex items-center gap-2 text-sm text-(--color-text-tertiary)">
+            <div className="flex items-center gap-2 text-sm text-text-tertiary">
               <Loader2 size={16} className="animate-spin" /> Getting your location...
             </div>
           )}
           {!locating && !location && (
             <div className="space-y-2">
-              <div className="flex items-center gap-2 p-3 bg-(--color-danger-light) rounded-lg text-xs text-(--color-danger)">
+              <div className="flex items-center gap-2 p-3 bg-danger-light rounded-lg text-xs text-danger">
                 <MapPin size={14} className="shrink-0" />
                 <span>Location not detected. Please enable GPS and try again.</span>
               </div>
@@ -481,7 +481,7 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
                     { enableHighAccuracy: true, timeout: 10000 }
                   );
                 }}
-                className="flex items-center justify-center gap-1.5 w-full py-2 border border-(--color-danger) rounded-lg text-sm text-(--color-danger) hover:bg-(--color-danger-light) transition-colors"
+                className="flex items-center justify-center gap-1.5 w-full py-2 border border-danger rounded-lg text-sm text-danger hover:bg-danger-light transition-colors"
               >
                 <MapPin size={16} /> Recheck Location
               </button>
@@ -489,14 +489,14 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
           )}
 
           <div className="flex justify-between">
-            <button onClick={() => !visitId && setStep("client")} className="px-4 py-2 text-sm text-(--color-text-secondary)">
+            <button onClick={() => !visitId && setStep("client")} className="px-4 py-2 text-sm text-text-secondary">
               {visitId ? (
-                <span className="text-(--color-text-tertiary) cursor-not-allowed">Back</span>
+                <span className="text-text-tertiary cursor-not-allowed">Back</span>
               ) : "Back"}
             </button>
             <button
               onClick={() => setShowCamera(true)}
-              className="cursor-pointer px-4 py-2 text-sm bg-(--color-primary) text-white rounded-lg hover:bg-(--color-primary-hover)"
+              className="cursor-pointer px-4 py-2 text-sm bg-primary text-white rounded-lg hover:bg-primary-hover"
             >
               Open Camera
             </button>
@@ -513,11 +513,11 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
 
       {step === "confirm" && (
         <div className="space-y-4">
-          <div className="flex items-center gap-3 p-3 bg-(--color-success-light) rounded-lg border border-(--color-success-light)">
-            <CheckCircle size={20} className="text-(--color-success)" />
+          <div className="flex items-center gap-3 p-3 bg-success-light rounded-lg border border-success-light">
+            <CheckCircle size={20} className="text-success" />
             <div>
-              <p className="text-sm font-medium text-(--color-success)">Ready to check in</p>
-              <p className="text-xs text-(--color-success)">
+              <p className="text-sm font-medium text-success">Ready to check in</p>
+              <p className="text-xs text-success">
                 {selectedLead?.name || selectedLead?.companyName}
               </p>
             </div>
@@ -528,15 +528,15 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
           )}
 
           {location && (
-            <div className="flex items-start gap-2 text-xs text-(--color-text-tertiary)">
-              <MapPin size={14} className="mt-0.5 text-(--color-danger) shrink-0" />
+            <div className="flex items-start gap-2 text-xs text-text-tertiary">
+              <MapPin size={14} className="mt-0.5 text-danger shrink-0" />
               <span className="break-all">{location.address}</span>
             </div>
           )}
 
           {!location && (
             <div className="space-y-2">
-              <div className="flex items-center gap-2 p-3 bg-(--color-danger-light) rounded-lg text-xs text-(--color-danger)">
+              <div className="flex items-center gap-2 p-3 bg-danger-light rounded-lg text-xs text-danger">
                 <MapPin size={14} className="shrink-0" />
                 <span>Location not detected. Check-in requires GPS location.</span>
               </div>
@@ -568,7 +568,7 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
                     { enableHighAccuracy: true, timeout: 10000 }
                   );
                 }}
-                className="flex items-center justify-center gap-1.5 w-full py-2 border border-(--color-danger) rounded-lg text-sm text-(--color-danger) hover:bg-(--color-danger-light) transition-colors"
+                className="flex items-center justify-center gap-1.5 w-full py-2 border border-danger rounded-lg text-sm text-danger hover:bg-danger-light transition-colors"
               >
                 <MapPin size={16} /> Recheck Location
               </button>
@@ -576,13 +576,13 @@ const FieldVisitCheckIn: React.FC<Props> = ({ visitId: preSelectedId, onComplete
           )}
 
           <div className="flex justify-between">
-            <button onClick={() => setStep("selfie")} className="cursor-pointer px-4 py-2 text-sm text-(--color-text-secondary)">
+            <button onClick={() => setStep("selfie")} className="cursor-pointer px-4 py-2 text-sm text-text-secondary">
               Back
             </button>
             <button
               onClick={createAndCheckIn}
               disabled={submitting || !location}
-              className="cursor-pointer px-6 py-2 text-sm bg-(--color-success) text-white rounded-lg hover:bg-(--color-success) disabled:opacity-50 flex items-center gap-2"
+              className="cursor-pointer px-6 py-2 text-sm bg-success text-white rounded-lg hover:bg-success disabled:opacity-50 flex items-center gap-2"
             >
               {submitting && <Loader2 size={16} className="animate-spin" />}
               Confirm Check-In

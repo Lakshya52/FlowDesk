@@ -884,11 +884,11 @@ const Partners = () => {
 					<div className="flex justify-center p-15">
 						<Loader2
 							size={24}
-							className="animate-spin text-(--color-primary)"
+							className="animate-spin text-primary"
 						/>
 					</div>
 				) : !selectedPartner ? (
-					<div className="p-8 text-center text-(--color-text-secondary)">
+					<div className="p-8 text-center text-text-secondary">
 						<p className="mb-4">This partner record is no longer available.</p>
 						<button
 							type="button"
@@ -900,11 +900,11 @@ const Partners = () => {
 					</div>
 				) : (
 					<>
-						<div className="px-6 py-5 border-b border-(--color-border) flex items-start justify-between gap-3 bg-(--color-surface) shrink-0">
+						<div className="px-6 py-5 border-b border-border flex items-start justify-between gap-3 bg-surface shrink-0">
 							<div className="min-w-0">
 								<div className="flex items-center gap-1.5 flex-wrap">
 									<span
-										className={`text-[0.65rem] font-bold uppercase tracking-wide ${selectedPartner.partnerType === "company" ? "text-(--color-primary)" : "text-(--color-warning)"}`}
+										className={`text-[0.65rem] font-bold uppercase tracking-wide ${selectedPartner.partnerType === "company" ? "text-primary" : "text-warning"}`}
 									>
 										{selectedPartner.partnerType ===
 										"company"
@@ -923,7 +923,7 @@ const Partners = () => {
 								<h3 className="text-base font-bold m-0 truncate">
 									{partnerDisplayName(selectedPartner)}
 								</h3>
-								<p className="text-[0.75rem] text-(--color-text-secondary) mt-0.5 m-0">
+								<p className="text-[0.75rem] text-text-secondary mt-0.5 m-0">
 									{selectedPartner.leadCount ??
 										partnerLeads.length}{" "}
 									lead
@@ -951,7 +951,7 @@ const Partners = () => {
 										setShowScheduleVisit(true);
 									}}
 									title="Schedule a partner visit"
-									className="flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-(--color-primary-light) bg-(--color-primary-light) text-(--color-primary) text-xs font-semibold cursor-pointer hover:opacity-80"
+									className="flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-primary-light bg-primary-light text-primary text-xs font-semibold cursor-pointer hover:opacity-80"
 								>
 									<Calendar size={14} />
 									<span className="hidden sm:inline">
@@ -967,7 +967,7 @@ const Partners = () => {
 												)
 											}
 											title="Edit partner"
-											className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#C7FFD1] hover:text-[#00961C]!"
+											className="bg-surface-hover border-none cursor-pointer text-text-tertiary w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#C7FFD1] hover:text-[#00961C]!"
 										>
 											<Pencil size={15} />
 										</button>
@@ -978,7 +978,7 @@ const Partners = () => {
 												)
 											}
 											title="Delete partner"
-											className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#fef2f2] hover:text-[#ef4444]!"
+											className="bg-surface-hover border-none cursor-pointer text-text-tertiary w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#fef2f2] hover:text-[#ef4444]!"
 										>
 											<Trash2 size={15} />
 										</button>
@@ -986,7 +986,7 @@ const Partners = () => {
 								)}
 								<button
 									onClick={() => setSelectedPartnerId(null)}
-									className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center shrink-0 hover:opacity-80"
+									className="bg-surface-hover border-none cursor-pointer text-text-tertiary w-8 h-8 rounded-lg flex items-center justify-center shrink-0 hover:opacity-80"
 								>
 									<X size={16} />
 								</button>
@@ -994,24 +994,24 @@ const Partners = () => {
 						</div>
 
 						<div className="flex-1 min-h-0 overflow-y-auto">
-							<div className="p-6 border-b border-(--color-border) flex flex-col gap-2 text-[0.8rem]">
+							<div className="p-6 border-b border-border flex flex-col gap-2 text-[0.8rem]">
 								<div className="flex gap-4">
-									<div className="flex items-center gap-2 text-(--color-text)">
+									<div className="flex items-center gap-2 text-text">
 										<UserIcon
 											size={13}
-											className="text-(--color-text-tertiary) shrink-0"
+											className="text-text-tertiary shrink-0"
 										/>
 										<span className="font-semibold">
 											{selectedPartner.personName}
 										</span>
 									</div>
 									{/* {selectedPartner.partnerType === 'company' && (selectedPartner.companyName || selectedPartner.name) && (
-                                    <div className="flex items-center gap-2 text-(--color-text-secondary)">
+                                    <div className="flex items-center gap-2 text-text-secondary">
                                         <Building2 size={13} className="shrink-0" /> {selectedPartner.companyName || selectedPartner.name}
                                     </div>
                                     )} */}
 									{selectedPartner.phone && (
-										<div className="flex items-center gap-2 text-(--color-text-secondary)">
+										<div className="flex items-center gap-2 text-text-secondary">
 											<Phone
 												size={13}
 												className="shrink-0"
@@ -1020,7 +1020,7 @@ const Partners = () => {
 										</div>
 									)}
 									{selectedPartner.email && (
-										<div className="flex items-center gap-2 text-(--color-text-secondary)">
+										<div className="flex items-center gap-2 text-text-secondary">
 											<Mail
 												size={13}
 												className="shrink-0"
@@ -1033,25 +1033,25 @@ const Partners = () => {
 									selectedPartner.gst) && (
 									<div className="flex flex-wrap gap-2 mt-1">
 										{selectedPartner.pan && (
-											<span className="text-[0.68rem] font-mono bg-(--color-surface-hover) px-2 py-0.5 rounded">
+											<span className="text-[0.68rem] font-mono bg-surface-hover px-2 py-0.5 rounded">
 												PAN: {selectedPartner.pan}
 											</span>
 										)}
 										{selectedPartner.gst && (
-											<span className="text-[0.68rem] font-mono bg-(--color-surface-hover) px-2 py-0.5 rounded">
+											<span className="text-[0.68rem] font-mono bg-surface-hover px-2 py-0.5 rounded">
 												GST: {selectedPartner.gst}
 											</span>
 										)}
 									</div>
 								)}
 								{selectedPartner.purpose && (
-									<p className="m-0 text-[0.78rem] text-(--color-text-secondary)">
+									<p className="m-0 text-[0.78rem] text-text-secondary">
 										<strong>Purpose:</strong>{" "}
 										{selectedPartner.purpose}
 									</p>
 								)}
 								{selectedPartner.description && (
-									<p className="m-0 text-[0.78rem] text-(--color-text-secondary)">
+									<p className="m-0 text-[0.78rem] text-text-secondary">
 										<strong>Description:</strong>{" "}
 										{selectedPartner.description}
 									</p>
@@ -1072,9 +1072,9 @@ const Partners = () => {
 														"Agreement",
 												})
 											}
-											className="flex items-center gap-1.5 text-[0.8rem] font-medium text-(--color-primary) bg-transparent border-none cursor-pointer p-0 mt-1"
+											className="flex items-center gap-1.5 text-[0.8rem] font-medium text-primary bg-transparent border-none cursor-pointer p-0 mt-1"
 										>
-											<p className="m-0 text-[0.78rem] text-(--color-text-secondary)">
+											<p className="m-0 text-[0.78rem] text-text-secondary">
 												<strong>Agreement:</strong>{" "}
 											</p>
 											<FileText size={14} />{" "}
@@ -1084,12 +1084,12 @@ const Partners = () => {
 										</button>
 									</>
 								) : selectedPartner.agreementSigned ? (
-									<span className="flex items-center gap-1.5 text-[0.78rem] text-(--color-text-secondary) mt-1">
+									<span className="flex items-center gap-1.5 text-[0.78rem] text-text-secondary mt-1">
 										<FileText size={13} /> Agreement signed
 										— no file uploaded
 									</span>
 								) : (
-									<span className="flex items-center gap-1.5 text-[0.78rem] text-(--color-text-tertiary) mt-1">
+									<span className="flex items-center gap-1.5 text-[0.78rem] text-text-tertiary mt-1">
 										<FileText size={13} /> No agreement
 										signed
 									</span>
@@ -1097,13 +1097,13 @@ const Partners = () => {
 							</div>
 
 							<div className="pb-4">
-								<div className="sticky top-0 z-10 bg-(--color-surface) px-6 pt-3 pb-2.5 border-b border-(--color-border)">
+								<div className="sticky top-0 z-10 bg-surface px-6 pt-3 pb-2.5 border-b border-border">
 									<div className="flex items-center justify-between gap-2">
 										<div className="flex items-center gap-1.5 min-w-0">
-											<h4 className="text-[0.72rem] font-bold uppercase tracking-wide text-(--color-text-secondary) m-0 truncate">
+											<h4 className="text-[0.72rem] font-bold uppercase tracking-wide text-text-secondary m-0 truncate">
 												Leads given by this partner
 											</h4>
-											<span className="text-[0.68rem] font-semibold text-(--color-text-tertiary) shrink-0">
+											<span className="text-[0.68rem] font-semibold text-text-tertiary shrink-0">
 												{partnerLeads.length}
 											</span>
 										</div>
@@ -1134,10 +1134,10 @@ const Partners = () => {
 										</div>
 									</div>
 									{partnerLeads.length > 0 && (
-										<div className="mt-2 flex items-center gap-1.5 border border-(--color-border) rounded-lg px-2.5 bg-(--color-surface)">
+										<div className="mt-2 flex items-center gap-1.5 border border-border rounded-lg px-2.5 bg-surface">
 											<Search
 												size={13}
-												className="text-(--color-text-tertiary) shrink-0"
+												className="text-text-tertiary shrink-0"
 											/>
 											<input
 												placeholder="Search leads by name, phone, company, status..."
@@ -1155,7 +1155,7 @@ const Partners = () => {
 														setLeadSearch("")
 													}
 													title="Clear search"
-													className="bg-transparent border-none cursor-pointer text-(--color-text-tertiary) p-0.5 leading-none hover:text-(--color-text)"
+													className="bg-transparent border-none cursor-pointer text-text-tertiary p-0.5 leading-none hover:text-text"
 												>
 													<X size={12} />
 												</button>
@@ -1169,16 +1169,16 @@ const Partners = () => {
 										<div className="flex justify-center p-10">
 											<Loader2
 												size={24}
-												className="animate-spin text-(--color-primary)"
+												className="animate-spin text-primary"
 											/>
 										</div>
 									) : partnerLeads.length === 0 ? (
 										<div className="p-10 text-center">
 											<Handshake
 												size={32}
-												className="text-(--color-text-tertiary) opacity-30 mx-auto mb-3 block"
+												className="text-text-tertiary opacity-30 mx-auto mb-3 block"
 											/>
-											<p className="text-[0.85rem] text-(--color-text-secondary)">
+											<p className="text-[0.85rem] text-text-secondary">
 												No leads referred by this
 												partner yet
 											</p>
@@ -1187,16 +1187,16 @@ const Partners = () => {
 										<div className="p-10 text-center">
 											<Search
 												size={28}
-												className="text-(--color-text-tertiary) opacity-30 mx-auto mb-3 block"
+												className="text-text-tertiary opacity-30 mx-auto mb-3 block"
 											/>
-											<p className="text-[0.85rem] text-(--color-text-secondary)">
+											<p className="text-[0.85rem] text-text-secondary">
 												No leads match your search
 											</p>
 										</div>
 									) : (
 										<>
 											{leadSearchQuery && (
-												<p className="text-[0.7rem] text-(--color-text-tertiary) m-0 mb-2 px-1">
+												<p className="text-[0.7rem] text-text-tertiary m-0 mb-2 px-1">
 													Showing{" "}
 													{visibleLeads.length} of{" "}
 													{partnerLeads.length} lead
@@ -1209,7 +1209,7 @@ const Partners = () => {
 												{visibleLeads.map((lead) => (
 													<div
 														key={lead._id}
-														className="card p-[10px_14px] cursor-pointer border border-(--color-border) hover:shadow-sm"
+														className="card p-[10px_14px] cursor-pointer border border-border hover:shadow-sm"
 														onClick={() =>
 															navigate(
 																`/crm/files?leadId=${lead._id}`,
@@ -1217,7 +1217,7 @@ const Partners = () => {
 														}
 													>
 														<div className="flex items-center justify-between gap-2 mb-1">
-															<span className="text-[0.85rem] font-semibold text-(--color-text) truncate">
+															<span className="text-[0.85rem] font-semibold text-text truncate">
 																{lead.name}
 															</span>
 															<span className="badge badge-todo text-[0.6rem] shrink-0">
@@ -1230,7 +1230,7 @@ const Partners = () => {
 																)}
 															</span>
 														</div>
-														<div className="flex items-center gap-2.5 text-[0.72rem] text-(--color-text-secondary) flex-wrap">
+														<div className="flex items-center gap-2.5 text-[0.72rem] text-text-secondary flex-wrap">
 															{lead.phone && (
 																<span className="flex items-center gap-1">
 																	<Phone
@@ -1301,19 +1301,19 @@ const Partners = () => {
 					flexDirection: "column",
 				}}
 			>
-				<div className="px-6 py-5 border-b border-(--color-border) flex items-center justify-between bg-(--color-surface) shrink-0">
+				<div className="px-6 py-5 border-b border-border flex items-center justify-between bg-surface shrink-0">
 					<div className="flex items-center gap-2.5">
-						<div className="w-9 h-9 rounded-xl bg-(--color-primary-light) flex items-center justify-center">
+						<div className="w-9 h-9 rounded-xl bg-primary-light flex items-center justify-center">
 							<Plus
 								size={18}
-								className="text-(--color-primary)"
+								className="text-primary"
 							/>
 						</div>
 						<div>
 							<h3 className="text-base font-bold m-0">
 								Add Leads
 							</h3>
-							<p className="text-[0.72rem] text-(--color-text-tertiary) mt-0.5 m-0">
+							<p className="text-[0.72rem] text-text-tertiary mt-0.5 m-0">
 								{selectedPartner
 									? `Quick add for ${partnerDisplayName(selectedPartner)}`
 									: "Quick add multiple leads"}
@@ -1321,7 +1321,7 @@ const Partners = () => {
 						</div>
 					</div>
 					<button
-						className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
+						className="bg-surface-hover border-none cursor-pointer text-text-tertiary w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
 						onClick={() => {
 							if (!quickAddSubmitting && !quickAddCreatingFiles)
 								setShowQuickAdd(false);
@@ -1349,12 +1349,12 @@ const Partners = () => {
 									/>
 								)}
 							</div>
-							<h3 className="text-[1.05rem] font-bold text-(--color-text) m-0 mb-1">
+							<h3 className="text-[1.05rem] font-bold text-text m-0 mb-1">
 								{quickAddResult.added} lead
 								{quickAddResult.added !== 1 ? "s" : ""} added
 							</h3>
 							{quickAddResult.skipped > 0 && (
-								<p className="text-[0.75rem] text-(--color-text-secondary) m-0">
+								<p className="text-[0.75rem] text-text-secondary m-0">
 									{quickAddResult.skipped} line
 									{quickAddResult.skipped !== 1
 										? "s"
@@ -1385,8 +1385,8 @@ const Partners = () => {
 							</div>
 						)}
 						{quickAddResult.createdLeads.length > 0 && (
-							<div className="mb-4 rounded-lg border border-(--color-border) overflow-hidden">
-								<div className="px-3 py-2 bg-(--color-surface-hover) text-[0.72rem] font-semibold text-(--color-text-secondary)">
+							<div className="mb-4 rounded-lg border border-border overflow-hidden">
+								<div className="px-3 py-2 bg-surface-hover text-[0.72rem] font-semibold text-text-secondary">
 									Choose which added leads should get a File
 								</div>
 								<div className="max-h-52 overflow-y-auto">
@@ -1394,7 +1394,7 @@ const Partners = () => {
 										(lead) => (
 											<label
 												key={lead._id}
-												className="flex items-start gap-2 p-3 border-t border-(--color-border) first:border-t-0 cursor-pointer"
+												className="flex items-start gap-2 p-3 border-t border-border first:border-t-0 cursor-pointer"
 											>
 												<input
 													type="checkbox"
@@ -1428,10 +1428,10 @@ const Partners = () => {
 													}
 												/>
 												<span className="min-w-0 flex-1">
-													<span className="block truncate text-[0.78rem] font-semibold text-(--color-text)">
+													<span className="block truncate text-[0.78rem] font-semibold text-text">
 														{lead.name}
 													</span>
-													<span className="block truncate text-[0.7rem] text-(--color-text-secondary)">
+													<span className="block truncate text-[0.7rem] text-text-secondary">
 														{[
 															lead.phone,
 															lead.companyName,
@@ -1510,7 +1510,7 @@ const Partners = () => {
 					<>
 						<div className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col gap-4">
 							<div>
-								<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+								<label className="block text-[0.75rem] text-text-secondary mb-1.5">
 									One lead per line — Name, Phone, Company
 								</label>
 								<textarea
@@ -1525,16 +1525,16 @@ const Partners = () => {
 										setQuickAddText(e.target.value)
 									}
 								/>
-								<p className="text-[0.7rem] text-(--color-text-tertiary) mt-1.5 m-0">
+								<p className="text-[0.7rem] text-text-tertiary mt-1.5 m-0">
 									Name, phone number and company are mandatory ·
 									paste rows straight from Excel
 								</p>
 							</div>
 
 							<div>
-								<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+								<label className="block text-[0.75rem] text-text-secondary mb-1.5">
 									Product{" "}
-									<span className="text-(--color-danger)">
+									<span className="text-danger">
 										*
 									</span>{" "}
 									— what the partner gave this lead for
@@ -1567,26 +1567,26 @@ const Partners = () => {
 										}
 									/>
 								)}
-								<p className="text-[0.7rem] text-(--color-text-tertiary) mt-1.5 m-0">
+								<p className="text-[0.7rem] text-text-tertiary mt-1.5 m-0">
 									Required for partner leads — used by the
 									Files tracker
 								</p>
 							</div>
 
 							{quickAddParsed.length > 0 && (
-								<div className="border border-(--color-border) rounded-lg overflow-hidden shrink-0">
-									<div className="px-3 py-2 bg-(--color-surface-hover) flex items-center justify-between text-[0.72rem]">
-										<span className="font-semibold text-(--color-text)">
+								<div className="border border-border rounded-lg overflow-hidden shrink-0">
+									<div className="px-3 py-2 bg-surface-hover flex items-center justify-between text-[0.72rem]">
+										<span className="font-semibold text-text">
 											{quickAddValid.length} ready to add
 										</span>
 										{quickAddInvalidCount > 0 && (
-											<span className="text-(--color-danger) font-semibold">
+											<span className="text-danger font-semibold">
 												{quickAddInvalidCount} with
 												issues
 											</span>
 										)}
 									</div>
-									<div className="px-3 py-1.5 flex items-center gap-2 border-y border-(--color-border) bg-(--color-surface-hover) text-[0.62rem] font-semibold uppercase tracking-wider text-(--color-text-tertiary)">
+									<div className="px-3 py-1.5 flex items-center gap-2 border-y border-border bg-surface-hover text-[0.62rem] font-semibold uppercase tracking-wider text-text-tertiary">
 										<span className="w-5 shrink-0 text-right">
 
 										</span>
@@ -1606,9 +1606,9 @@ const Partners = () => {
 											.map((r) => (
 												<div
 													key={r.row}
-													className={`px-3 py-1.5 text-[0.75rem] flex items-center gap-2 border-t border-(--color-border) first:border-t-0 ${r.error ? "text-(--color-danger)" : ""}`}
+													className={`px-3 py-1.5 text-[0.75rem] flex items-center gap-2 border-t border-border first:border-t-0 ${r.error ? "text-danger" : ""}`}
 												>
-													<span className="text-(--color-text-tertiary) text-[0.65rem] w-5 shrink-0 text-right">
+													<span className="text-text-tertiary text-[0.65rem] w-5 shrink-0 text-right">
 														{r.row}
 													</span>
 													{r.error ? (
@@ -1619,13 +1619,13 @@ const Partners = () => {
 														</span>
 													) : (
 														<>
-															<span className="flex-1 min-w-0 truncate font-semibold text-(--color-text)">
+															<span className="flex-1 min-w-0 truncate font-semibold text-text">
 																{r.name}
 															</span>
-															<span className="w-24 shrink-0 truncate text-(--color-text-secondary)">
+															<span className="w-24 shrink-0 truncate text-text-secondary">
 																{r.phone || "—"}
 															</span>
-															<span className="flex-1 min-w-0 truncate text-(--color-text-secondary)">
+															<span className="flex-1 min-w-0 truncate text-text-secondary">
 																{r.companyName ||
 																	"—"}
 															</span>
@@ -1634,7 +1634,7 @@ const Partners = () => {
 												</div>
 											))}
 										{quickAddParsed.length > 50 && (
-											<div className="px-3 py-1.5 text-[0.7rem] text-(--color-text-tertiary) border-t border-(--color-border)">
+											<div className="px-3 py-1.5 text-[0.7rem] text-text-tertiary border-t border-border">
 												…and{" "}
 												{quickAddParsed.length - 50}{" "}
 												more
@@ -1644,7 +1644,7 @@ const Partners = () => {
 								</div>
 							)}
 						</div>
-						<div className="px-6 py-4 border-t border-(--color-border) flex justify-end gap-2 shrink-0">
+						<div className="px-6 py-4 border-t border-border flex justify-end gap-2 shrink-0">
 							<button
 								className="btn btn-secondary"
 								disabled={quickAddSubmitting}
@@ -1693,19 +1693,19 @@ const Partners = () => {
 				className="card animate-fade-in w-full p-0 overflow-hidden rounded-2xl"
 				style={{ padding: 0, maxWidth: 500 }}
 			>
-				<div className="px-6 py-5 border-b border-(--color-border) flex items-center justify-between bg-(--color-surface)">
+				<div className="px-6 py-5 border-b border-border flex items-center justify-between bg-surface">
 					<div className="flex items-center gap-2.5">
-						<div className="w-9 h-9 rounded-xl bg-(--color-primary-light) flex items-center justify-center">
+						<div className="w-9 h-9 rounded-xl bg-primary-light flex items-center justify-center">
 							<Upload
 								size={18}
-								className="text-(--color-primary)"
+								className="text-primary"
 							/>
 						</div>
 						<div>
 							<h3 className="text-base font-bold m-0">
 								Import Leads
 							</h3>
-							<p className="text-[0.72rem] text-(--color-text-tertiary) mt-0.5 m-0">
+							<p className="text-[0.72rem] text-text-tertiary mt-0.5 m-0">
 								{selectedPartner
 									? `Bulk add from Excel for ${partnerDisplayName(selectedPartner)}`
 									: "Bulk add from Excel"}
@@ -1713,7 +1713,7 @@ const Partners = () => {
 						</div>
 					</div>
 					<button
-						className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
+						className="bg-surface-hover border-none cursor-pointer text-text-tertiary w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
 						onClick={() => {
 							if (!leadImporting) setShowLeadImport(false);
 						}}
@@ -1739,7 +1739,7 @@ const Partners = () => {
 									/>
 								)}
 							</div>
-							<h3 className="text-[1.05rem] font-bold text-(--color-text) m-0 mb-1">
+							<h3 className="text-[1.05rem] font-bold text-text m-0 mb-1">
 								{leadImportResult.imported} lead
 								{leadImportResult.imported !== 1
 									? "s"
@@ -1789,9 +1789,9 @@ const Partners = () => {
 				) : (
 					<div className="p-6">
 						<div className="mb-4">
-							<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+							<label className="block text-[0.75rem] text-text-secondary mb-1.5">
 								Product{" "}
-								<span className="text-(--color-text-tertiary)">
+								<span className="text-text-tertiary">
 									(used for rows without a Product value)
 								</span>
 							</label>
@@ -1825,7 +1825,7 @@ const Partners = () => {
 							)}
 						</div>
 
-						<label className="border-2 border-dashed border-(--color-border) rounded-xl p-[32px_24px] text-center cursor-pointer bg-(--color-surface) mb-4 hover:border-(--color-primary) transition-colors block">
+						<label className="border-2 border-dashed border-border rounded-xl p-[32px_24px] text-center cursor-pointer bg-surface mb-4 hover:border-primary transition-colors block">
 							<input
 								type="file"
 								accept=".xlsx,.xls,.csv"
@@ -1834,14 +1834,14 @@ const Partners = () => {
 							/>
 							<Upload
 								size={32}
-								className="text-(--color-text-tertiary) mx-auto mb-3 opacity-40"
+								className="text-text-tertiary mx-auto mb-3 opacity-40"
 							/>
-							<p className="text-[0.85rem] font-semibold text-(--color-text) m-0 mb-1">
+							<p className="text-[0.85rem] font-semibold text-text m-0 mb-1">
 								{leadImporting
 									? "Importing..."
 									: "Click to upload Excel file"}
 							</p>
-							<p className="text-[0.72rem] text-(--color-text-tertiary) m-0">
+							<p className="text-[0.72rem] text-text-tertiary m-0">
 								.xlsx / .xls / .csv · every row is linked to
 								this partner and marked Closed Won
 							</p>
@@ -1849,7 +1849,7 @@ const Partners = () => {
 						<button
 							type="button"
 							onClick={handleDownloadPartnerSample}
-							className="bg-transparent border-none cursor-pointer w-full flex items-center justify-center gap-1.5 text-[0.8rem] font-medium text-(--color-primary)"
+							className="bg-transparent border-none cursor-pointer w-full flex items-center justify-center gap-1.5 text-[0.8rem] font-medium text-primary"
 						>
 							<Download size={14} /> Download sample for this
 							partner
@@ -1865,7 +1865,7 @@ const Partners = () => {
 			<div className="flex justify-center p-15">
 				<Loader2
 					size={32}
-					className="animate-spin text-(--color-primary)"
+					className="animate-spin text-primary"
 				/>
 			</div>
 		);
@@ -1880,7 +1880,7 @@ const Partners = () => {
 							<h1 className="text-2xl font-bold tracking-tight">
 								Channel Partners
 							</h1>
-							<p className="text-[0.85rem] text-(--color-text-secondary) mt-1">
+							<p className="text-[0.85rem] text-text-secondary mt-1">
 								{total} partner{total !== 1 ? "s" : ""}
 							</p>
 						</div>
@@ -1920,16 +1920,16 @@ const Partners = () => {
 					</div>
 
 					<div className="shrink-0 mb-4 flex flex-col sm:flex-row sm:items-center gap-2.5">
-						<div className="flex items-center gap-1.5 border border-(--color-border) rounded-lg px-2.5 bg-(--color-surface) flex-1 min-w-0 sm:max-w-md">
+						<div className="flex items-center gap-1.5 border border-border rounded-lg px-2.5 bg-surface flex-1 min-w-0 sm:max-w-md">
 							{isFetching ? (
 								<Loader2
 									size={14}
-									className="animate-spin text-(--color-primary) shrink-0"
+									className="animate-spin text-primary shrink-0"
 								/>
 							) : (
 								<Search
 									size={14}
-									className="text-(--color-text-tertiary) shrink-0"
+									className="text-text-tertiary shrink-0"
 								/>
 							)}
 							<input
@@ -1946,7 +1946,7 @@ const Partners = () => {
 										setPage(1);
 									}}
 									title="Clear search"
-									className="bg-transparent border-none cursor-pointer text-(--color-text-tertiary) p-0.5 leading-none hover:text-(--color-text)"
+									className="bg-transparent border-none cursor-pointer text-text-tertiary p-0.5 leading-none hover:text-text"
 								>
 									<X size={12} />
 								</button>
@@ -1962,7 +1962,7 @@ const Partners = () => {
 								label="Show only CA / CA firm partners"
 							/>
 							<span
-								className={`text-[0.8rem] ${caOnly ? "text-(--color-text) font-medium" : "text-(--color-text-secondary)"}`}
+								className={`text-[0.8rem] ${caOnly ? "text-text font-medium" : "text-text-secondary"}`}
 							>
 								CA/CA firm only
 							</span>
@@ -1975,17 +1975,17 @@ const Partners = () => {
 								<div className="mb-4 opacity-30">
 									<Handshake
 										size={48}
-										className="text-(--color-text-tertiary) mx-auto"
+										className="text-text-tertiary mx-auto"
 									/>
 								</div>
-								<h3 className="text-[1.1rem] font-semibold text-(--color-text) mb-2">
+								<h3 className="text-[1.1rem] font-semibold text-text mb-2">
 									{!searchQuery && !caOnly && total === 0
 										? "No Partners Yet"
 										: caOnly && !searchQuery
 											? "No CA Partners Found"
 											: "No partners match your search"}
 								</h3>
-								<p className="text-[0.85rem] text-(--color-text-secondary) max-w-90 mx-auto">
+								<p className="text-[0.85rem] text-text-secondary max-w-90 mx-auto">
 									{!searchQuery && !caOnly && total === 0
 										? "Add your first partner with company details and referral tracking."
 										: caOnly && !searchQuery
@@ -2007,14 +2007,14 @@ const Partners = () => {
 										<div className="p-[18px_20px_14px] flex flex-col gap-2.5">
 											<div className="flex justify-between items-start">
 												<div className="flex flex-col gap-1.5 flex-1 min-w-0">
-													<h4 className="text-[1.05rem] font-bold text-(--color-text) leading-tight m-0">
+													<h4 className="text-[1.05rem] font-bold text-text leading-tight m-0">
 														{partnerDisplayName(
 															partner,
 														)}
 													</h4>
 													<div className="flex gap-1.5 flex-wrap">
 														<span
-															className={`text-[0.68rem] font-semibold px-2.5 py-0.5 rounded-full inline-block self-start ${partner.partnerType === "company" ? "bg-(--color-primary-light) text-(--color-primary)" : "bg-(--color-warning-light) text-(--color-warning)"}`}
+															className={`text-[0.68rem] font-semibold px-2.5 py-0.5 rounded-full inline-block self-start ${partner.partnerType === "company" ? "bg-primary-light text-primary" : "bg-warning-light text-warning"}`}
 														>
 															{partner.partnerType ===
 															"company"
@@ -2054,7 +2054,7 @@ const Partners = () => {
 																);
 															}}
 															title="Delete partner"
-															className="bg-transparent border-none cursor-pointer text-(--color-text-tertiary) p-1 rounded-md shrink-0 leading-none hover:bg-[#fef2f2] hover:text-[#ef4444]!"
+															className="bg-transparent border-none cursor-pointer text-text-tertiary p-1 rounded-md shrink-0 leading-none hover:bg-[#fef2f2] hover:text-[#ef4444]!"
 														>
 															<Trash2 size={14} />
 														</button>
@@ -2062,7 +2062,7 @@ const Partners = () => {
 												)}
 											</div>
 
-											<div className="flex flex-col gap-1 text-[0.75rem] text-(--color-text-secondary)">
+											<div className="flex flex-col gap-1 text-[0.75rem] text-text-secondary">
 												<span className="flex items-center gap-1.5">
 													<UserIcon size={12} />{" "}
 													{partner.personName}
@@ -2081,7 +2081,7 @@ const Partners = () => {
 												)}
 												{(partner.pan ||
 													partner.gst) && (
-													<span className="text-[0.68rem] text-(--color-text-tertiary)">
+													<span className="text-[0.68rem] text-text-tertiary">
 														{[
 															partner.pan &&
 																`PAN: ${partner.pan}`,
@@ -2094,7 +2094,7 @@ const Partners = () => {
 												)}
 											</div>
 
-											<div className="flex items-center gap-3 text-[0.72rem] text-(--color-text-tertiary) flex-wrap">
+											<div className="flex items-center gap-3 text-[0.72rem] text-text-tertiary flex-wrap">
 												<span className="flex items-center gap-1">
 													<Calendar size={11} />{" "}
 													{formatDate(
@@ -2102,7 +2102,7 @@ const Partners = () => {
 													)}
 												</span>
 												{partner.agreementFilePath ? (
-													<span className="flex items-center gap-1 text-(--color-primary)">
+													<span className="flex items-center gap-1 text-primary">
 														<FileText size={11} />{" "}
 														Agreement
 													</span>
@@ -2209,7 +2209,7 @@ const Partners = () => {
 							<h3 className="text-base font-bold m-0">
 								Schedule partner visit
 							</h3>
-							<p className="text-sm text-(--color-text-secondary) mt-1 mb-0">
+							<p className="text-sm text-text-secondary mt-1 mb-0">
 								{selectedPartner
 									? `Plan a visit to ${partnerDisplayName(selectedPartner)}.`
 									: "Choose a date and time for the visit."}
@@ -2417,12 +2417,12 @@ const Partners = () => {
 							flexDirection: "column",
 						}}
 					>
-						<div className="px-6 py-5 border-b border-(--color-border) flex items-center justify-between bg-(--color-surface) shrink-0">
+						<div className="px-6 py-5 border-b border-border flex items-center justify-between bg-surface shrink-0">
 							<div className="flex items-center gap-2.5">
-								<div className="w-9 h-9 rounded-xl bg-(--color-primary-light) flex items-center justify-center">
+								<div className="w-9 h-9 rounded-xl bg-primary-light flex items-center justify-center">
 									<Plus
 										size={18}
-										className="text-(--color-primary)"
+										className="text-primary"
 									/>
 								</div>
 								<div>
@@ -2431,7 +2431,7 @@ const Partners = () => {
 											? "Edit Partner"
 											: "New Partner"}
 									</h3>
-									<p className="text-[0.72rem] text-(--color-text-tertiary) mt-0.5 m-0">
+									<p className="text-[0.72rem] text-text-tertiary mt-0.5 m-0">
 										{editingPartner
 											? "Update partner details"
 											: "Add company / individual partner"}
@@ -2439,7 +2439,7 @@ const Partners = () => {
 								</div>
 							</div>
 							<button
-								className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
+								className="bg-surface-hover border-none cursor-pointer text-text-tertiary w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
 								onClick={() => {
 									setShowCreateModal(false);
 									resetForm();
@@ -2451,7 +2451,7 @@ const Partners = () => {
 
 						<div className="p-6 flex flex-col gap-4 overflow-y-auto">
 							<div>
-								<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+								<label className="block text-[0.75rem] text-text-secondary mb-1.5">
 									Partner type (select one)
 								</label>
 								<div className="flex gap-2">
@@ -2479,9 +2479,9 @@ const Partners = () => {
 
 							{form.partnerType === "company" && (
 								<div>
-									<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
-										Company name <span className="text-(--color-danger)" >*</span>
-										{/* <span className="text-(--color-text-tertiary)">
+									<label className="block text-[0.75rem] text-text-secondary mb-1.5">
+										Company name <span className="text-danger" >*</span>
+										{/* <span className="text-text-tertiary">
 											(optional)
 										</span> */}
 									</label>
@@ -2501,9 +2501,9 @@ const Partners = () => {
 							)}
 
 							<div>
-								<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+								<label className="block text-[0.75rem] text-text-secondary mb-1.5">
 									Person name{" "}
-									<span className="text-(--color-danger)">
+									<span className="text-danger">
 										*
 									</span>
 								</label>
@@ -2522,7 +2522,7 @@ const Partners = () => {
 							</div>
 
 							<div className="mt-2">
-								<div className="flex items-center justify-between gap-3 border border-(--color-border) rounded-lg px-3 py-2.5 bg-(--color-surface)">
+								<div className="flex items-center justify-between gap-3 border border-border rounded-lg px-3 py-2.5 bg-surface">
 									<span
 										onClick={() =>
 											setForm((prev) => ({
@@ -2530,7 +2530,7 @@ const Partners = () => {
 												isCA: !prev.isCA,
 											}))
 										}
-										className="text-[0.8rem] text-(--color-text-secondary) cursor-pointer select-none"
+										className="text-[0.8rem] text-text-secondary cursor-pointer select-none"
 									>
 										{form.partnerType === "company"
 											? "Is CA firm?"
@@ -2538,7 +2538,7 @@ const Partners = () => {
 									</span>
 									<div className="flex items-center gap-2 shrink-0">
 										<span
-											className={`text-[0.72rem] font-semibold ${form.isCA ? "text-(--color-primary)" : "text-(--color-text-tertiary)"}`}
+											className={`text-[0.72rem] font-semibold ${form.isCA ? "text-primary" : "text-text-tertiary"}`}
 										>
 											{form.isCA ? "Yes" : "No"}
 										</span>
@@ -2562,9 +2562,9 @@ const Partners = () => {
 
 							<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 								<div>
-									<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+									<label className="block text-[0.75rem] text-text-secondary mb-1.5">
 										Contact number{" "}
-										<span className="text-(--color-danger)">
+										<span className="text-danger">
 											*
 										</span>
 									</label>
@@ -2588,13 +2588,13 @@ const Partners = () => {
 										!/^\d{10}$/.test(
 											form.phone.replace(/\D/g, ""),
 										) && (
-											<p className="text-[0.7rem] text-(--color-danger) mt-1">
+											<p className="text-[0.7rem] text-danger mt-1">
 												Enter a valid 10-digit number
 											</p>
 										)}
 								</div>
 								<div>
-									<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+									<label className="block text-[0.75rem] text-text-secondary mb-1.5">
 										Email id
 									</label>
 									<input
@@ -2614,7 +2614,7 @@ const Partners = () => {
 
 							<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 								<div>
-									<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+									<label className="block text-[0.75rem] text-text-secondary mb-1.5">
 										GST number
 									</label>
 									<input
@@ -2636,13 +2636,13 @@ const Partners = () => {
 										}}
 									/>
 									{panFromGst(form.gst) && (
-										<p className="text-[0.7rem] text-(--color-text-tertiary) mt-1">
+										<p className="text-[0.7rem] text-text-tertiary mt-1">
 											PAN auto-filled from GST
 										</p>
 									)}
 								</div>
 								<div>
-									<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+									<label className="block text-[0.75rem] text-text-secondary mb-1.5">
 										PAN number
 									</label>
 									<input
@@ -2661,7 +2661,7 @@ const Partners = () => {
 							</div>
 
 							<div>
-								<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+								<label className="block text-[0.75rem] text-text-secondary mb-1.5">
 									Purpose / Role (optional)
 								</label>
 								<input
@@ -2679,7 +2679,7 @@ const Partners = () => {
 							</div>
 
 							<div>
-								<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+								<label className="block text-[0.75rem] text-text-secondary mb-1.5">
 									Description (optional)
 								</label>
 								<textarea
@@ -2696,7 +2696,7 @@ const Partners = () => {
 							</div>
 
 							<div>
-								<div className="flex items-center justify-between gap-3 border border-(--color-border) rounded-lg px-3 py-2.5 bg-(--color-surface)">
+								<div className="flex items-center justify-between gap-3 border border-border rounded-lg px-3 py-2.5 bg-surface">
 									<span
 										onClick={() =>
 											setForm((prev) => ({
@@ -2705,14 +2705,14 @@ const Partners = () => {
 													!prev.agreementSigned,
 											}))
 										}
-										className="text-[0.8rem] text-(--color-text-secondary) cursor-pointer select-none"
+										className="text-[0.8rem] text-text-secondary cursor-pointer select-none"
 									>
 										Is an agreement signed with this
 										partner?
 									</span>
 									<div className="flex items-center gap-2 shrink-0">
 										<span
-											className={`text-[0.72rem] font-semibold ${form.agreementSigned ? "text-(--color-primary)" : "text-(--color-text-tertiary)"}`}
+											className={`text-[0.72rem] font-semibold ${form.agreementSigned ? "text-primary" : "text-text-tertiary"}`}
 										>
 											{form.agreementSigned
 												? "Yes"
@@ -2735,7 +2735,7 @@ const Partners = () => {
 									editingPartner &&
 									(editingPartner.agreementFileName ||
 										editingPartner.agreementFilePath) && (
-										<p className="text-[0.72rem] text-(--color-warning) mt-1.5 m-0">
+										<p className="text-[0.72rem] text-warning mt-1.5 m-0">
 											The current agreement file will be
 											removed when you save.
 										</p>
@@ -2746,7 +2746,7 @@ const Partners = () => {
 										(editingPartner.agreementFileName ||
 											editingPartner.agreementFilePath)
 									) && (
-										<p className="text-[0.72rem] text-(--color-text-tertiary) mt-1.5 m-0">
+										<p className="text-[0.72rem] text-text-tertiary mt-1.5 m-0">
 											The partner will be saved without a
 											signed agreement.
 										</p>
@@ -2755,13 +2755,13 @@ const Partners = () => {
 
 							{form.agreementSigned && (
 								<div>
-									<label className="block text-[0.75rem] text-(--color-text-secondary) mb-1.5">
+									<label className="block text-[0.75rem] text-text-secondary mb-1.5">
 										Agreement document (optional)
 									</label>
 									{editingPartner?.agreementFilePath &&
 									!removeAgreement &&
 									!agreementFile ? (
-										<div className="flex items-center justify-between gap-2 border border-(--color-border) rounded-lg px-3 py-2 text-[0.8rem]">
+										<div className="flex items-center justify-between gap-2 border border-border rounded-lg px-3 py-2 text-[0.8rem]">
 											<button
 												onClick={() =>
 													editingPartner?.agreementFilePath &&
@@ -2777,7 +2777,7 @@ const Partners = () => {
 															"Agreement",
 													})
 												}
-												className="flex items-center gap-1.5 text-(--color-primary) bg-transparent border-none cursor-pointer truncate p-0"
+												className="flex items-center gap-1.5 text-primary bg-transparent border-none cursor-pointer truncate p-0"
 											>
 												<FileText size={14} />{" "}
 												<span className="truncate">
@@ -2795,7 +2795,7 @@ const Partners = () => {
 											</button>
 										</div>
 									) : agreementFile ? (
-										<div className="flex items-center justify-between gap-2 border border-(--color-border) rounded-lg px-3 py-2 text-[0.8rem]">
+										<div className="flex items-center justify-between gap-2 border border-border rounded-lg px-3 py-2 text-[0.8rem]">
 											<button
 												onClick={() =>
 													setPreviewFile({
@@ -2806,7 +2806,7 @@ const Partners = () => {
 														name: agreementFile.name,
 													})
 												}
-												className="flex items-center gap-1.5 text-(--color-primary) bg-transparent border-none cursor-pointer truncate p-0"
+												className="flex items-center gap-1.5 text-primary bg-transparent border-none cursor-pointer truncate p-0"
 											>
 												<FileText size={14} />{" "}
 												<span className="truncate">
@@ -2823,7 +2823,7 @@ const Partners = () => {
 											</button>
 										</div>
 									) : (
-										<label className="border-2 border-dashed border-(--color-border) rounded-xl p-4 text-center cursor-pointer bg-(--color-surface) hover:border-(--color-primary) transition-colors block">
+										<label className="border-2 border-dashed border-border rounded-xl p-4 text-center cursor-pointer bg-surface hover:border-primary transition-colors block">
 											<input
 												type="file"
 												className="hidden"
@@ -2846,19 +2846,19 @@ const Partners = () => {
 											/>
 											<Upload
 												size={20}
-												className="text-(--color-text-tertiary) mx-auto mb-1 opacity-60"
+												className="text-text-tertiary mx-auto mb-1 opacity-60"
 											/>
-											<p className="text-[0.8rem] font-semibold text-(--color-text) m-0">
+											<p className="text-[0.8rem] font-semibold text-text m-0">
 												Upload agreement
 											</p>
-											<p className="text-[0.7rem] text-(--color-text-tertiary) m-0">
+											<p className="text-[0.7rem] text-text-tertiary m-0">
 												PDF / DOC / JPG / PNG / WEBP ·
 												max 10MB · optional
 											</p>
 										</label>
 									)}
 									{removeAgreement && !agreementFile && (
-										<p className="text-[0.72rem] text-(--color-warning) mt-1">
+										<p className="text-[0.72rem] text-warning mt-1">
 											Current agreement will be removed on
 											save. You can upload a replacement
 											above.
@@ -2906,18 +2906,18 @@ const Partners = () => {
 						className="card animate-fade-in max-w-105 w-full p-0 overflow-hidden rounded-2xl"
 						style={{ padding: 0 }}
 					>
-						<div className="px-6 py-5 border-b border-(--color-border) flex items-center justify-between bg-(--color-surface)">
+						<div className="px-6 py-5 border-b border-border flex items-center justify-between bg-surface">
 							<div>
 								<h3 className="text-base font-bold m-0">
 									Delete partner?
 								</h3>
-								<p className="text-[0.72rem] text-(--color-text-tertiary) mt-0.5 m-0">
+								<p className="text-[0.72rem] text-text-tertiary mt-0.5 m-0">
 									This cannot be undone. Referred leads are
 									kept, just unlinked.
 								</p>
 							</div>
 							<button
-								className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
+								className="bg-surface-hover border-none cursor-pointer text-text-tertiary w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
 								onClick={() => {
 									if (!deleteMutation.isPending)
 										setDeletingPartner(null);
@@ -2927,7 +2927,7 @@ const Partners = () => {
 							</button>
 						</div>
 						<div className="p-6 flex flex-col gap-4">
-							<p className="text-[0.875rem] text-(--color-text) m-0 leading-relaxed">
+							<p className="text-[0.875rem] text-text m-0 leading-relaxed">
 								Delete{" "}
 								<strong>
 									{deletingPartner &&
@@ -2974,25 +2974,25 @@ const Partners = () => {
 						className="card animate-fade-in max-w-120 w-full p-0 overflow-hidden rounded-2xl"
 						style={{ padding: 0 }}
 					>
-						<div className="px-6 py-5 border-b border-(--color-border) flex items-center justify-between bg-(--color-surface)">
+						<div className="px-6 py-5 border-b border-border flex items-center justify-between bg-surface">
 							<div className="flex items-center gap-2.5">
-								<div className="w-9 h-9 rounded-xl bg-(--color-primary-light) flex items-center justify-center">
+								<div className="w-9 h-9 rounded-xl bg-primary-light flex items-center justify-center">
 									<Download
 										size={18}
-										className="text-(--color-primary)"
+										className="text-primary"
 									/>
 								</div>
 								<div>
 									<h3 className="text-base font-bold m-0">
 										Import Partners
 									</h3>
-									<p className="text-[0.72rem] text-(--color-text-tertiary) mt-0.5 m-0">
+									<p className="text-[0.72rem] text-text-tertiary mt-0.5 m-0">
 										Bulk add from Excel
 									</p>
 								</div>
 							</div>
 							<button
-								className="bg-(--color-surface-hover) border-none cursor-pointer text-(--color-text-tertiary) w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
+								className="bg-surface-hover border-none cursor-pointer text-text-tertiary w-8 h-8 rounded-lg flex items-center justify-center hover:opacity-80"
 								onClick={() => {
 									setShowImportModal(false);
 									setImportResult(null);
@@ -3019,7 +3019,7 @@ const Partners = () => {
 											/>
 										)}
 									</div>
-									<h3 className="text-[1.05rem] font-bold text-(--color-text) m-0 mb-1">
+									<h3 className="text-[1.05rem] font-bold text-text m-0 mb-1">
 										{importResult.imported} partner
 										{importResult.imported !== 1
 											? "s"
@@ -3063,7 +3063,7 @@ const Partners = () => {
 							</div>
 						) : (
 							<div className="p-6">
-								<label className="border-2 border-dashed border-(--color-border) rounded-xl p-[32px_24px] text-center cursor-pointer bg-(--color-surface) mb-4 hover:border-(--color-primary) transition-colors block">
+								<label className="border-2 border-dashed border-border rounded-xl p-[32px_24px] text-center cursor-pointer bg-surface mb-4 hover:border-primary transition-colors block">
 									<input
 										type="file"
 										accept=".xlsx,.xls"
@@ -3072,20 +3072,20 @@ const Partners = () => {
 									/>
 									<Upload
 										size={32}
-										className="text-(--color-text-tertiary) mx-auto mb-3 opacity-40"
+										className="text-text-tertiary mx-auto mb-3 opacity-40"
 									/>
-									<p className="text-[0.85rem] font-semibold text-(--color-text) m-0 mb-1">
+									<p className="text-[0.85rem] font-semibold text-text m-0 mb-1">
 										{importing
 											? "Importing..."
 											: "Click to upload Excel file"}
 									</p>
-									<p className="text-[0.72rem] text-(--color-text-tertiary) m-0">
+									<p className="text-[0.72rem] text-text-tertiary m-0">
 										.xlsx or .xls format
 									</p>
 								</label>
 								<a
 									href={apiUrl("/partners/import/sample")}
-									className="flex items-center justify-center gap-1.5 text-[0.8rem] font-medium text-(--color-primary) no-underline"
+									className="flex items-center justify-center gap-1.5 text-[0.8rem] font-medium text-primary no-underline"
 								>
 									Download sample format
 								</a>

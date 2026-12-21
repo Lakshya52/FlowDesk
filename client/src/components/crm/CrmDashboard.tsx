@@ -457,7 +457,7 @@ const CrmDashboard = () => {
                                                 {isMeeting ? 'Meeting' : 'Follow-up'}
                                             </span>
                                         </div>
-                                        <div className="flex flex-wrap items-center gap-3.5 text-[0.75rem] text-(--color-text-secondary) mt-0.5">
+                                        <div className="flex flex-wrap items-center gap-3.5 text-[0.75rem] text-text-secondary mt-0.5">
                                             {lead.phone && (
                                                 <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                                                     <Phone size={11} /> {lead.phone}

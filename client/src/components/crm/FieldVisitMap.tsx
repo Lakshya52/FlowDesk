@@ -43,9 +43,9 @@ function mapEmbedUrl(lat: number, lng: number): string {
 const MiniMap: React.FC<{ lat: number; lng: number; label: string }> = ({ lat, lng, label }) => {
   const [loaded, setLoaded] = useState(false);
   return (
-    <div className="relative w-full h-36 rounded-lg overflow-hidden bg-(--color-surface-hover) border border-(--color-border)">
+    <div className="relative w-full h-36 rounded-lg overflow-hidden bg-surface-hover border border-border">
       {!loaded && (
-        <div className="absolute inset-0 flex items-center justify-center text-xs text-(--color-text-tertiary)">
+        <div className="absolute inset-0 flex items-center justify-center text-xs text-text-tertiary">
           Loading map...
         </div>
       )}
@@ -60,7 +60,7 @@ const MiniMap: React.FC<{ lat: number; lng: number; label: string }> = ({ lat, l
         href={`https://www.google.com/maps?q=${lat},${lng}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="absolute bottom-1.5 right-1.5 bg-(--color-surface)/90 backdrop-blur rounded-md px-2 py-1 text-xs font-medium text-(--color-primary) hover:text-(--color-primary-hover) shadow-sm flex items-center gap-1 z-10"
+        className="absolute bottom-1.5 right-1.5 bg-surface/90 backdrop-blur rounded-md px-2 py-1 text-xs font-medium text-primary hover:text-primary-hover shadow-sm flex items-center gap-1 z-10"
       >
         <ExternalLink size={12} /> Google Maps
       </a>
@@ -201,15 +201,15 @@ const FieldVisitMap: React.FC<{ refreshKey?: number }> = ({ refreshKey }) => {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <h3 className="font-semibold text-(--color-text)">Live Field Visit Tracking</h3>
-          <span className="text-xs bg-(--color-primary-light) text-(--color-primary-hover) px-2 py-0.5 rounded-full font-medium">
+          <h3 className="font-semibold text-text">Live Field Visit Tracking</h3>
+          <span className="text-xs bg-primary-light text-primary-hover px-2 py-0.5 rounded-full font-medium">
             {visits.length} active
           </span>
         </div>
         <button
           onClick={refetchLocations}
           disabled={refetching}
-          className="flex items-center gap-1.5 text-sm font-medium text-(--color-primary) hover:text-(--color-primary-hover) disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           <RefreshCw size={14} className={refetching ? "animate-spin" : ""} />
           {refetching ? "Refetching..." : "Refetch Locations"}
@@ -217,11 +217,11 @@ const FieldVisitMap: React.FC<{ refreshKey?: number }> = ({ refreshKey }) => {
       </div>
 
       {loading ? (
-        <div className="text-center py-8 text-(--color-text-tertiary)">Loading active visits...</div>
+        <div className="text-center py-8 text-text-tertiary">Loading active visits...</div>
       ) : visits.length === 0 ? (
-        <div className="text-center py-12 bg-(--color-surface-hover) rounded-xl border border-(--color-border)">
-          <MapPin size={40} className="mx-auto text-(--color-text-tertiary) mb-2" />
-          <p className="text-(--color-text-tertiary)">No active field visits right now</p>
+        <div className="text-center py-12 bg-surface-hover rounded-xl border border-border">
+          <MapPin size={40} className="mx-auto text-text-tertiary mb-2" />
+          <p className="text-text-tertiary">No active field visits right now</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -233,8 +233,8 @@ const FieldVisitMap: React.FC<{ refreshKey?: number }> = ({ refreshKey }) => {
             return (
               <div
                 key={visit._id}
-                className={`bg-(--color-surface) rounded-xl border overflow-hidden ${
-                  visit.geoFenceBreached ? "border-(--color-danger)" : visit.trackingLost ? "border-(--color-warning)" : "border-(--color-border)"
+                className={`bg-surface rounded-xl border overflow-hidden ${
+                  visit.geoFenceBreached ? "border-danger" : visit.trackingLost ? "border-warning" : "border-border"
                 }`}
               >
                 <div className="p-3 pb-0">
@@ -242,53 +242,53 @@ const FieldVisitMap: React.FC<{ refreshKey?: number }> = ({ refreshKey }) => {
                     {visit.employeeId?.avatar ? (
                       <img src={visit.employeeId.avatar} className="w-8 h-8 rounded-full object-cover" />
                     ) : (
-                      <div className="w-8 h-8 rounded-full bg-(--color-primary-light) flex items-center justify-center">
-                        <User size={14} className="text-(--color-primary)" />
+                      <div className="w-8 h-8 rounded-full bg-primary-light flex items-center justify-center">
+                        <User size={14} className="text-primary" />
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-(--color-text) truncate">
+                      <p className="text-sm font-medium text-text truncate">
                         {visit.employeeId?.name || "Unknown"}
                       </p>
                       <div className="flex items-center gap-2">
-                        <p className="text-xs text-(--color-text-tertiary)">{visit.employeeId?.employeeId}</p>
-                        <span className="text-[10px] text-(--color-text-tertiary)">•</span>
-                        <div className="flex items-center gap-1 text-xs text-(--color-text-tertiary)">
+                        <p className="text-xs text-text-tertiary">{visit.employeeId?.employeeId}</p>
+                        <span className="text-[10px] text-text-tertiary">•</span>
+                        <div className="flex items-center gap-1 text-xs text-text-tertiary">
                           <Clock size={10} />
                           <span>{visit.checkInTime ? formatTime(visit.checkInTime) : ""}</span>
                         </div>
                       </div>
                       {visit.trackingLost && (
-                        <span className="text-[10px] text-(--color-warning) font-medium flex items-center gap-1 mt-0.5">
+                        <span className="text-[10px] text-warning font-medium flex items-center gap-1 mt-0.5">
                           <WifiOff size={10} /> Tracking lost — GPS/internet off
                         </span>
                       )}
                     </div>
-                    {visit.trackingLost && <WifiOff size={16} className="text-(--color-warning) shrink-0" aria-label="Tracking lost" />}
-                    {visit.geoFenceBreached && <AlertTriangle size={16} className="text-(--color-danger) shrink-0" />}
+                    {visit.trackingLost && <WifiOff size={16} className="text-warning shrink-0" aria-label="Tracking lost" />}
+                    {visit.geoFenceBreached && <AlertTriangle size={16} className="text-danger shrink-0" />}
                   </div>
 
                   {lead ? (
-                    <div className="mb-2 p-2 bg-(--color-primary-light) rounded-lg border border-(--color-primary-light)">
-                      <p className="text-xs font-medium text-(--color-primary-hover) truncate">
+                    <div className="mb-2 p-2 bg-primary-light rounded-lg border border-primary-light">
+                      <p className="text-xs font-medium text-primary-hover truncate">
                         {lead.name || "Unnamed Lead"}
                       </p>
                       {lead.companyName && (
-                        <p className="text-[10px] text-(--color-primary) flex items-center gap-1 mt-0.5">
+                        <p className="text-[10px] text-primary flex items-center gap-1 mt-0.5">
                           <Building2 size={10} /> {lead.companyName}
                         </p>
                       )}
                       {lead.phone && (
-                        <p className="text-[10px] text-(--color-primary) flex items-center gap-1">
+                        <p className="text-[10px] text-primary flex items-center gap-1">
                           <Phone size={10} /> {lead.phone}
                         </p>
                       )}
                       {lead.city && (
-                        <p className="text-[10px] text-(--color-primary)">{lead.city}{lead.state ? `, ${lead.state}` : ""}</p>
+                        <p className="text-[10px] text-primary">{lead.city}{lead.state ? `, ${lead.state}` : ""}</p>
                       )}
                     </div>
                   ) : (
-                    <p className="text-xs text-(--color-text-secondary) mb-2">
+                    <p className="text-xs text-text-secondary mb-2">
                       <span className="font-medium">Client:</span> {visit.clientName || "N/A"}
                     </p>
                   )}
@@ -297,8 +297,8 @@ const FieldVisitMap: React.FC<{ refreshKey?: number }> = ({ refreshKey }) => {
                 {lat !== 0 && lng !== 0 && <MiniMap lat={lat} lng={lng} label={visit.employeeId?.name || ""} />}
 
                 {(loc || visit.checkInLocation?.address) && (
-                  <div className="px-3 py-2 border-t border-(--color-border) bg-(--color-surface-hover)/50">
-                    <p className="text-[11px] text-(--color-text-tertiary) leading-tight line-clamp-2">
+                  <div className="px-3 py-2 border-t border-border bg-surface-hover/50">
+                    <p className="text-[11px] text-text-tertiary leading-tight line-clamp-2">
                       {(loc && `${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}`) || visit.checkInLocation?.address}
                     </p>
                   </div>

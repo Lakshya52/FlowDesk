@@ -124,9 +124,9 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
 	if (step === "success") {
 		return (
-			<div className="min-h-vh flex items-center justify-center bg-(--color-bg) p-6">
+			<div className="min-h-vh flex items-center justify-center bg-bg p-6">
 				<div className="animate-fade-in w-full max-w-105 h-[90dvh] flex flex-col items-center justify-center text-center">
-					<div className="text-(--color-success) mb-4">
+					<div className="text-success mb-4">
 						<CheckCircle size={56} style={{ margin: "0 auto" }} />
 					</div>
 					<h2
@@ -136,7 +136,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 						Workspace Created!
 					</h2>
 					<p
-						className="text-(--color-text-secondary)"
+						className="text-text-secondary"
 						style={{ fontSize: "0.875rem", marginBottom: 24 }}
 					>
 						Your company and admin account are ready.
@@ -155,16 +155,16 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
 	return (
 		<div
-			className="min-h-vh flex flex-col items-center justify-center bg-(--color-bg) relative"
+			className="min-h-vh flex flex-col items-center justify-center bg-bg relative"
 			style={{
 				padding: window.innerWidth < 768 ? 16 : 24,
 			}}
 		>
-            <div className="flex itens-center justify-between w-full">
+            <div className="flex items-center justify-between w-full">
                 {/* back button */}
                 <button
                     onClick={handleBack}
-                    className="btn btn-ghost top-6 left-6 gap-2 text-(--color-text-secondary) font-medium"
+                    className="btn btn-ghost top-6 left-6 gap-2 text-text-secondary font-medium"
                 >
                     <ArrowLeft size={18} />{" "}
                     {step === "otp" ? "Back to Form" : "Back"}
@@ -199,7 +199,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 							: "Verify Your Email"}
 					</h1>
 					<p
-						className="text-(--color-text-secondary) mt-1"
+						className="text-text-secondary mt-1"
 						style={{ fontSize: "0.875rem" }}
 					>
 						{step === "form"
@@ -211,7 +211,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 				<div className="card" style={{ padding: 32 }}>
 					{error && (
 						<div
-							className="py-2.5 px-3.5 rounded-lg bg-(--color-danger-light) text-(--color-danger) font-medium mb-5"
+							className="py-2.5 px-3.5 rounded-lg bg-danger-light text-danger font-medium mb-5"
 							style={{ fontSize: "0.8125rem" }}
 						>
 							{error}
@@ -230,11 +230,11 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
                                 <div>
 
                                     <label
-                                        className="block font-medium mb-1.5 text-(--color-text-secondary)"
+                                        className="block font-medium mb-1.5 text-text-secondary"
                                         style={{ fontSize: "0.8125rem" }}
                                     >
                                         Company Name{" "}
-                                        <span className="text-(--color-danger)">
+                                        <span className="text-danger">
                                             *
                                         </span>
                                     </label>
@@ -253,13 +253,13 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
                                         />
                                         <Building2
                                             size={16}
-                                            className="absolute left-2.5 top-[50%] translate-y-[-50%] text-(--color-text-tertiary) pointer-events-none"
+                                            className="absolute left-2.5 top-[50%] translate-y-[-50%] text-text-tertiary pointer-events-none"
                                         />
                                     </div>
                                 </div>
                                 <div>
 									<label
-										className="block font-medium mb-1.5 text-(--color-text-secondary)"
+										className="block font-medium mb-1.5 text-text-secondary"
 										style={{ fontSize: "0.8125rem" }}
 									>
 										Website
@@ -278,7 +278,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 										/>
 										<Globe
 											size={16}
-											className="absolute left-2.5 top-[50%] translate-y-[-50%] text-(--color-text-tertiary) pointer-events-none"
+											className="absolute left-2.5 top-[50%] translate-y-[-50%] text-text-tertiary pointer-events-none"
 										/>
 									</div>
 								</div>
@@ -292,7 +292,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 								
 								<div>
 									<label
-										className="block font-medium mb-1.5 text-(--color-text-secondary)"
+										className="block font-medium mb-1.5 text-text-secondary"
 										style={{ fontSize: "0.8125rem" }}
 									>
 										Phone
@@ -310,14 +310,14 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 										/>
 										<Phone
 											size={16}
-											className="absolute left-2.5 top-[50%] translate-y-[-50%] text-(--color-text-tertiary) pointer-events-none"
+											className="absolute left-2.5 top-[50%] translate-y-[-50%] text-text-tertiary pointer-events-none"
 										/>
 									</div>
 								</div>
 
                                 <div>
                                     <label
-                                        className="block font-medium mb-1.5 text-(--color-text-secondary)"
+                                        className="block font-medium mb-1.5 text-text-secondary"
                                         style={{ fontSize: "0.8125rem" }}
                                     >
                                         Industry
@@ -338,7 +338,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
                                         />
                                         <Briefcase
                                             size={16}
-                                            className="absolute left-2.5 top-[50%] translate-y-[-50%] text-(--color-text-tertiary) pointer-events-none"
+                                            className="absolute left-2.5 top-[50%] translate-y-[-50%] text-text-tertiary pointer-events-none"
                                         />
                                     </div>
                                 </div>
@@ -348,15 +348,15 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
 							
 
-							<hr className="border-t border-(--color-border) my-1 mx-0" />
+							<hr className="border-t border-border my-1 mx-0" />
 
 							<div>
 								<label
-									className="block font-medium mb-1.5 text-(--color-text-secondary)"
+									className="block font-medium mb-1.5 text-text-secondary"
 									style={{ fontSize: "0.8125rem" }}
 								>
 									Your Name{" "}
-									<span className="text-(--color-danger)">
+									<span className="text-danger">
 										*
 									</span>
 								</label>
@@ -372,11 +372,11 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
 							<div>
 								<label
-									className="block font-medium mb-1.5 text-(--color-tes-secondary)"
+									className="block font-medium mb-1.5 text-tes-secondary"
 									style={{ fontSize: "0.8125rem" }}
 								>
 									Email address{" "}
-									<span className="text-(--color-danger)">
+									<span className="text-danger">
 										*
 									</span>
 								</label>
@@ -394,18 +394,18 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 									/>
 									<Mail
 										size={16}
-										className="absolute left-2.5 top-[50%] translate-y-[-50%] text-(--color-text-tertiary) pointer-events-none"
+										className="absolute left-2.5 top-[50%] translate-y-[-50%] text-text-tertiary pointer-events-none"
 									/>
 								</div>
 							</div>
 
 							<div>
 								<label
-									className="block font-medium mb-1.5 text-(--color-text-secondary)"
+									className="block font-medium mb-1.5 text-text-secondary"
 									style={{ fontSize: "0.8125rem" }}
 								>
 									Password{" "}
-									<span className="text-(--color-danger)">
+									<span className="text-danger">
 										*
 									</span>
 								</label>
@@ -425,7 +425,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 									<button
 										type="button"
 										onClick={() => setShowPw(!showPw)}
-										className="absolute right-2 top-[50%] translate-y-[-50%] bg-none border-none cursor-pointer p-1 text-(--color-text-tertiary)"
+										className="absolute right-2 top-[50%] translate-y-[-50%] bg-none border-none cursor-pointer p-1 text-text-tertiary"
 									>
 										{showPw ? (
 											<EyeOff size={16} />
@@ -457,7 +457,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 							className="flex flex-col gap-5"
 						>
 							<p
-								className="text-(--color-text-secondary) m-0"
+								className="text-text-secondary m-0"
 								style={{
 									fontSize: "0.875rem",
 									lineHeight: 1.5,
@@ -468,7 +468,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 							</p>
 							<div>
 								<label
-									className="block font-medium mb-1.5 text-(--color-text-secondary)"
+									className="block font-medium mb-1.5 text-text-secondary"
 									style={{
 										fontSize: "0.8125rem",
 									}}
@@ -540,13 +540,13 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 				</div>
 
 				<div
-					className="text-center mt-5 text-(--color-text-secondary)"
+					className="text-center mt-5 text-text-secondary"
 					style={{ fontSize: "0.8125rem" }}
 				>
 					Already have a workspace?{" "}
 					<Link
 						to="/login"
-						className="text-(--color-primary) font-medium decoration-none"
+						className="text-primary font-medium decoration-none"
 					>
 						Sign in
 					</Link>

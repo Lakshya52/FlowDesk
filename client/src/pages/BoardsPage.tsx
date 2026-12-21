@@ -843,11 +843,11 @@ const BoardsPage: React.FC = () => {
                                     <div className="flex" style={{ alignItems: "center", gap: 4 }}>
                                         {!isManageCompleted && (
                                             <button className="btn btn-ghost btn-xs group" title="Edit board details" onClick={handleStartEdit}>
-                                                <Pencil size={16} className="group-hover:text-(--color-primary)" />
+                                                <Pencil size={16} className="group-hover:text-primary" />
                                             </button>
                                         )}
                                         <button className="btn btn-ghost btn-xs group" onClick={closeManageModal}>
-                                            <X size={18} className="group-hover:text-(--color-text)" />
+                                            <X size={18} className="group-hover:text-text" />
                                         </button>
                                     </div>
                                 </div>

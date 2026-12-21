@@ -186,7 +186,7 @@ const CanvasNavigator: React.FC<CanvasNavigatorProps> = ({
 
     return (
         <div
-            className={`absolute bottom-5 left-5 z-[900] select-none ${className}`}
+            className={`absolute bottom-5 left-5 z-900 select-none ${className}`}
             style={{ fontFamily: 'Inter, sans-serif', ...style }}
         >
             <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-lg">
