@@ -150,7 +150,8 @@ app.use((req, _res, next) => {
 
   if (normalizedPathname !== pathname) {
     req.url = normalizedPathname + query;
-  }
+  } 
+  
   next();
 });
 
