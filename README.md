@@ -1,4 +1,4 @@
-﻿# ðŸš€ FlowDesk â€” Internal Operations Platform
+﻿# FlowDesk
 
 > Multi-tenant, real-time workspace for projects, tasks, CRM, field operations, and team collaboration. TypeScript end-to-end.
 
@@ -11,7 +11,7 @@
 
 </div>
 
-## ðŸ“‹ Table of Contents
+## Table of Contents
 - [Overview](#overview)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
