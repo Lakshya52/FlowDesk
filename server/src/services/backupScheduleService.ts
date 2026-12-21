@@ -73,7 +73,7 @@ const scheduleNext = async () => {
       return;
     }
 
-    nextTimer = setTimeout(() => scanAllSchedules(), delay);
+    nextTimer = setTimeout(() => scanAllSchedules(), Math.min(delay, 2_147_483_647));
     console.log(`[BACKUP-SCHEDULER] Next backup at ${nearest.nextRunAt.toISOString()} (in ${Math.round(delay / 1000)}s)`);
   } catch (error) {
     console.error('[BACKUP-SCHEDULER] scheduleNext error:', error);

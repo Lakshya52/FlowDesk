@@ -68,6 +68,8 @@ import { startBackupScheduler, stopBackupScheduler } from "./services/backupSche
 import { errorHandler, notFound } from "./middlewares/errorHandler";
 
 const app = express();
+// Needed when running behind a reverse proxy (IIS/nginx) so rate-limit and IP-based logic see the real client IP.
+app.set('trust proxy', 1);
 const server = http.createServer(app);
 const clientUrls = [
   process.env.CLIENT_URL,
@@ -111,7 +113,7 @@ app.use(
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "blob:", "https://flowdesk-api.raksco.in"],
-        connectSrc: ["'self'", "https://flowdesk-api.raksco.in", "https://api.brevo.com"],
+        connectSrc: ["'self'", "https://flowdesk-api.raksco.in", "wss://flowdesk-api.raksco.in", "https://api.brevo.com"],
         mediaSrc: ["'self'", "blob:"],
         workerSrc: ["'self'", "blob:"],
         frameSrc: ["'self'"],

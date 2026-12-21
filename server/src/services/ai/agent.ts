@@ -1966,14 +1966,24 @@ export const planTurn = async (
         const workspaceBatch = parseWorkspaceBatchRequest(lastUser);
         if (workspaceBatch) return startWorkspaceBatchProposal(workspaceBatch);
     }
-    const llmIntent = !incoming ? await classifyWithLlm(lastUser, user) : { tool: null, kind: undefined as LlmIntent['kind'], fields: {} as AgentFields, entity: undefined as string | undefined };
+    const deterministicTool = !incoming ? classifyTool(lastUser, user) : null;
+    const hasActionSignal = CREATE_VERB.test(lastUser) || UPDATE_VERB.test(lastUser) || DELETE_VERB.test(lastUser) || READ_VERB.test(lastUser);
+    const matchedEntities = Object.keys(ENTITY_KEYWORDS).filter((entity) => ENTITY_KEYWORDS[entity].test(lastUser));
+    const ambiguousIntent = !incoming && (
+        (!deterministicTool && hasActionSignal) ||
+        (matchedEntities.length > 1) ||
+        (hasActionSignal && /(partner|company|lead|project|task|board|visit|database)/i.test(lastUser) && !deterministicTool)
+    );
+    const llmIntent = ambiguousIntent
+        ? await classifyWithLlm(lastUser, user)
+        : { tool: deterministicTool, kind: undefined as LlmIntent['kind'], fields: {} as AgentFields, entity: undefined as string | undefined };
     if (!incoming && llmIntent.kind === 'greeting') {
         return { reply: 'Hi! I can help you find workspace information or create, update, and delete records. What would you like to do?' };
     }
     if (!incoming && llmIntent.kind === 'cancel') {
         return { reply: 'No problem - I did not change anything.' };
     }
-    let classified = llmIntent.tool || classifyTool(lastUser, user);
+    let classified = llmIntent.tool || deterministicTool || classifyTool(lastUser, user);
     if ((UPDATE_VERB.test(lastUser) || DELETE_VERB.test(lastUser)) && MULTIPLE_TARGET_MUTATION.test(lastUser)) {
         return {
             reply: 'I can update or delete only one project, task, or sprint board at a time. Tell me which single record to change.',

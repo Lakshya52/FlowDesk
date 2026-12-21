@@ -408,9 +408,9 @@ export const scheduleNextTick = async () => {
             return;
         }
 
-        const delay = Math.max(
-            SCHEDULE_BUFFER_MS,
-            nearest.getTime() - Date.now() + SCHEDULE_BUFFER_MS,
+        const delay = Math.min(
+            Math.max(SCHEDULE_BUFFER_MS, nearest.getTime() - Date.now() + SCHEDULE_BUFFER_MS),
+            2_147_483_647,
         );
 
         nextTickAt = nearest;

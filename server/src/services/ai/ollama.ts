@@ -104,10 +104,11 @@ export const chat = async (
 
 /** Embed one or more texts with the local embedding model (batched). */
 export const embed = async (inputs: string[]): Promise<number[][]> => {
-    if (inputs.length === 0) return [];
+    const clean = inputs.map((t) => (t || '').trim()).filter(Boolean);
+    if (clean.length === 0) return [];
     const results: number[][] = [];
-    for (let i = 0; i < inputs.length; i += EMBED_BATCH_SIZE) {
-        const batch = inputs.slice(i, i + EMBED_BATCH_SIZE);
+    for (let i = 0; i < clean.length; i += EMBED_BATCH_SIZE) {
+        const batch = clean.slice(i, i + EMBED_BATCH_SIZE);
         const response = await withTimeout(
             `${OLLAMA_URL}/api/embed`,
             {
@@ -117,7 +118,10 @@ export const embed = async (inputs: string[]): Promise<number[][]> => {
             },
             DEFAULT_TIMEOUT_MS,
         );
-        if (!response.ok) throw new Error(`Ollama embeddings returned ${response.status}`);
+        if (!response.ok) {
+            const body = await response.text().catch(() => '');
+            throw new Error(`Ollama embeddings returned ${response.status}${body ? `: ${body.slice(0, 300)}` : ''}`);
+        }
         const data = (await response.json()) as { embeddings?: number[][] };
         if (!Array.isArray(data.embeddings) || data.embeddings.length !== batch.length) {
             throw new Error('Ollama returned an invalid embedding response');
