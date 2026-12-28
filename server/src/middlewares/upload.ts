@@ -88,20 +88,28 @@ const imageFileFilter = (_req: any, file: Express.Multer.File, cb: multer.FileFi
   }
 };
 
-const makeUpload = (maxMB: number, filter: multer.Options['fileFilter']) =>
-  multer({
+const makeUpload = (maxMB: number, filter: multer.Options['fileFilter']) => {
+  const instance = multer({
     storage,
     fileFilter: filter as any,
     limits: { fileSize: maxMB * 1024 * 1024 },
   });
+  // Tag LIMIT_FILE_SIZE errors with this route's limit so the errorHandler
+  // can report the cap that actually rejected the file.
+  const single = instance.single.bind(instance);
+  instance.single = (fieldName) => {
+    const middleware = single(fieldName);
+    return (req, res, next) =>
+      middleware(req, res, (err?: any) => {
+        if (err && err.code === 'LIMIT_FILE_SIZE') err.limitMB = maxMB;
+        next(err);
+      });
+  };
+  return instance;
+};
 
-export const upload = multer({
-    storage,
-    fileFilter,
-    limits: {
-        fileSize: 52428800, // 50MB in bytes (Excel/import routes)
-    },
-});
+// Excel/import routes
+export const upload = makeUpload(50, fileFilter);
 
 // Avatars: small square images
 export const uploadAvatar = makeUpload(2, imageFileFilter);
