@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useLayoutEffect, useRef } from "react";
 
 interface ModalProps {
   isOpen: boolean;
@@ -9,6 +9,32 @@ interface ModalProps {
   overlayClassName?: string;
 }
 
+// Use one shared Escape listener so a key press can close at most one modal.
+const openModals = new Map<HTMLDivElement, () => void>();
+let previousBodyOverflow = "";
+
+function handleModalKeyDown(event: KeyboardEvent) {
+  if (event.key !== "Escape" || event.repeat) return;
+
+  let topModal: HTMLDivElement | undefined;
+  for (const modal of openModals.keys()) {
+    if (!topModal) {
+      topModal = modal;
+      continue;
+    }
+
+    const zIndex = Number(modal.style.zIndex);
+    const topZIndex = Number(topModal.style.zIndex);
+    // At the same layer, the later element in DOM order is painted on top.
+    if (zIndex > topZIndex || (zIndex === topZIndex &&
+      (topModal.compareDocumentPosition(modal) & Node.DOCUMENT_POSITION_FOLLOWING))) {
+      topModal = modal;
+    }
+  }
+
+  if (topModal) openModals.get(topModal)?.();
+}
+
 const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
@@ -17,31 +43,38 @@ const Modal: React.FC<ModalProps> = ({
   backdropBlur = true,
   overlayClassName,
 }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
-      document.body.style.overflow = ""; // double-clear for safety
-    };
-  }, [isOpen, onClose]);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
 
-  // Safety net: if this modal is not open, ensure body overflow is reset
-  useEffect(() => {
-    if (!isOpen) {
-      document.body.style.overflow = "";
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useLayoutEffect(() => {
+    const overlay = overlayRef.current;
+    if (!isOpen || !overlay) return;
+
+    if (openModals.size === 0) {
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      window.addEventListener("keydown", handleModalKeyDown);
     }
+
+    openModals.set(overlay, () => onCloseRef.current());
+    return () => {
+      openModals.delete(overlay);
+      if (openModals.size === 0) {
+        window.removeEventListener("keydown", handleModalKeyDown);
+        document.body.style.overflow = previousBodyOverflow;
+      }
+    };
   }, [isOpen]);
 
   if (!isOpen) return null;
 
   return (
     <div
+      ref={overlayRef}
       style={{
         position: "fixed",
         inset: 0,
