@@ -8,9 +8,12 @@ export interface AppError extends Error {
 export const errorHandler = (err: AppError, _req: Request, res: Response, _next: NextFunction): void => {
     // Multer upload errors (e.g. LIMIT_FILE_SIZE) are client errors, not 500s.
     if (err.name === 'MulterError') {
+        const limitMB = (err as any).limitMB;
         const message =
             (err as any).code === 'LIMIT_FILE_SIZE'
-                ? 'File exceeds the 50 MB size limit'
+                ? limitMB
+                    ? `File exceeds the ${limitMB} MB size limit`
+                    : 'File exceeds the size limit'
                 : err.message || 'File upload failed';
         res.status(400).json({ status: 'error', statusCode: 400, message });
         return;
